@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { googleClientId } from "@/lib/env";
@@ -57,6 +57,12 @@ export function CredentialsForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState<"form" | "google" | null>(null);
   const googleId = googleClientId();
+
+  // Next can show this form again with the submit state still set.
+  useEffect(() => {
+    pendingRef.current = false;
+    setPending(null);
+  }, []);
   const baseId = `${labelledBy}-fields`;
 
   function fieldId(field: CredentialField) {
