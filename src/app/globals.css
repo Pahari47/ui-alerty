@@ -1,1 +1,23 @@
 @import "tailwindcss";
+
+@theme {
+  --color-paper: #fcfaf8;
+  --color-ink: #44403c;
+  --color-blaze: #ea580c;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-blaze);
+    outline-offset: 2px;
+  }
+}
