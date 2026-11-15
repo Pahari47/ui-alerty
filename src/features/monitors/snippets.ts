@@ -1,0 +1,45 @@
+import type { Schedule } from "@/features/monitors/types";
+
+function shellQuoted(value: string): string {
+  return `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+export function curlCommand(url: string): string {
+  return `curl -fsS -X POST ${shellQuoted(url)}`;
+}
+
+export function pythonCommand(url: string): string {
+  const literal = JSON.stringify(url);
+  return [
+    "import urllib.request",
+    "",
+    "urllib.request.urlopen(",
+    "    urllib.request.Request(",
+    `        ${literal},`,
+    '        data=b"",',
+    '        method="POST",',
+    "    )",
+    ")",
+  ].join("\n");
+}
+
+export function endpointCommand(url: string, suffix: "/start" | "/fail"): string {
+  const base = url.endsWith("/") ? url.slice(0, -1) : url;
+  return `POST ${base}${suffix}`;
+}
+
+export function cronCommand(
+  schedule: Schedule,
+  curl: string,
+): { expressible: boolean; command: string } {
+  if (schedule.type === "cron") {
+    return { expressible: true, command: `${schedule.expression} ${curl}` };
+  }
+  if (schedule.unit === "minutes" && schedule.every > 0 && 60 % schedule.every === 0) {
+    return { expressible: true, command: `*/${schedule.every} * * * * ${curl}` };
+  }
+  if (schedule.unit === "hours" && schedule.every > 0 && 24 % schedule.every === 0) {
+    return { expressible: true, command: `0 */${schedule.every} * * * * ${curl}` };
+  }
+  return { expressible: false, command: curl };
+}

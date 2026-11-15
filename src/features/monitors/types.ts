@@ -1,0 +1,135 @@
+import {
+  isRecord,
+  missing,
+  requireInteger,
+  requireNullableString,
+  requireString,
+  requireStringList,
+} from "@/lib/parse";
+
+export type MonitorStatus = "new" | "up" | "down" | "paused";
+
+export type IntervalSchedule = {
+  type: "interval";
+  every: number;
+  unit: "minutes" | "hours";
+};
+
+export type CronSchedule = {
+  type: "cron";
+  expression: string;
+  timezone: string;
+};
+
+export type Schedule = IntervalSchedule | CronSchedule;
+
+export type Monitor = {
+  id: string;
+  name: string;
+  status: MonitorStatus;
+  project_id: string | null;
+  tags: string[];
+  grace_period_seconds: number;
+  schedule: Schedule;
+  ping_token: string;
+  ping_url: string;
+  next_expected_at: string | null;
+  last_ping_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PingKind = "success" | "start" | "fail";
+
+export type Ping = {
+  id: string;
+  kind: PingKind;
+  received_at: string;
+};
+
+export type Incident = {
+  id: string;
+  started_at: string;
+  resolved_at: string | null;
+};
+
+export type CreateMonitorBody = {
+  name: string;
+  grace_period_seconds: number;
+  project_id: string | null;
+  tags: string[];
+  schedule: Schedule;
+};
+
+const STATUSES = new Set<MonitorStatus>(["new", "up", "down", "paused"]);
+const PING_KINDS = new Set<PingKind>(["success", "start", "fail"]);
+
+function parseSchedule(value: unknown): Schedule {
+  if (!isRecord(value)) missing("schedule");
+  const type = requireString(value, "type");
+  if (type === "interval") {
+    const unit = requireString(value, "unit");
+    if (unit !== "minutes" && unit !== "hours") missing("schedule.unit");
+    return { type, every: requireInteger(value, "every"), unit };
+  }
+  if (type === "cron") {
+    return {
+      type,
+      expression: requireString(value, "expression"),
+      timezone: requireString(value, "timezone"),
+    };
+  }
+  missing("schedule.type");
+}
+
+export function parseMonitor(value: unknown): Monitor {
+  if (!isRecord(value)) missing("monitor");
+  const status = requireString(value, "status");
+  if (!STATUSES.has(status as MonitorStatus)) missing("status");
+  return {
+    id: requireString(value, "id"),
+    name: requireString(value, "name"),
+    status: status as MonitorStatus,
+    project_id: requireNullableString(value, "project_id"),
+    tags: requireStringList(value, "tags"),
+    grace_period_seconds: requireInteger(value, "grace_period_seconds"),
+    schedule: parseSchedule(value.schedule),
+    ping_token: requireString(value, "ping_token"),
+    ping_url: requireString(value, "ping_url"),
+    next_expected_at: requireNullableString(value, "next_expected_at"),
+    last_ping_at: requireNullableString(value, "last_ping_at"),
+    created_at: requireString(value, "created_at"),
+    updated_at: requireString(value, "updated_at"),
+  };
+}
+
+export function parseMonitors(value: unknown): Monitor[] {
+  if (!Array.isArray(value)) missing("monitors");
+  return value.map((item) => parseMonitor(item));
+}
+
+export function parsePings(value: unknown): Ping[] {
+  if (!Array.isArray(value)) missing("pings");
+  return value.map((item) => {
+    if (!isRecord(item)) missing("ping");
+    const kind = requireString(item, "kind");
+    if (!PING_KINDS.has(kind as PingKind)) missing("ping.kind");
+    return {
+      id: requireString(item, "id"),
+      kind: kind as PingKind,
+      received_at: requireString(item, "received_at"),
+    };
+  });
+}
+
+export function parseIncidents(value: unknown): Incident[] {
+  if (!Array.isArray(value)) missing("incidents");
+  return value.map((item) => {
+    if (!isRecord(item)) missing("incident");
+    return {
+      id: requireString(item, "id"),
+      started_at: requireString(item, "started_at"),
+      resolved_at: requireNullableString(item, "resolved_at"),
+    };
+  });
+}

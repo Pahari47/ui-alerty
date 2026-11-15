@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { EmptyMonitors } from "@/features/workspaces/empty-monitors";
+import { MonitorList } from "@/features/monitors/monitor-list";
 
 export const metadata: Metadata = {
-  title: "Workspace",
+  title: "Monitors",
 };
 
 export default function DashboardPage() {
-  return <EmptyMonitors />;
+  return <MonitorList />;
 }

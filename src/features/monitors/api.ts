@@ -1,0 +1,75 @@
+import { ApiError, api } from "@/lib/api";
+import { listProjects } from "@/features/projects/api";
+import type { Project } from "@/features/projects/types";
+import {
+  parseIncidents,
+  parseMonitor,
+  parseMonitors,
+  parsePings,
+  type CreateMonitorBody,
+  type Incident,
+  type Monitor,
+  type Ping,
+} from "@/features/monitors/types";
+
+function monitorPath(id: string, suffix = ""): string {
+  return `/v1/monitors/${encodeURIComponent(id)}${suffix}`;
+}
+
+export async function listMonitors(signal?: AbortSignal): Promise<Monitor[]> {
+  return parseMonitors(await api("/v1/monitors", { signal }));
+}
+
+export async function getMonitor(id: string, signal?: AbortSignal): Promise<Monitor> {
+  return parseMonitor(await api(monitorPath(id), { signal }));
+}
+
+export async function createMonitor(body: CreateMonitorBody): Promise<Monitor> {
+  return parseMonitor(await api("/v1/monitors", { method: "POST", json: body }));
+}
+
+export async function deleteMonitor(id: string): Promise<void> {
+  await api(monitorPath(id), { method: "DELETE" });
+}
+
+export async function pauseMonitor(id: string): Promise<Monitor> {
+  return parseMonitor(await api(monitorPath(id, "/pause"), { method: "POST" }));
+}
+
+export async function resumeMonitor(id: string): Promise<Monitor> {
+  return parseMonitor(await api(monitorPath(id, "/resume"), { method: "POST" }));
+}
+
+export async function listPings(id: string, signal?: AbortSignal): Promise<Ping[]> {
+  return parsePings(await api(monitorPath(id, "/pings"), { signal }));
+}
+
+export async function listIncidents(id: string, signal?: AbortSignal): Promise<Incident[]> {
+  return parseIncidents(await api(monitorPath(id, "/incidents"), { signal }));
+}
+
+export type MonitorView =
+  | { found: false }
+  | {
+      found: true;
+      monitor: Monitor;
+      pings: Ping[];
+      incidents: Incident[];
+      projects: Project[];
+    };
+
+export async function loadMonitorView(id: string, signal?: AbortSignal): Promise<MonitorView> {
+  let monitor: Monitor;
+  try {
+    monitor = await getMonitor(id, signal);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return { found: false };
+    throw error;
+  }
+  const [pings, incidents, projects] = await Promise.all([
+    listPings(id, signal),
+    listIncidents(id, signal),
+    listProjects(signal),
+  ]);
+  return { found: true, monitor, pings, incidents, projects };
+}
