@@ -1,0 +1,109 @@
+import {
+  isRecord,
+  missing,
+  requireBoolean,
+  requireString,
+} from "@/lib/parse";
+
+export type ChannelType = "email" | "slack" | "telegram" | "webhook";
+
+type ChannelBase = {
+  id: string;
+  name: string;
+  enabled: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type EmailChannel = ChannelBase & {
+  type: "email";
+  config: { to: string };
+};
+
+export type SlackChannel = ChannelBase & {
+  type: "slack";
+  config: { webhook_url: string };
+};
+
+export type TelegramChannel = ChannelBase & {
+  type: "telegram";
+  config: { bot_token: string; chat_id: string };
+};
+
+export type WebhookChannel = ChannelBase & {
+  type: "webhook";
+  config: { url: string; secret?: string };
+};
+
+export type Channel = EmailChannel | SlackChannel | TelegramChannel | WebhookChannel;
+
+export type ChannelConfig =
+  | EmailChannel["config"]
+  | SlackChannel["config"]
+  | TelegramChannel["config"]
+  | WebhookChannel["config"];
+
+const CHANNEL_TYPES = new Set<ChannelType>(["email", "slack", "telegram", "webhook"]);
+
+function requireConfig(value: unknown): Record<string, unknown> {
+  if (!isRecord(value)) missing("config");
+  return value;
+}
+
+function optionalSecret(config: Record<string, unknown>): string | undefined {
+  if (!("secret" in config) || config.secret === null || config.secret === "") {
+    return undefined;
+  }
+  if (typeof config.secret !== "string") missing("config.secret");
+  return config.secret;
+}
+
+function parseChannel(value: unknown): Channel {
+  if (!isRecord(value)) missing("channel");
+  const type = requireString(value, "type");
+  if (!CHANNEL_TYPES.has(type as ChannelType)) missing("type");
+  const base = {
+    id: requireString(value, "id"),
+    name: requireString(value, "name"),
+    enabled: requireBoolean(value, "enabled"),
+    created_at: requireString(value, "created_at"),
+    updated_at: requireString(value, "updated_at"),
+  };
+  const config = requireConfig(value.config);
+
+  if (type === "email") {
+    return { ...base, type, config: { to: requireString(config, "to") } };
+  }
+  if (type === "slack") {
+    return {
+      ...base,
+      type,
+      config: { webhook_url: requireString(config, "webhook_url") },
+    };
+  }
+  if (type === "telegram") {
+    return {
+      ...base,
+      type,
+      config: {
+        bot_token: requireString(config, "bot_token"),
+        chat_id: requireString(config, "chat_id"),
+      },
+    };
+  }
+  const secret = optionalSecret(config);
+  return {
+    ...base,
+    type: "webhook",
+    config: secret
+      ? { url: requireString(config, "url"), secret }
+      : { url: requireString(config, "url") },
+  };
+}
+
+export function parseChannels(value: unknown): Channel[] {
+  if (!Array.isArray(value)) missing("channels");
+  return value.map((item) => parseChannel(item));
+}
+
+export { parseChannel };
