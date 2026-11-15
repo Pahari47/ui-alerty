@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { logOut } from "@/features/auth/api";
@@ -11,9 +11,11 @@ export function LogoutButton() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Next can show this screen again with the in-flight state still set.
-  useEffect(() => {
-    setPending(false);
+  // Activity can show this screen again with the in-flight state still set.
+  useLayoutEffect(() => {
+    return () => {
+      setPending(false);
+    };
   }, []);
 
   async function onLogout() {
