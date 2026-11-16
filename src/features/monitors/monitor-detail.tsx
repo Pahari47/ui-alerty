@@ -9,17 +9,20 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { DataCard } from "@/components/ui/data-card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { CheckboxField } from "@/components/ui/field";
 import { Page, PageHeader, SectionHeader } from "@/components/ui/page";
 import { StatusIndicator } from "@/components/ui/status-indicator";
-import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
+import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
 import { Timestamp } from "@/components/ui/timestamp";
 import { ApiError, isAbortError } from "@/lib/api";
+import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import {
   deleteMonitor,
   loadMonitorView,
   pauseMonitor,
   resumeMonitor,
+  updateMonitor,
 } from "@/features/monitors/api";
 import type { Channel } from "@/features/channels/types";
 import { CopySnippet } from "@/features/monitors/copy-snippet";
@@ -223,6 +226,7 @@ function MonitorReady({
       <section className="min-w-0">
         <SectionHeader title="Ping commands" />
         <div className="mt-4 flex flex-col gap-5">
+          <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
           <CopySnippet label="curl" code={curl} />
           <CopySnippet label="Python" code={pythonCommand(monitor.ping_url)} />
           <CopySnippet
@@ -284,6 +288,76 @@ function MonitorReady({
           </ul>
         )}
       </section>
+    </div>
+  );
+}
+
+function OnlyPostSetting({
+  id,
+  monitor,
+  onMonitor,
+}: {
+  id: string;
+  monitor: Monitor;
+  onMonitor: (monitor: Monitor) => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [draft, setDraft] = useState<boolean | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const pendingRef = useRef(false);
+  const requestRef = useRef(0);
+  const checked = draft ?? monitor.only_post;
+
+  useLayoutEffect(() => {
+    return () => {
+      requestRef.current += 1;
+    };
+  }, []);
+
+  async function save(next: boolean) {
+    if (pendingRef.current) return;
+    const previous = draft ?? monitor.only_post;
+    if (next === previous) return;
+    pendingRef.current = true;
+    setDraft(next);
+    setPending(true);
+    setFieldError(null);
+    setFormError(null);
+    const request = requestRef.current + 1;
+    requestRef.current = request;
+    try {
+      const updated = await updateMonitor(id, { only_post: next });
+      if (request !== requestRef.current) return;
+      onMonitor(updated);
+      setDraft(null);
+      pendingRef.current = false;
+      setPending(false);
+    } catch (caught) {
+      if (request !== requestRef.current) return;
+      const described = applyApiError(caught, ["only_post"]);
+      setFieldError(described.fields.only_post ?? null);
+      setFormError(described.form);
+      setDraft(null);
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1.5" aria-busy={pending || undefined}>
+      <CheckboxField
+        id="monitor-only-post"
+        label="Only POST"
+        checked={checked}
+        disabled={pending}
+        hint="Stops chat and email previews from checking the job in."
+        error={fieldError ?? undefined}
+        onChange={(value) => {
+          void save(value);
+        }}
+      />
+      <FormAlert message={formError} />
     </div>
   );
 }

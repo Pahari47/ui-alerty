@@ -50,6 +50,7 @@ export type Monitor = {
   updated_at: string;
   channels_customized: boolean;
   channel_ids: string[];
+  only_post: boolean;
 };
 
 export type PingKind = "success" | "start" | "fail" | "log";
@@ -132,6 +133,7 @@ export function parseMonitor(value: unknown): Monitor {
     updated_at: requireString(value, "updated_at"),
     channels_customized: requireBoolean(value, "channels_customized"),
     channel_ids: requireStringList(value, "channel_ids"),
+    only_post: requireBoolean(value, "only_post"),
   };
 }
 

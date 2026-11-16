@@ -42,6 +42,15 @@ export async function resumeMonitor(id: string): Promise<Monitor> {
   return parseMonitor(await api(monitorPath(id, "/resume"), { method: "POST" }));
 }
 
+export async function updateMonitor(id: string, body: { only_post: boolean }): Promise<Monitor> {
+  return parseMonitor(
+    await api(monitorPath(id), {
+      method: "PATCH",
+      json: { only_post: body.only_post },
+    }),
+  );
+}
+
 export async function updateMonitorChannels(id: string, channelIds: string[]): Promise<Monitor> {
   return parseMonitor(
     await api(monitorPath(id, "/channels"), {

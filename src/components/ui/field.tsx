@@ -171,6 +171,7 @@ export function CheckboxField({
   onChange,
   disabled = false,
   hint,
+  error,
 }: {
   id: string;
   label: string;
@@ -178,8 +179,11 @@ export function CheckboxField({
   onChange: (checked: boolean) => void;
   disabled?: boolean;
   hint?: string;
+  error?: string;
 }) {
   const hintId = `${id}-hint`;
+  const errorId = `${id}-error`;
+  const description = describedBy(hintId, errorId, hint, error);
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -189,17 +193,14 @@ export function CheckboxField({
           type="checkbox"
           checked={checked}
           disabled={disabled}
-          aria-describedby={hint ? hintId : undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={description || undefined}
           className="size-4 accent-blaze disabled:cursor-not-allowed"
           onChange={(event) => onChange(event.target.checked)}
         />
         {label}
       </label>
-      {hint ? (
-        <p id={hintId} className="text-xs leading-5 text-muted">
-          {hint}
-        </p>
-      ) : null}
+      <HintAndError hintId={hintId} errorId={errorId} hint={hint} error={error} />
     </div>
   );
 }
