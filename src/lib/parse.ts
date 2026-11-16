@@ -37,6 +37,17 @@ export function requireInteger(record: Record<string, unknown>, field: string): 
   return value;
 }
 
+export function requireNullableInteger(
+  record: Record<string, unknown>,
+  field: string,
+): number | null {
+  if (!(field in record)) missing(field);
+  const value = record[field];
+  if (value === null) return null;
+  if (typeof value !== "number" || !Number.isInteger(value)) missing(field);
+  return value;
+}
+
 export function requireStringList(record: Record<string, unknown>, field: string): string[] {
   const value = record[field];
   if (!Array.isArray(value)) missing(field);

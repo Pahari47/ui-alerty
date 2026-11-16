@@ -23,7 +23,7 @@ import {
 } from "@/features/monitors/api";
 import type { Channel } from "@/features/channels/types";
 import { CopySnippet } from "@/features/monitors/copy-snippet";
-import { graceInWords, pingKindLabel, scheduleInWords, statusLabel } from "@/features/monitors/format";
+import { graceInWords, pingHistoryLabel, scheduleInWords, statusLabel } from "@/features/monitors/format";
 import { projectLabel } from "@/features/monitors/group";
 import { MonitorChannels } from "@/features/monitors/monitor-channels";
 import { cronCommand, curlCommand, endpointCommand, pythonCommand } from "@/features/monitors/snippets";
@@ -242,7 +242,9 @@ function MonitorReady({
             {pings.map((ping) => (
               <li key={ping.id} className="min-w-0">
                 <DataCard className="px-4 py-3">
-                  <p className="text-sm font-semibold text-ink">{pingKindLabel(ping.kind)}</p>
+                  <p className="text-sm font-semibold text-ink">
+                    {pingHistoryLabel(ping.kind, ping.duration_ms)}
+                  </p>
                   <p className="mt-1 text-sm text-ink">
                     <Timestamp value={ping.received_at} />
                   </p>

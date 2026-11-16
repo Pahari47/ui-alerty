@@ -3,6 +3,7 @@ import {
   missing,
   requireBoolean,
   requireInteger,
+  requireNullableInteger,
   requireNullableString,
   requireString,
   requireStringList,
@@ -57,6 +58,7 @@ export type Ping = {
   kind: PingKind;
   received_at: string;
   body: string | null;
+  duration_ms: number | null;
 };
 
 export type Incident = {
@@ -146,6 +148,7 @@ export function parsePings(value: unknown): Ping[] {
       kind: kind as PingKind,
       received_at: requireString(item, "received_at"),
       body: requireNullableString(item, "body"),
+      duration_ms: requireNullableInteger(item, "duration_ms"),
     };
   });
 }

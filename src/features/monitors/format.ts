@@ -26,6 +26,38 @@ export function pingKindLabel(kind: PingKind): string {
   }
 }
 
+export function formatDuration(durationMs: number): string {
+  const negative = durationMs < 0;
+  const text = formatNonNegativeDuration(negative ? -durationMs : durationMs);
+  return negative ? `-${text}` : text;
+}
+
+function formatNonNegativeDuration(ms: number): string {
+  if (ms < 60_000) {
+    const seconds = Math.trunc(ms / 1000);
+    if (ms % 1000 === 0) return `${seconds}s`;
+    const tenth = Math.trunc((ms % 1000) / 100);
+    return `${seconds}.${tenth}s`;
+  }
+  if (ms < 3_600_000) {
+    const totalSeconds = Math.trunc(ms / 1000);
+    const minutes = Math.trunc(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes}m ${seconds}s`;
+  }
+  const totalMinutes = Math.trunc(ms / 60_000);
+  const hours = Math.trunc(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (minutes === 0) return `${hours}h`;
+  return `${hours}h ${minutes}m`;
+}
+
+export function pingHistoryLabel(kind: PingKind, durationMs: number | null): string {
+  const label = pingKindLabel(kind);
+  if ((kind !== "success" && kind !== "fail") || durationMs === null) return label;
+  return `${label} · ${formatDuration(durationMs)}`;
+}
+
 export function scheduleInWords(schedule: Schedule): string {
   if (schedule.type === "cron") {
     return `Cron ${schedule.expression} in ${schedule.timezone}`;
