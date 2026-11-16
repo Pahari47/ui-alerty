@@ -23,7 +23,7 @@ export function pythonCommand(url: string): string {
   ].join("\n");
 }
 
-export function endpointCommand(url: string, suffix: "/start" | "/fail"): string {
+export function endpointCommand(url: string, suffix: "/start" | "/fail" | "/log"): string {
   const base = url.endsWith("/") ? url.slice(0, -1) : url;
   return `POST ${base}${suffix}`;
 }

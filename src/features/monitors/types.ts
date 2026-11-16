@@ -50,12 +50,13 @@ export type Monitor = {
   channel_ids: string[];
 };
 
-export type PingKind = "success" | "start" | "fail";
+export type PingKind = "success" | "start" | "fail" | "log";
 
 export type Ping = {
   id: string;
   kind: PingKind;
   received_at: string;
+  body: string | null;
 };
 
 export type Incident = {
@@ -73,7 +74,7 @@ export type CreateMonitorBody = {
 };
 
 const STATUSES = new Set<MonitorStatus>(["new", "up", "down", "paused"]);
-const PING_KINDS = new Set<PingKind>(["success", "start", "fail"]);
+const PING_KINDS = new Set<PingKind>(["success", "start", "fail", "log"]);
 
 function parseTagBadges(value: unknown): TagBadge[] {
   if (!Array.isArray(value)) missing("tag_badges");
@@ -144,6 +145,7 @@ export function parsePings(value: unknown): Ping[] {
       id: requireString(item, "id"),
       kind: kind as PingKind,
       received_at: requireString(item, "received_at"),
+      body: requireNullableString(item, "body"),
     };
   });
 }

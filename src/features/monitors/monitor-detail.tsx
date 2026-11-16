@@ -227,24 +227,26 @@ function MonitorReady({
           />
         </div>
         <div className="mt-6 flex flex-col gap-4">
-          <h3 className="text-sm font-semibold text-ink">Start and fail</h3>
+          <h3 className="text-sm font-semibold text-ink">Start, fail, and log</h3>
           <CopySnippet label="Start" code={endpointCommand(monitor.ping_url, "/start")} compact />
           <CopySnippet label="Fail" code={endpointCommand(monitor.ping_url, "/fail")} compact />
+          <CopySnippet label="Log" code={endpointCommand(monitor.ping_url, "/log")} compact />
         </div>
       </section>
-      <section>
+      <section className="min-w-0">
         <SectionHeader title="Ping history" />
         {pings.length === 0 ? (
           <p className="mt-3 text-sm text-ink">No pings yet</p>
         ) : (
           <ul className="mt-3 flex flex-col gap-2">
             {pings.map((ping) => (
-              <li key={ping.id}>
+              <li key={ping.id} className="min-w-0">
                 <DataCard className="px-4 py-3">
                   <p className="text-sm font-semibold text-ink">{pingKindLabel(ping.kind)}</p>
                   <p className="mt-1 text-sm text-ink">
                     <Timestamp value={ping.received_at} />
                   </p>
+                  <PingBody body={ping.body} />
                 </DataCard>
               </li>
             ))}
@@ -276,6 +278,15 @@ function MonitorReady({
         )}
       </section>
     </div>
+  );
+}
+
+function PingBody({ body }: { body: string | null }) {
+  if (!body) return null;
+  return (
+    <pre className="mt-3 max-h-48 max-w-full min-w-0 overflow-auto rounded-lg bg-ink px-3 py-2 font-mono text-[13px] leading-6 whitespace-pre-wrap break-words text-paper">
+      <code>{body}</code>
+    </pre>
   );
 }
 
