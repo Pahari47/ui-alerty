@@ -60,6 +60,7 @@ export type Ping = {
   received_at: string;
   body: string | null;
   duration_ms: number | null;
+  exit_code: number | null;
 };
 
 export type Incident = {
@@ -151,6 +152,7 @@ export function parsePings(value: unknown): Ping[] {
       received_at: requireString(item, "received_at"),
       body: requireNullableString(item, "body"),
       duration_ms: requireNullableInteger(item, "duration_ms"),
+      exit_code: requireNullableInteger(item, "exit_code"),
     };
   });
 }

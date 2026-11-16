@@ -58,8 +58,12 @@ function formatNonNegativeDuration(ms: number): string {
   return `${hours}h ${minutes}m`;
 }
 
-export function pingHistoryLabel(kind: PingKind, durationMs: number | null): string {
-  const label = pingKindLabel(kind);
+export function pingHistoryLabel(
+  kind: PingKind,
+  durationMs: number | null,
+  exitCode: number | null,
+): string {
+  const label = kind === "fail" && exitCode !== null ? `Exit ${exitCode}` : pingKindLabel(kind);
   if ((kind !== "success" && kind !== "fail") || durationMs === null) return label;
   return `${label} · ${formatDuration(durationMs)}`;
 }

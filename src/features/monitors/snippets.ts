@@ -28,10 +28,16 @@ export function endpointCommand(url: string, suffix: "/start" | "/fail" | "/log"
   return `POST ${base}${suffix}`;
 }
 
+function cronCurlCommand(url: string): string {
+  const base = url.endsWith("/") ? url : `${url}/`;
+  return `curl -fsS -X POST ${shellQuoted(base)}$?`;
+}
+
 export function cronCommand(
   schedule: Schedule,
-  curl: string,
+  pingUrl: string,
 ): { expressible: boolean; command: string } {
+  const curl = cronCurlCommand(pingUrl);
   if (schedule.type === "cron") {
     return { expressible: true, command: `${schedule.expression} ${curl}` };
   }

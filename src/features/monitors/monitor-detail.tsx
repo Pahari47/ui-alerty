@@ -170,7 +170,7 @@ function MonitorReady({
   onMonitor: (monitor: Monitor) => void;
 }) {
   const curl = curlCommand(monitor.ping_url);
-  const cron = cronCommand(monitor.schedule, curl);
+  const cron = cronCommand(monitor.schedule, monitor.ping_url);
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
@@ -248,7 +248,7 @@ function MonitorReady({
               <li key={ping.id} className="min-w-0">
                 <DataCard className="px-4 py-3">
                   <p className="text-sm font-semibold text-ink">
-                    {pingHistoryLabel(ping.kind, ping.duration_ms)}
+                    {pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)}
                   </p>
                   <p className="mt-1 text-sm text-ink">
                     <Timestamp value={ping.received_at} />
