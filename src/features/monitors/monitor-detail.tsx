@@ -23,7 +23,12 @@ import {
 } from "@/features/monitors/api";
 import type { Channel } from "@/features/channels/types";
 import { CopySnippet } from "@/features/monitors/copy-snippet";
-import { graceInWords, pingHistoryLabel, scheduleInWords, statusLabel } from "@/features/monitors/format";
+import {
+  graceInWords,
+  pingHistoryLabel,
+  runningStatusLabel,
+  scheduleInWords,
+} from "@/features/monitors/format";
 import { projectLabel } from "@/features/monitors/group";
 import { MonitorChannels } from "@/features/monitors/monitor-channels";
 import { cronCommand, curlCommand, endpointCommand, pythonCommand } from "@/features/monitors/snippets";
@@ -93,7 +98,7 @@ export function MonitorDetail({ id }: { id: string }) {
         actions={
           state.status === "ready" && state.data.found ? (
             <StatusIndicator tone={state.data.monitor.status}>
-              {statusLabel(state.data.monitor.status)}
+              {runningStatusLabel(state.data.monitor.status, state.data.monitor.running)}
             </StatusIndicator>
           ) : null
         }
@@ -171,7 +176,7 @@ function MonitorReady({
     <div className="flex min-w-0 flex-col gap-8">
       <DataCard className="px-4 py-4 sm:px-5">
         <dl className="grid gap-4 sm:grid-cols-2">
-          <Fact term="Status">{statusLabel(monitor.status)}</Fact>
+          <Fact term="Status">{runningStatusLabel(monitor.status, monitor.running)}</Fact>
           <Fact term="Last ping">
             {monitor.last_ping_at ? <Timestamp value={monitor.last_ping_at} /> : "No pings yet"}
           </Fact>
@@ -299,21 +304,28 @@ function tagBadgeUrl(monitor: Monitor, tag: string): string | null {
 }
 
 function StatusLine({ monitor }: { monitor: Monitor }): ReactNode {
+  const running = monitor.running && monitor.status !== "paused";
   if (monitor.status === "up") {
     return monitor.last_ping_at ? (
       <>
-        Up. Last ping <Timestamp value={monitor.last_ping_at} />.
+        {running ? "Up, running." : "Up."} Last ping <Timestamp value={monitor.last_ping_at} />.
       </>
+    ) : running ? (
+      "Up, running."
     ) : (
       "Up."
     );
   }
-  if (monitor.status === "new") return "New. Waiting for the first ping.";
+  if (monitor.status === "new") {
+    return running ? "New, running. Waiting for the first ping." : "New. Waiting for the first ping.";
+  }
   if (monitor.status === "down") {
     return monitor.last_ping_at ? (
       <>
-        Down. Last ping <Timestamp value={monitor.last_ping_at} />.
+        {running ? "Down, running." : "Down."} Last ping <Timestamp value={monitor.last_ping_at} />.
       </>
+    ) : running ? (
+      "Down, running."
     ) : (
       "Down."
     );

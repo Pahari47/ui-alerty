@@ -13,6 +13,12 @@ export function statusLabel(status: MonitorStatus): string {
   }
 }
 
+export function runningStatusLabel(status: MonitorStatus, running: boolean): string {
+  const label = statusLabel(status);
+  if (!running || status === "paused") return label;
+  return `${label} · Running`;
+}
+
 export function pingKindLabel(kind: PingKind): string {
   switch (kind) {
     case "success":

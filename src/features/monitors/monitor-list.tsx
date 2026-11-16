@@ -15,7 +15,7 @@ import { cx } from "@/components/ui/cx";
 import { useClientResource } from "@/lib/use-client-resource";
 import { listMonitors } from "@/features/monitors/api";
 import { CreateMonitorForm } from "@/features/monitors/create-monitor-form";
-import { scheduleInWords, statusLabel } from "@/features/monitors/format";
+import { runningStatusLabel, scheduleInWords, statusLabel } from "@/features/monitors/format";
 import { groupMonitors, projectLabel, type MonitorSection } from "@/features/monitors/group";
 import type { Monitor, MonitorStatus } from "@/features/monitors/types";
 import { listProjects } from "@/features/projects/api";
@@ -215,7 +215,9 @@ function MonitorRow({
     >
       <span className="flex items-start justify-between gap-3">
         <span className="min-w-0 text-sm font-semibold break-words text-ink">{monitor.name}</span>
-        <StatusIndicator tone={monitor.status}>{statusLabel(monitor.status)}</StatusIndicator>
+        <StatusIndicator tone={monitor.status}>
+          {runningStatusLabel(monitor.status, monitor.running)}
+        </StatusIndicator>
       </span>
       <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs leading-5 text-muted">
         <span>{scheduleInWords(monitor.schedule)}</span>

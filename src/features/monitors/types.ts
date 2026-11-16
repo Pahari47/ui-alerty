@@ -34,6 +34,7 @@ export type Monitor = {
   id: string;
   name: string;
   status: MonitorStatus;
+  running: boolean;
   project_id: string | null;
   tags: string[];
   tag_badges: TagBadge[];
@@ -114,6 +115,7 @@ export function parseMonitor(value: unknown): Monitor {
     id: requireString(value, "id"),
     name: requireString(value, "name"),
     status: status as MonitorStatus,
+    running: requireBoolean(value, "running"),
     project_id: requireNullableString(value, "project_id"),
     tags: requireStringList(value, "tags"),
     tag_badges: parseTagBadges(value.tag_badges),
