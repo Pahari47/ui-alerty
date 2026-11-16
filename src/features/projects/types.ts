@@ -3,6 +3,8 @@ import { isRecord, missing, requireString } from "@/lib/parse";
 export type Project = {
   id: string;
   name: string;
+  badge_token: string;
+  badge_url: string;
   created_at: string;
   updated_at: string;
 };
@@ -12,6 +14,8 @@ export function parseProject(value: unknown): Project {
   return {
     id: requireString(value, "id"),
     name: requireString(value, "name"),
+    badge_token: requireString(value, "badge_token"),
+    badge_url: requireString(value, "badge_url"),
     created_at: requireString(value, "created_at"),
     updated_at: requireString(value, "updated_at"),
   };

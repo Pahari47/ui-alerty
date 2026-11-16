@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import { listMonitors } from "@/features/monitors/api";
+import { CopySnippet } from "@/features/monitors/copy-snippet";
 import type { Monitor } from "@/features/monitors/types";
 import {
   createProject,
@@ -137,6 +138,9 @@ function ProjectListReady({
         />
       ) : (
         <>
+          <p className="text-sm leading-6 text-ink">
+            The project badge is down when any monitor in the project is down.
+          </p>
           {showSearch ? (
             <FilterField
               id={searchId}
@@ -365,30 +369,33 @@ function ProjectRow({
 
   return (
     <li>
-      <DataCard className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold break-words text-ink">{project.name}</h2>
-          <p className="mt-1 text-xs text-muted">{countLabel}</p>
-        </div>
-        <div className="flex flex-col gap-2">
-          {error && !renameOpen ? <FormAlert message={error} /> : null}
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" disabled={busy} onClick={openRename}>
-              Rename
-            </Button>
-            <ConfirmAction
-              label="Delete"
-              question={`Delete ${project.name}? Monitors in this project become ungrouped.`}
-              confirmLabel="Delete project"
-              pendingLabel="Deleting"
-              pending={pending === "delete"}
-              disabled={busy && pending !== "delete"}
-              onConfirm={() => {
-                void onConfirmDelete();
-              }}
-            />
+      <DataCard className="flex flex-col gap-4 p-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold break-words text-ink">{project.name}</h2>
+            <p className="mt-1 text-xs text-muted">{countLabel}</p>
+          </div>
+          <div className="flex flex-col gap-2">
+            {error && !renameOpen ? <FormAlert message={error} /> : null}
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="secondary" disabled={busy} onClick={openRename}>
+                Rename
+              </Button>
+              <ConfirmAction
+                label="Delete"
+                question={`Delete ${project.name}? Monitors in this project become ungrouped.`}
+                confirmLabel="Delete project"
+                pendingLabel="Deleting"
+                pending={pending === "delete"}
+                disabled={busy && pending !== "delete"}
+                onConfirm={() => {
+                  void onConfirmDelete();
+                }}
+              />
+            </div>
           </div>
         </div>
+        <CopySnippet label="Badge" code={project.badge_url} compact />
       </DataCard>
       <Dialog
         open={renameOpen}

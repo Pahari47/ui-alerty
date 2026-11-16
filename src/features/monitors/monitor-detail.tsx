@@ -198,6 +198,21 @@ function MonitorReady({
           <Fact term="Schedule">{scheduleInWords(monitor.schedule)}</Fact>
         </dl>
       </DataCard>
+      <section className="min-w-0">
+        <SectionHeader title="Badge" />
+        <div className="mt-4 flex flex-col gap-5">
+          <CopySnippet
+            label="Badge"
+            code={monitor.badge_url}
+            note="The image is up unless this monitor is down. Add ?format=json or ?format=shields for the other forms."
+          />
+          {monitor.tags.map((tag) => {
+            const badgeUrl = tagBadgeUrl(monitor, tag);
+            if (!badgeUrl) return null;
+            return <CopySnippet key={tag} label={`Badge for ${tag}`} code={badgeUrl} compact />;
+          })}
+        </div>
+      </section>
       <MonitorActions id={id} monitor={monitor} onMonitor={onMonitor} />
       <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
       <section className="min-w-0">
@@ -262,6 +277,12 @@ function MonitorReady({
       </section>
     </div>
   );
+}
+
+function tagBadgeUrl(monitor: Monitor, tag: string): string | null {
+  const match = monitor.tag_badges.find((item) => item.tag === tag);
+  if (!match?.badge_url) return null;
+  return match.badge_url;
 }
 
 function StatusLine({ monitor }: { monitor: Monitor }): ReactNode {

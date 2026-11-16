@@ -10,6 +10,11 @@ import {
 
 export type MonitorStatus = "new" | "up" | "down" | "paused";
 
+export type TagBadge = {
+  tag: string;
+  badge_url: string;
+};
+
 export type IntervalSchedule = {
   type: "interval";
   every: number;
@@ -30,10 +35,13 @@ export type Monitor = {
   status: MonitorStatus;
   project_id: string | null;
   tags: string[];
+  tag_badges: TagBadge[];
   grace_period_seconds: number;
   schedule: Schedule;
   ping_token: string;
   ping_url: string;
+  badge_token: string;
+  badge_url: string;
   next_expected_at: string | null;
   last_ping_at: string | null;
   created_at: string;
@@ -67,6 +75,16 @@ export type CreateMonitorBody = {
 const STATUSES = new Set<MonitorStatus>(["new", "up", "down", "paused"]);
 const PING_KINDS = new Set<PingKind>(["success", "start", "fail"]);
 
+function parseTagBadges(value: unknown): TagBadge[] {
+  if (!Array.isArray(value)) missing("tag_badges");
+  return value.map((item) => {
+    if (!isRecord(item)) missing("tag_badges");
+    if (typeof item.tag !== "string") missing("tag_badges.tag");
+    if (typeof item.badge_url !== "string") missing("tag_badges.badge_url");
+    return { tag: item.tag, badge_url: item.badge_url };
+  });
+}
+
 function parseSchedule(value: unknown): Schedule {
   if (!isRecord(value)) missing("schedule");
   const type = requireString(value, "type");
@@ -95,10 +113,13 @@ export function parseMonitor(value: unknown): Monitor {
     status: status as MonitorStatus,
     project_id: requireNullableString(value, "project_id"),
     tags: requireStringList(value, "tags"),
+    tag_badges: parseTagBadges(value.tag_badges),
     grace_period_seconds: requireInteger(value, "grace_period_seconds"),
     schedule: parseSchedule(value.schedule),
     ping_token: requireString(value, "ping_token"),
     ping_url: requireString(value, "ping_url"),
+    badge_token: requireString(value, "badge_token"),
+    badge_url: requireString(value, "badge_url"),
     next_expected_at: requireNullableString(value, "next_expected_at"),
     last_ping_at: requireNullableString(value, "last_ping_at"),
     created_at: requireString(value, "created_at"),
