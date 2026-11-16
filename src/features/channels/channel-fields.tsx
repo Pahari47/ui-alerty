@@ -43,10 +43,10 @@ export function ChannelFields({
         onChange={(value) => onChange({ name: value })}
       />
       {lockType ? (
-        <p className="text-base text-ink">
-          <span className="font-bold">Type. </span>
-          {channelTypeLabel(draft.type)}
-        </p>
+        <div>
+          <p className="text-sm font-medium text-ink">Type</p>
+          <p className="mt-1 text-sm text-ink">{channelTypeLabel(draft.type)}</p>
+        </div>
       ) : (
         <SelectField
           id={`${idPrefix}-type`}

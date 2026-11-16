@@ -21,7 +21,7 @@ export function isAbortError(error: unknown): boolean {
 }
 
 type ApiInit = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   json?: unknown;
   cookie?: string;
   signal?: AbortSignal;

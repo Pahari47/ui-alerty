@@ -1,4 +1,6 @@
 import { ApiError, api } from "@/lib/api";
+import { listChannels } from "@/features/channels/api";
+import type { Channel } from "@/features/channels/types";
 import { listProjects } from "@/features/projects/api";
 import type { Project } from "@/features/projects/types";
 import {
@@ -40,6 +42,15 @@ export async function resumeMonitor(id: string): Promise<Monitor> {
   return parseMonitor(await api(monitorPath(id, "/resume"), { method: "POST" }));
 }
 
+export async function updateMonitorChannels(id: string, channelIds: string[]): Promise<Monitor> {
+  return parseMonitor(
+    await api(monitorPath(id, "/channels"), {
+      method: "PUT",
+      json: { channel_ids: channelIds },
+    }),
+  );
+}
+
 export async function listPings(id: string, signal?: AbortSignal): Promise<Ping[]> {
   return parsePings(await api(monitorPath(id, "/pings"), { signal }));
 }
@@ -56,6 +67,7 @@ export type MonitorView =
       pings: Ping[];
       incidents: Incident[];
       projects: Project[];
+      channels: Channel[];
     };
 
 export async function loadMonitorView(id: string, signal?: AbortSignal): Promise<MonitorView> {
@@ -66,10 +78,11 @@ export async function loadMonitorView(id: string, signal?: AbortSignal): Promise
     if (error instanceof ApiError && error.status === 404) return { found: false };
     throw error;
   }
-  const [pings, incidents, projects] = await Promise.all([
+  const [pings, incidents, projects, channels] = await Promise.all([
     listPings(id, signal),
     listIncidents(id, signal),
     listProjects(signal),
+    listChannels(signal),
   ]);
-  return { found: true, monitor, pings, incidents, projects };
+  return { found: true, monitor, pings, incidents, projects, channels };
 }

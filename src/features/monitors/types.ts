@@ -1,6 +1,7 @@
 import {
   isRecord,
   missing,
+  requireBoolean,
   requireInteger,
   requireNullableString,
   requireString,
@@ -37,6 +38,8 @@ export type Monitor = {
   last_ping_at: string | null;
   created_at: string;
   updated_at: string;
+  channels_customized: boolean;
+  channel_ids: string[];
 };
 
 export type PingKind = "success" | "start" | "fail";
@@ -100,6 +103,8 @@ export function parseMonitor(value: unknown): Monitor {
     last_ping_at: requireNullableString(value, "last_ping_at"),
     created_at: requireString(value, "created_at"),
     updated_at: requireString(value, "updated_at"),
+    channels_customized: requireBoolean(value, "channels_customized"),
+    channel_ids: requireStringList(value, "channel_ids"),
   };
 }
 

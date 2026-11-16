@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useState } from "react";
-import { secondaryButtonClass } from "@/features/auth/classes";
+import { Button } from "@/components/ui/button";
+import { cx } from "@/components/ui/cx";
 
 function copyWithSelection(code: string) {
   const area = document.createElement("textarea");
@@ -21,11 +22,13 @@ export function CopySnippet({
   code,
   note,
   compact = false,
+  onCopied,
 }: {
   label: string;
   code: string;
   note?: string;
   compact?: boolean;
+  onCopied?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,11 +54,13 @@ export function CopySnippet({
       }
       setCopied(true);
       setError(null);
+      onCopied?.();
     } catch {
       try {
         copyWithSelection(code);
         setCopied(true);
         setError(null);
+        onCopied?.();
       } catch {
         setCopied(false);
         setError("Could not copy. Select the command and copy it manually.");
@@ -66,30 +71,30 @@ export function CopySnippet({
   return (
     <figure className="min-w-0">
       <figcaption className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <span className={compact ? "text-sm font-bold text-ink" : "text-base font-bold text-ink"}>
-          {label}
-        </span>
-        <button
+        <span className="text-sm font-semibold text-ink">{label}</span>
+        <Button
           type="button"
-          className={`${secondaryButtonClass} w-full sm:w-auto`}
+          variant="secondary"
+          className="w-full sm:w-auto"
           aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
           onClick={() => {
             void onCopy();
           }}
         >
           {copied ? "Copied" : "Copy"}
-        </button>
+        </Button>
       </figcaption>
       <pre
-        className={`max-w-full overflow-x-auto rounded-lg bg-ink font-mono text-sm leading-6 text-paper ${
-          compact ? "px-3 py-2" : "px-4 py-3"
-        }`}
+        className={cx(
+          "max-w-full overflow-x-auto rounded-lg bg-ink font-mono text-[13px] leading-6 text-paper",
+          compact ? "px-3 py-2" : "px-4 py-3",
+        )}
       >
         <code>{code}</code>
       </pre>
-      {note ? <p className="mt-2 text-base text-ink">{note}</p> : null}
+      {note ? <p className="mt-2 text-sm leading-6 text-ink">{note}</p> : null}
       {copied ? (
-        <p role="status" className="mt-2 text-sm font-medium text-ink">
+        <p role={onCopied ? undefined : "status"} className="mt-2 text-sm font-medium text-ink">
           Copied
         </p>
       ) : null}

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { primaryButtonClass, secondaryButtonClass } from "@/features/auth/classes";
+import { useLayoutEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 
 export function ConfirmAction({
   label,
@@ -21,7 +22,6 @@ export function ConfirmAction({
   onConfirm: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const cancelRef = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
     return () => {
@@ -29,48 +29,51 @@ export function ConfirmAction({
     };
   }, []);
 
-  useEffect(() => {
-    if (open) cancelRef.current?.focus();
-  }, [open]);
-
-  if (open) {
-    return (
-      <div
-        role="group"
-        aria-label={question}
-        className="flex max-w-xl flex-col gap-3 rounded-xl border border-ink/15 p-3"
-      >
-        <p className="text-base text-ink">{question}</p>
-        <button
-          type="button"
-          className={primaryButtonClass}
-          disabled={pending}
-          aria-busy={pending}
-          onClick={onConfirm}
-        >
-          {pending ? pendingLabel : confirmLabel}
-        </button>
-        <button
-          ref={cancelRef}
-          type="button"
-          className={`${secondaryButtonClass} w-full`}
-          disabled={pending}
-          onClick={() => setOpen(false)}
-        >
-          Cancel
-        </button>
-      </div>
-    );
+  function close() {
+    if (pending) return;
+    setOpen(false);
   }
 
   return (
-    <button
-      type="button"
-      className={`${secondaryButtonClass} w-full sm:w-auto`}
-      disabled={disabled || pending}
-      onClick={() => setOpen(true)}
-    >
-      {label}
-    </button>
+    <>
+      <Button
+        type="button"
+        variant="destructive"
+        disabled={disabled || pending}
+        onClick={() => setOpen(true)}
+      >
+        {label}
+      </Button>
+      <Dialog
+        open={open}
+        title={question}
+        onClose={close}
+        dismissible={!pending}
+        initialFocus="cancel"
+      >
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="secondary"
+            className="w-full sm:w-auto"
+            data-dialog-initial
+            disabled={pending}
+            onClick={close}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            className="w-full sm:w-auto"
+            pending={pending}
+            pendingLabel={pendingLabel}
+            onClick={onConfirm}
+          >
+            {confirmLabel}
+          </Button>
+        </div>
+      </Dialog>
+    </>
   );
 }

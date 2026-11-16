@@ -2,8 +2,16 @@
 
 @theme {
   --color-paper: #fcfaf8;
+  --color-sidebar: #f3f0ec;
   --color-ink: #44403c;
   --color-blaze: #ea580c;
+  --color-card: #ffffff;
+  --color-muted: #6f6864;
+  --color-line: #e7e3de;
+  --color-up: #3f6f4e;
+  --color-down: #9f4038;
+  --color-new: #9a6b16;
+  --color-paused: #44403c;
 }
 
 @layer base {
@@ -20,4 +28,18 @@
     outline: 2px solid var(--color-blaze);
     outline-offset: 2px;
   }
+
+  dialog {
+    padding: 0;
+    color: var(--color-ink);
+    background-color: var(--color-card);
+  }
+
+  dialog::backdrop {
+    background-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
+  }
+}
+
+dialog:modal {
+  margin: auto;
 }

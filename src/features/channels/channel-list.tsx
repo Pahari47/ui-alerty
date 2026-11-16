@@ -1,9 +1,16 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Hash, Mail, Send, Webhook, type LucideIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { ErrorNote, FormAlert, LoadingNote, PageSection } from "@/components/ui/states";
-import { primaryButtonClass, secondaryButtonClass } from "@/features/auth/classes";
+import { DataCard } from "@/components/ui/data-card";
+import { Dialog } from "@/components/ui/dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Page, PageHeader } from "@/components/ui/page";
+import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import {
@@ -14,7 +21,7 @@ import {
   updateChannel,
 } from "@/features/channels/api";
 import { ChannelFields } from "@/features/channels/channel-fields";
-import type { Channel } from "@/features/channels/types";
+import type { Channel, ChannelType } from "@/features/channels/types";
 import {
   CHANNEL_FIELDS,
   channelTypeLabel,
@@ -37,8 +44,16 @@ const FIELD_ORDER: ChannelField[] = [
   "secret",
 ];
 
+const TYPE_ICONS: Record<ChannelType, LucideIcon> = {
+  email: Mail,
+  slack: Hash,
+  telegram: Send,
+  webhook: Webhook,
+};
+
 export function ChannelList() {
   const { state, replace, retry } = useClientResource(listChannels);
+  const [createOpen, setCreateOpen] = useState(false);
 
   function upsert(channel: Channel) {
     replace((current) => {
@@ -58,38 +73,59 @@ export function ChannelList() {
     });
   }
 
+  const ready = state.status === "ready";
+
   return (
-    <PageSection title="Channels">
-      {state.status === "loading" ? <LoadingNote label="Loading channels" /> : null}
-      {state.status === "error" ? <ErrorNote message={state.message} onRetry={retry} /> : null}
-      {state.status === "ready" ? (
-        <div className="flex min-w-0 flex-col gap-8">
-          <p className="max-w-2xl text-base leading-6 text-ink">
-            Every enabled channel receives a down alert and a recovery alert.
-          </p>
+    <Page>
+      <PageHeader
+        title="Channels"
+        description="Every enabled channel receives a down alert and a recovery alert."
+        actions={
+          ready ? (
+            <Button type="button" onClick={() => setCreateOpen(true)}>
+              Create channel
+            </Button>
+          ) : null
+        }
+      />
+      {state.status === "loading" ? <LoadingSkeleton label="Loading channels" /> : null}
+      {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
+      {ready ? (
+        <div className="flex min-w-0 flex-col gap-6">
           {state.data.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-ink/25 px-6 py-10">
-              <h3 className="text-xl font-semibold text-ink">No channels yet</h3>
-              <p className="mt-3 max-w-md text-base leading-6 text-ink/80">
-                Create a channel to receive those alerts.
-              </p>
-            </div>
+            <EmptyState
+              title="No channels yet"
+              description="Create a channel to receive those alerts."
+              action={
+                <Button type="button" onClick={() => setCreateOpen(true)}>
+                  Create channel
+                </Button>
+              }
+            />
           ) : (
-            <ul className="flex flex-col gap-3">
+            <ul className="flex flex-col gap-2">
               {state.data.map((channel) => (
-                <ChannelCard
-                  key={channel.id}
-                  channel={channel}
-                  onSave={upsert}
-                  onDelete={remove}
-                />
+                <ChannelCard key={channel.id} channel={channel} onSave={upsert} onDelete={remove} />
               ))}
             </ul>
           )}
-          <CreateChannelForm onCreated={upsert} />
+          <Dialog
+            open={createOpen}
+            title="Create a channel"
+            description="Every enabled channel receives a down alert and a recovery alert."
+            onClose={() => setCreateOpen(false)}
+            initialFocus="field"
+          >
+            <CreateChannelForm
+              onCreated={(channel) => {
+                upsert(channel);
+                setCreateOpen(false);
+              }}
+            />
+          </Dialog>
         </div>
       ) : null}
-    </PageSection>
+    </Page>
   );
 }
 
@@ -108,6 +144,7 @@ function firstField(prefix: string, errors: ChannelFieldErrors): string | null {
 
 function CreateChannelForm({ onCreated }: { onCreated: (channel: Channel) => void }) {
   const baseId = useId();
+  const notify = useToast();
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const [draft, setDraft] = useState<ChannelDraft>(emptyChannelDraft);
@@ -165,6 +202,7 @@ function CreateChannelForm({ onCreated }: { onCreated: (channel: Channel) => voi
       });
       if (request !== requestRef.current) return;
       setDraft(emptyChannelDraft());
+      notify?.("Channel created");
       onCreated(channel);
       pendingRef.current = false;
       setPending(false);
@@ -182,16 +220,12 @@ function CreateChannelForm({ onCreated }: { onCreated: (channel: Channel) => voi
 
   return (
     <form
-      className="flex max-w-xl flex-col gap-4 rounded-2xl border border-ink/15 p-5 sm:p-6"
-      aria-labelledby={`${baseId}-title`}
+      className="flex flex-col gap-4"
       noValidate
       onSubmit={(event) => {
         void onSubmit(event);
       }}
     >
-      <h3 id={`${baseId}-title`} className="text-lg font-semibold text-ink">
-        Create a channel
-      </h3>
       <FormAlert message={formError} />
       <ChannelFields
         idPrefix={baseId}
@@ -200,9 +234,9 @@ function CreateChannelForm({ onCreated }: { onCreated: (channel: Channel) => voi
         disabled={pending}
         onChange={patch}
       />
-      <button type="submit" className={primaryButtonClass} disabled={pending} aria-busy={pending}>
-        {pending ? "Creating channel" : "Create channel"}
-      </button>
+      <Button type="submit" className="w-full" pending={pending} pendingLabel="Creating channel">
+        Create channel
+      </Button>
     </form>
   );
 }
@@ -217,6 +251,7 @@ function ChannelCard({
   onDelete: (id: string) => void;
 }) {
   const baseId = useId();
+  const notify = useToast();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<ChannelDraft>(() => draftFromChannel(channel));
   const [errors, setErrors] = useState<ChannelFieldErrors>({});
@@ -225,6 +260,7 @@ function ChannelCard({
   const [testMessage, setTestMessage] = useState<string | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
   const pendingRef = useRef(false);
+  const Icon = TYPE_ICONS[channel.type];
 
   useLayoutEffect(() => {
     return () => {
@@ -288,6 +324,7 @@ function ChannelCard({
     try {
       await testChannel(channel.id);
       setTestMessage("Test alert sent");
+      notify?.("Test alert sent");
     } catch (error) {
       setTestError(messageOf(error, "Could not send a test alert."));
     } finally {
@@ -314,97 +351,116 @@ function ChannelCard({
   const busy = pending !== null;
 
   return (
-    <li className="rounded-2xl border border-ink/15 p-4 sm:p-5">
-      <h3 className="break-words text-lg font-semibold text-ink">{channel.name}</h3>
-      <p className="mt-1 text-base text-ink">
-        {channelTypeLabel(channel.type)} · {channel.enabled ? "Enabled" : "Disabled"}
-      </p>
-      {channel.type === "email" ? (
-        <p className="mt-1 break-all text-base text-ink">{channel.config.to}</p>
-      ) : null}
-      <div className="mt-4 flex flex-col gap-3">
-        <button
-          type="button"
-          className={`${secondaryButtonClass} w-full sm:w-auto`}
-          disabled={busy}
-          aria-busy={pending === "test"}
-          onClick={() => {
-            void onTest();
+    <li>
+      <DataCard className="flex flex-col gap-4 p-4">
+        <div className="flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-paper text-ink"
+          >
+            <Icon className="size-4" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <h2 className="text-sm font-semibold break-words text-ink">{channel.name}</h2>
+              <Badge>{channel.enabled ? "Enabled" : "Disabled"}</Badge>
+            </div>
+            <p className="mt-1 text-xs text-muted">{channelTypeLabel(channel.type)}</p>
+            {channel.type === "email" ? (
+              <p className="mt-1 text-sm break-all text-ink">{channel.config.to}</p>
+            ) : null}
+          </div>
+        </div>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={busy}
+              aria-busy={pending === "test"}
+              pending={pending === "test"}
+              pendingLabel="Sending test alert"
+              onClick={() => {
+                void onTest();
+              }}
+            >
+              Send test alert
+            </Button>
+            <Button type="button" variant="ghost" disabled={busy} onClick={openEdit}>
+              Edit
+            </Button>
+            <ConfirmAction
+              label="Delete"
+              question={`Delete ${channel.name}? It will no longer receive alerts.`}
+              confirmLabel="Delete channel"
+              pendingLabel="Deleting"
+              pending={pending === "delete"}
+              disabled={busy && pending !== "delete"}
+              onConfirm={() => {
+                void onConfirmDelete();
+              }}
+            />
+          </div>
+          {testMessage ? (
+            <p role={notify ? undefined : "status"} className="text-sm text-ink">
+              {testMessage}
+            </p>
+          ) : null}
+          {testError ? (
+            <p role="alert" className="text-sm font-medium text-ink">
+              {testError}
+            </p>
+          ) : null}
+          {formError && !editing ? <FormAlert message={formError} /> : null}
+        </div>
+      </DataCard>
+      <Dialog
+        open={editing}
+        title="Edit channel"
+        onClose={() => {
+          if (pending !== "save") setEditing(false);
+        }}
+        dismissible={pending !== "save"}
+        initialFocus="field"
+      >
+        <form
+          className="flex flex-col gap-4"
+          noValidate
+          onSubmit={(event) => {
+            void onSubmit(event);
           }}
         >
-          {pending === "test" ? "Sending test alert" : "Send test alert"}
-        </button>
-        {testMessage ? (
-          <p role="status" className="text-base font-medium text-ink">
-            {testMessage}
-          </p>
-        ) : null}
-        {testError ? (
-          <p role="alert" className="text-sm font-medium text-ink">
-            {testError}
-          </p>
-        ) : null}
-        {editing ? (
-          <form
-            className="flex max-w-xl flex-col gap-4"
-            aria-labelledby={`${baseId}-edit`}
-            noValidate
-            onSubmit={(event) => {
-              void onSubmit(event);
-            }}
-          >
-            <h4 id={`${baseId}-edit`} className="text-base font-semibold text-ink">
-              Edit channel
-            </h4>
-            <FormAlert message={formError} />
-            <ChannelFields
-              idPrefix={baseId}
-              draft={draft}
-              errors={errors}
-              disabled={busy}
-              lockType
-              onChange={patch}
-            />
-            <button
-              type="submit"
-              className={`${secondaryButtonClass} w-full sm:w-auto`}
-              disabled={busy}
-              aria-busy={pending === "save"}
-            >
-              {pending === "save" ? "Saving" : "Save channel"}
-            </button>
-            <button
+          <FormAlert message={formError} />
+          <ChannelFields
+            idPrefix={baseId}
+            draft={draft}
+            errors={errors}
+            disabled={busy}
+            lockType
+            onChange={patch}
+          />
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+            <Button
               type="button"
-              className={`${secondaryButtonClass} w-full sm:w-auto`}
+              variant="secondary"
+              className="w-full sm:w-auto"
               disabled={busy}
               onClick={() => setEditing(false)}
             >
               Cancel
-            </button>
-          </form>
-        ) : (
-          <button
-            type="button"
-            className={`${secondaryButtonClass} w-full sm:w-auto`}
-            disabled={busy}
-            onClick={openEdit}
-          >
-            Edit
-          </button>
-        )}
-        {formError && !editing ? <FormAlert message={formError} /> : null}
-        <ConfirmAction
-          label="Delete"
-          question={`Delete ${channel.name}? It will no longer receive alerts.`}
-          confirmLabel="Delete channel"
-          pendingLabel="Deleting"
-          pending={pending === "delete"}
-          disabled={busy && pending !== "delete"}
-          onConfirm={() => {
-            void onConfirmDelete();
-          }}
-        />
-      </div>
+            </Button>
+            <Button
+              type="submit"
+              className="w-full sm:w-auto"
+              disabled={busy && pending !== "save"}
+              pending={pending === "save"}
+              pendingLabel="Saving"
+            >
+              Save channel
+            </Button>
+          </div>
+        </form>
+      </Dialog>
     </li>
   );
 }

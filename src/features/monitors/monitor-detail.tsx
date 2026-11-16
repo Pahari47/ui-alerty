@@ -2,11 +2,17 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { ErrorNote, LoadingNote, PageSection } from "@/components/ui/states";
+import { DataCard } from "@/components/ui/data-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Page, PageHeader, SectionHeader } from "@/components/ui/page";
+import { StatusIndicator } from "@/components/ui/status-indicator";
+import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
 import { Timestamp } from "@/components/ui/timestamp";
-import { authLinkClass, secondaryButtonClass } from "@/features/auth/classes";
 import { ApiError, isAbortError } from "@/lib/api";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import {
@@ -15,13 +21,14 @@ import {
   pauseMonitor,
   resumeMonitor,
 } from "@/features/monitors/api";
+import type { Channel } from "@/features/channels/types";
 import { CopySnippet } from "@/features/monitors/copy-snippet";
 import { graceInWords, pingKindLabel, scheduleInWords, statusLabel } from "@/features/monitors/format";
 import { projectLabel } from "@/features/monitors/group";
+import { MonitorChannels } from "@/features/monitors/monitor-channels";
 import { cronCommand, curlCommand, endpointCommand, pythonCommand } from "@/features/monitors/snippets";
 import type { Incident, Monitor, Ping } from "@/features/monitors/types";
 import type { Project } from "@/features/projects/types";
-
 
 export function MonitorDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -76,16 +83,23 @@ export function MonitorDetail({ id }: { id: string }) {
     state.status === "ready" && state.data.found ? state.data.monitor.name : "Monitor";
 
   return (
-    <PageSection
-      title={title}
-      eyebrow={
-        <Link href="/" className={`${authLinkClass} inline-flex min-h-11 items-center self-start`}>
-          All monitors
-        </Link>
-      }
-    >
-      {state.status === "loading" ? <LoadingNote label="Loading monitor" /> : null}
-      {state.status === "error" ? <ErrorNote message={state.message} onRetry={retry} /> : null}
+    <Page>
+      <PageHeader
+        eyebrow={<BackLink />}
+        title={title}
+        description={
+          state.status === "ready" && state.data.found ? <StatusLine monitor={state.data.monitor} /> : undefined
+        }
+        actions={
+          state.status === "ready" && state.data.found ? (
+            <StatusIndicator tone={state.data.monitor.status}>
+              {statusLabel(state.data.monitor.status)}
+            </StatusIndicator>
+          ) : null
+        }
+      />
+      {state.status === "loading" ? <LoadingSkeleton label="Loading monitor" rows={4} /> : null}
+      {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
       {state.status === "ready" && !state.data.found ? <MonitorNotFound /> : null}
       {state.status === "ready" && state.data.found ? (
         <MonitorReady
@@ -94,6 +108,7 @@ export function MonitorDetail({ id }: { id: string }) {
           pings={state.data.pings}
           incidents={state.data.incidents}
           projects={state.data.projects}
+          channels={state.data.channels}
           onMonitor={(monitor) => {
             replace((current) => {
               if (current.status !== "ready" || !current.data.found) return current;
@@ -105,19 +120,30 @@ export function MonitorDetail({ id }: { id: string }) {
           }}
         />
       ) : null}
-    </PageSection>
+    </Page>
+  );
+}
+
+function BackLink() {
+  return (
+    <Link href="/monitors" className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-ink">
+      <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={1.75} />
+      Monitors
+    </Link>
   );
 }
 
 function MonitorNotFound() {
   return (
-    <div className="max-w-md rounded-2xl border border-ink/15 px-5 py-6">
-      <h3 className="text-xl font-semibold text-ink">Monitor not found</h3>
-      <p className="mt-2 text-base text-ink">That monitor is not in this workspace.</p>
-      <Link href="/" className={`${authLinkClass} mt-4 inline-flex min-h-11 items-center`}>
-        All monitors
-      </Link>
-    </div>
+    <EmptyState
+      title="Monitor not found"
+      description="That monitor is not in this workspace."
+      action={
+        <Link href="/monitors" className={buttonClass("secondary")}>
+          All monitors
+        </Link>
+      }
+    />
   );
 }
 
@@ -127,6 +153,7 @@ function MonitorReady({
   pings,
   incidents,
   projects,
+  channels,
   onMonitor,
 }: {
   id: string;
@@ -134,6 +161,7 @@ function MonitorReady({
   pings: Ping[];
   incidents: Incident[];
   projects: Project[];
+  channels: Channel[];
   onMonitor: (monitor: Monitor) => void;
 }) {
   const curl = curlCommand(monitor.ping_url);
@@ -141,29 +169,39 @@ function MonitorReady({
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
-      <p className="text-xl font-semibold text-ink">
-        <StatusLine monitor={monitor} />
-      </p>
-      <dl className="grid gap-4 sm:grid-cols-2">
-        <Fact term="Status">{statusLabel(monitor.status)}</Fact>
-        <Fact term="Last ping">
-          {monitor.last_ping_at ? <Timestamp value={monitor.last_ping_at} /> : "No pings yet"}
-        </Fact>
-        <Fact term="Next expected">
-          {monitor.next_expected_at ? (
-            <Timestamp value={monitor.next_expected_at} />
-          ) : (
-            "Not scheduled yet"
-          )}
-        </Fact>
-        <Fact term="Project">{projectLabel(projects, monitor.project_id)}</Fact>
-        <Fact term="Tags">{monitor.tags.length === 0 ? "None" : monitor.tags.join(", ")}</Fact>
-        <Fact term="Grace">{graceInWords(monitor.grace_period_seconds)}</Fact>
-        <Fact term="Schedule">{scheduleInWords(monitor.schedule)}</Fact>
-      </dl>
+      <DataCard className="px-4 py-4 sm:px-5">
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <Fact term="Status">{statusLabel(monitor.status)}</Fact>
+          <Fact term="Last ping">
+            {monitor.last_ping_at ? <Timestamp value={monitor.last_ping_at} /> : "No pings yet"}
+          </Fact>
+          <Fact term="Next expected">
+            {monitor.next_expected_at ? (
+              <Timestamp value={monitor.next_expected_at} />
+            ) : (
+              "Not scheduled yet"
+            )}
+          </Fact>
+          <Fact term="Project">{projectLabel(projects, monitor.project_id)}</Fact>
+          <Fact term="Tags">
+            {monitor.tags.length === 0 ? (
+              "None"
+            ) : (
+              <span className="flex flex-wrap gap-1">
+                {monitor.tags.map((tag) => (
+                  <Badge key={tag}>{tag}</Badge>
+                ))}
+              </span>
+            )}
+          </Fact>
+          <Fact term="Grace">{graceInWords(monitor.grace_period_seconds)}</Fact>
+          <Fact term="Schedule">{scheduleInWords(monitor.schedule)}</Fact>
+        </dl>
+      </DataCard>
       <MonitorActions id={id} monitor={monitor} onMonitor={onMonitor} />
+      <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
       <section className="min-w-0">
-        <h3 className="text-lg font-semibold text-ink">Ping commands</h3>
+        <SectionHeader title="Ping commands" />
         <div className="mt-4 flex flex-col gap-5">
           <CopySnippet label="curl" code={curl} />
           <CopySnippet label="Python" code={pythonCommand(monitor.ping_url)} />
@@ -174,45 +212,49 @@ function MonitorReady({
           />
         </div>
         <div className="mt-6 flex flex-col gap-4">
-          <p className="text-sm font-bold text-ink">Start and fail</p>
+          <h3 className="text-sm font-semibold text-ink">Start and fail</h3>
           <CopySnippet label="Start" code={endpointCommand(monitor.ping_url, "/start")} compact />
           <CopySnippet label="Fail" code={endpointCommand(monitor.ping_url, "/fail")} compact />
         </div>
       </section>
       <section>
-        <h3 className="text-lg font-semibold text-ink">Ping history</h3>
+        <SectionHeader title="Ping history" />
         {pings.length === 0 ? (
-          <p className="mt-3 text-base text-ink">No pings yet</p>
+          <p className="mt-3 text-sm text-ink">No pings yet</p>
         ) : (
           <ul className="mt-3 flex flex-col gap-2">
             {pings.map((ping) => (
-              <li key={ping.id} className="rounded-xl border border-ink/15 px-4 py-3">
-                <p className="text-base font-semibold text-ink">{pingKindLabel(ping.kind)}</p>
-                <p className="mt-1 text-base text-ink">
-                  <Timestamp value={ping.received_at} />
-                </p>
+              <li key={ping.id}>
+                <DataCard className="px-4 py-3">
+                  <p className="text-sm font-semibold text-ink">{pingKindLabel(ping.kind)}</p>
+                  <p className="mt-1 text-sm text-ink">
+                    <Timestamp value={ping.received_at} />
+                  </p>
+                </DataCard>
               </li>
             ))}
           </ul>
         )}
       </section>
       <section>
-        <h3 className="text-lg font-semibold text-ink">Incidents</h3>
+        <SectionHeader title="Incidents" />
         {incidents.length === 0 ? (
-          <p className="mt-3 text-base text-ink">No incidents</p>
+          <p className="mt-3 text-sm text-ink">No incidents</p>
         ) : (
           <ul className="mt-3 flex flex-col gap-2">
             {incidents.map((incident) => (
-              <li key={incident.id} className="rounded-xl border border-ink/15 px-4 py-3 text-base text-ink">
-                {incident.resolved_at === null ? (
-                  <>
-                    Open since <Timestamp value={incident.started_at} />
-                  </>
-                ) : (
-                  <>
-                    Resolved <Timestamp value={incident.resolved_at} />
-                  </>
-                )}
+              <li key={incident.id}>
+                <DataCard className="px-4 py-3 text-sm text-ink">
+                  {incident.resolved_at === null ? (
+                    <>
+                      Open since <Timestamp value={incident.started_at} />
+                    </>
+                  ) : (
+                    <>
+                      Resolved <Timestamp value={incident.resolved_at} />
+                    </>
+                  )}
+                </DataCard>
               </li>
             ))}
           </ul>
@@ -248,8 +290,8 @@ function StatusLine({ monitor }: { monitor: Monitor }): ReactNode {
 function Fact({ term, children }: { term: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-sm font-bold text-ink">{term}</dt>
-      <dd className="mt-1 break-words text-base text-ink">{children}</dd>
+      <dt className="text-xs font-medium text-muted">{term}</dt>
+      <dd className="mt-1 text-sm break-words text-ink">{children}</dd>
     </div>
   );
 }
@@ -284,7 +326,7 @@ function MonitorActions({
       if (action === "delete") {
         await deleteMonitor(id);
         if (request !== requestRef.current) return;
-        router.push("/");
+        router.push("/monitors");
         return;
       }
       const updated = action === "pause" ? await pauseMonitor(id) : await resumeMonitor(id);
@@ -303,49 +345,55 @@ function MonitorActions({
     monitor.status === "new" || monitor.status === "up" || monitor.status === "down";
 
   return (
-    <div className="flex max-w-xl flex-col gap-3">
+    <div className="flex flex-col gap-3">
       {error ? (
         <p role="alert" className="text-sm font-medium text-ink">
           {error}
         </p>
       ) : null}
-      {canPause ? (
-        <button
-          type="button"
-          className={`${secondaryButtonClass} w-full sm:w-auto`}
-          disabled={busy}
-          aria-busy={pending === "pause"}
-          onClick={() => {
-            void run("pause");
+      <div className="flex flex-wrap items-center gap-2">
+        {canPause ? (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            aria-busy={pending === "pause"}
+            pending={pending === "pause"}
+            pendingLabel="Pausing"
+            onClick={() => {
+              void run("pause");
+            }}
+          >
+            Pause
+          </Button>
+        ) : null}
+        {monitor.status === "paused" ? (
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            aria-busy={pending === "resume"}
+            pending={pending === "resume"}
+            pendingLabel="Resuming"
+            onClick={() => {
+              void run("resume");
+            }}
+          >
+            Resume
+          </Button>
+        ) : null}
+        <ConfirmAction
+          label="Delete"
+          question="Delete this monitor? Its ping URL will stop working."
+          confirmLabel="Delete monitor"
+          pendingLabel="Deleting"
+          pending={pending === "delete"}
+          disabled={busy && pending !== "delete"}
+          onConfirm={() => {
+            void run("delete");
           }}
-        >
-          {pending === "pause" ? "Pausing" : "Pause"}
-        </button>
-      ) : null}
-      {monitor.status === "paused" ? (
-        <button
-          type="button"
-          className={`${secondaryButtonClass} w-full sm:w-auto`}
-          disabled={busy}
-          aria-busy={pending === "resume"}
-          onClick={() => {
-            void run("resume");
-          }}
-        >
-          {pending === "resume" ? "Resuming" : "Resume"}
-        </button>
-      ) : null}
-      <ConfirmAction
-        label="Delete"
-        question="Delete this monitor? Its ping URL will stop working."
-        confirmLabel="Delete monitor"
-        pendingLabel="Deleting"
-        pending={pending === "delete"}
-        disabled={busy && pending !== "delete"}
-        onConfirm={() => {
-          void run("delete");
-        }}
-      />
+        />
+      </div>
     </div>
   );
 }

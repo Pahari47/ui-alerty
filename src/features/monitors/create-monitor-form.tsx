@@ -2,9 +2,10 @@
 
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { SelectField, TextField } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/states";
-import { primaryButtonClass } from "@/features/auth/classes";
+import { cx } from "@/components/ui/cx";
 import { applyApiError } from "@/lib/form-error";
 import { createMonitor } from "@/features/monitors/api";
 import {
@@ -114,16 +115,12 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
 
   return (
     <form
-      className="flex max-w-xl flex-col gap-4 rounded-2xl border border-ink/15 p-5 sm:p-6"
-      aria-labelledby={`${baseId}-title`}
+      className="flex flex-col gap-5"
       noValidate
       onSubmit={(event) => {
         void onSubmit(event);
       }}
     >
-      <h3 id={`${baseId}-title`} className="text-lg font-semibold text-ink">
-        Create a monitor
-      </h3>
       <FormAlert message={formError} />
       <TextField
         id={fieldId("name")}
@@ -134,39 +131,30 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
         maxLength={200}
         autoComplete="off"
         disabled={pending}
+        placeholder="Nightly database backup"
         error={fieldErrors.name}
         onChange={(value) => {
           setName(value);
           clearField("name");
         }}
       />
-      <fieldset className="flex flex-col gap-3">
-        <legend className="text-sm font-bold text-ink">Schedule</legend>
-        <div className="flex flex-col gap-2 sm:flex-row sm:gap-6">
-          <label className="inline-flex min-h-11 items-center gap-2 text-base text-ink">
-            <input
-              type="radio"
-              name={`${baseId}-schedule`}
-              value="interval"
-              checked={scheduleType === "interval"}
-              disabled={pending}
-              className="size-4 accent-blaze"
-              onChange={() => setScheduleType("interval")}
-            />
-            Interval
-          </label>
-          <label className="inline-flex min-h-11 items-center gap-2 text-base text-ink">
-            <input
-              type="radio"
-              name={`${baseId}-schedule`}
-              value="cron"
-              checked={scheduleType === "cron"}
-              disabled={pending}
-              className="size-4 accent-blaze"
-              onChange={() => setScheduleType("cron")}
-            />
-            Cron
-          </label>
+      <fieldset className="flex flex-col gap-3" disabled={pending}>
+        <legend className="text-sm font-medium text-ink">Schedule</legend>
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-ink/5 p-1">
+          <ScheduleOption
+            name={`${baseId}-schedule`}
+            value="interval"
+            checked={scheduleType === "interval"}
+            label="Interval"
+            onSelect={() => setScheduleType("interval")}
+          />
+          <ScheduleOption
+            name={`${baseId}-schedule`}
+            value="cron"
+            checked={scheduleType === "cron"}
+            label="Cron"
+            onSelect={() => setScheduleType("cron")}
+          />
         </div>
         {scheduleType === "interval" ? (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -235,6 +223,7 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
               autoComplete="off"
               autoCapitalize="none"
               spellCheck={false}
+              placeholder="America/New_York"
               error={fieldErrors.timezone}
               hint="IANA name, such as UTC or America/New_York."
               onChange={(value) => {
@@ -264,42 +253,78 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
           clearField("grace");
         }}
       />
-      <SelectField
-        id={fieldId("project_id")}
-        label="Project"
-        name="project_id"
-        value={projectId}
-        disabled={pending}
-        error={fieldErrors.project_id}
-        hint="Optional. Leave this as No project to keep the monitor ungrouped."
-        options={[
-          { value: "", label: "No project" },
-          ...projects.map((project) => ({ value: project.id, label: project.name })),
-        ]}
-        onChange={(value) => {
-          setProjectId(value);
-          clearField("project_id");
-        }}
-      />
-      <TextField
-        id={fieldId("tags")}
-        label="Tags"
-        name="tags"
-        value={tags}
-        disabled={pending}
-        autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        error={fieldErrors.tags}
-        hint={TAG_HINT}
-        onChange={(value) => {
-          setTags(value);
-          clearField("tags");
-        }}
-      />
-      <button type="submit" className={primaryButtonClass} disabled={pending} aria-busy={pending}>
-        {pending ? "Creating monitor" : "Create monitor"}
-      </button>
+      <div className="grid gap-4">
+        <SelectField
+          id={fieldId("project_id")}
+          label="Project"
+          name="project_id"
+          value={projectId}
+          disabled={pending}
+          error={fieldErrors.project_id}
+          hint="Optional. Leave this as No project to keep the monitor ungrouped."
+          options={[
+            { value: "", label: "No project" },
+            ...projects.map((project) => ({ value: project.id, label: project.name })),
+          ]}
+          onChange={(value) => {
+            setProjectId(value);
+            clearField("project_id");
+          }}
+        />
+        <TextField
+          id={fieldId("tags")}
+          label="Tags"
+          name="tags"
+          value={tags}
+          disabled={pending}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="nightly-backup, postgres"
+          error={fieldErrors.tags}
+          hint={TAG_HINT}
+          onChange={(value) => {
+            setTags(value);
+            clearField("tags");
+          }}
+        />
+      </div>
+      <Button type="submit" className="w-full" pending={pending} pendingLabel="Creating monitor">
+        Create monitor
+      </Button>
     </form>
+  );
+}
+
+function ScheduleOption({
+  name,
+  value,
+  checked,
+  label,
+  onSelect,
+}: {
+  name: string;
+  value: "interval" | "cron";
+  checked: boolean;
+  label: string;
+  onSelect: () => void;
+}) {
+  return (
+    <label
+      className={cx(
+        "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-2 text-sm font-semibold text-ink",
+        checked ? "bg-card" : "text-ink/80",
+      )}
+    >
+      <input
+        type="radio"
+        name={name}
+        value={value}
+        checked={checked}
+        className="size-4 accent-blaze"
+        onChange={onSelect}
+      />
+      {label}
+    </label>
   );
 }

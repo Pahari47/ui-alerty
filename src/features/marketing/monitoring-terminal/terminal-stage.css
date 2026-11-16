@@ -1,0 +1,12 @@
+.m-stage {
+  perspective: 1100px;
+}
+
+.m-face {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+}
+
+.m-lag {
+  transform: rotateX(var(--lx, 0deg)) rotateY(var(--ly, 0deg));
+}

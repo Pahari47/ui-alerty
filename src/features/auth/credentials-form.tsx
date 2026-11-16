@@ -122,7 +122,7 @@ export function CredentialsForm({
       } else {
         await logIn({ email: email.trim(), password });
       }
-      router.replace("/");
+      router.replace("/monitors");
     } catch (error) {
       showFailure(error);
       release();
@@ -136,7 +136,7 @@ export function CredentialsForm({
     setFormError(null);
     try {
       await signInWithGoogle(credential);
-      router.replace("/");
+      router.replace("/monitors");
     } catch (error) {
       showFailure(error);
       release();

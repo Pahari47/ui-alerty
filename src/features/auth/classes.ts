@@ -11,7 +11,7 @@ export const authLinkClass =
   "font-bold text-blaze underline decoration-blaze/40 underline-offset-4 hover:decoration-blaze";
 
 export const navLinkClass =
-  "inline-flex min-h-11 items-center rounded-lg px-3 text-base font-bold text-ink hover:bg-ink/5";
+  "flex min-h-11 w-full items-center gap-3 border-l-2 border-transparent px-4 text-left text-base font-bold text-ink hover:bg-ink/5";
 
 export const navLinkCurrentClass =
-  "inline-flex min-h-11 items-center rounded-lg px-3 text-base font-bold text-blaze underline decoration-blaze/40 underline-offset-4";
+  "flex min-h-11 w-full items-center gap-3 border-l-2 border-blaze bg-blaze/10 px-4 text-left text-base font-bold text-blaze";

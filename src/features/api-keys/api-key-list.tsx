@@ -1,18 +1,31 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
+import { DataCard } from "@/components/ui/data-card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { TextField } from "@/components/ui/field";
-import { ErrorNote, FormAlert, LoadingNote, PageSection } from "@/components/ui/states";
+import { Page, PageHeader, SectionHeader } from "@/components/ui/page";
+import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
 import { Timestamp } from "@/components/ui/timestamp";
-import { primaryButtonClass, secondaryButtonClass } from "@/features/auth/classes";
+import { useToast } from "@/components/ui/toast";
+import { useSession } from "@/features/auth/dashboard-providers";
+import type { WorkspaceRole } from "@/features/auth/types";
 import { CopySnippet } from "@/features/monitors/copy-snippet";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import { createApiKey, listApiKeys, revokeApiKey } from "@/features/api-keys/api";
 import { withoutSecret, type ApiKey, type CreatedApiKey } from "@/features/api-keys/types";
 
+function roleLabel(role: WorkspaceRole): string {
+  if (role === "owner") return "Owner";
+  return "Member";
+}
+
 export function ApiKeyList() {
+  const session = useSession();
   const nameFieldId = useId();
   const { state, replace, retry } = useClientResource(listApiKeys);
   const [secret, setSecret] = useState<string | null>(null);
@@ -49,37 +62,116 @@ export function ApiKeyList() {
     });
   }
 
+  const links = [
+    ...(session
+      ? [
+          { href: "#account", label: "Account" },
+          { href: "#workspace", label: "Workspace" },
+        ]
+      : []),
+    { href: "#api-keys", label: "API keys" },
+  ];
+
   return (
-    <PageSection title="Settings">
-      {state.status === "loading" ? <LoadingNote label="Loading API keys" /> : null}
-      {state.status === "error" ? <ErrorNote message={state.message} onRetry={retry} /> : null}
-      {state.status === "ready" ? (
-        <div className="flex min-w-0 flex-col gap-8">
-          <p className="max-w-2xl text-base leading-6 text-ink">
-            API keys let scripts call Alertify. A new key is shown once. After that, this list
-            keeps the prefix.
-          </p>
-          {state.data.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-ink/25 px-6 py-10">
-              <h3 className="text-xl font-semibold text-ink">No API keys yet</h3>
-              <p className="mt-3 max-w-md text-base leading-6 text-ink/80">
-                Create an API key, then copy the secret into the client that should call Alertify.
-              </p>
-            </div>
-          ) : (
-            <ul className="flex min-w-0 flex-col gap-3">
-              {state.data.map((apiKey) => (
-                <ApiKeyRow key={apiKey.id} apiKey={apiKey} onRevoked={applyRevoked} />
-              ))}
-            </ul>
-          )}
-          {secret ? (
-            <RevealedKey key={revealToken} secret={secret} onDismiss={dismissSecret} />
+    <Page>
+      <PageHeader
+        title="Settings"
+        description={
+          session
+            ? "API keys for scripts, plus the account and workspace on this session."
+            : "API keys let scripts call Alertify. A new key is shown once."
+        }
+      />
+      <div className="grid items-start gap-8 lg:grid-cols-[11rem_minmax(0,1fr)]">
+        <nav aria-label="Settings" className="flex gap-1 overflow-x-auto lg:sticky lg:top-6 lg:flex-col">
+          {links.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium whitespace-nowrap text-ink transition-colors duration-150 hover:bg-ink/5"
+            >
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        <div className="flex min-w-0 flex-col gap-10">
+          {session ? (
+            <section id="account" className="scroll-mt-20">
+              <SectionHeader title="Account" description="Name and email for this session." />
+              <DataCard className="mt-4 px-4 py-4 sm:px-5">
+                <dl className="grid gap-5 sm:grid-cols-2">
+                  <Identity term="Name" value={session.user.name} />
+                  <Identity term="Email" value={session.user.email} />
+                </dl>
+              </DataCard>
+            </section>
           ) : null}
-          <CreateApiKeyForm nameFieldId={nameFieldId} onCreated={addKey} />
+          {session ? (
+            <section id="workspace" className="scroll-mt-20">
+              <SectionHeader
+                title="Workspace"
+                description="This session belongs to one workspace."
+              />
+              <DataCard className="mt-4 px-4 py-4 sm:px-5">
+                <dl className="grid gap-5 sm:grid-cols-2">
+                  <Identity term="Name" value={session.workspace.name} />
+                  <Identity term="Role" value={roleLabel(session.workspace.role)} />
+                </dl>
+              </DataCard>
+            </section>
+          ) : null}
+          <section id="api-keys" className="scroll-mt-20">
+            <SectionHeader
+              title="API keys"
+              description="A new key is shown once. After that, this list keeps the prefix."
+            />
+            <div className="mt-4 flex min-w-0 flex-col gap-6">
+              {state.status === "loading" ? <LoadingSkeleton label="Loading API keys" rows={3} /> : null}
+              {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
+              {state.status === "ready" ? (
+                <>
+                  {state.data.length === 0 ? (
+                    <EmptyState
+                      title="No API keys yet"
+                      description="Create an API key, then copy the secret into the client that should call Alertify."
+                      action={
+                        <Button
+                          type="button"
+                          onClick={() => {
+                            document.getElementById(nameFieldId)?.focus();
+                          }}
+                        >
+                          Create API key
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <ul className="flex min-w-0 flex-col gap-2">
+                      {state.data.map((apiKey) => (
+                        <ApiKeyRow key={apiKey.id} apiKey={apiKey} onRevoked={applyRevoked} />
+                      ))}
+                    </ul>
+                  )}
+                  {secret ? (
+                    <RevealedKey key={revealToken} secret={secret} onDismiss={dismissSecret} />
+                  ) : null}
+                  <CreateApiKeyForm nameFieldId={nameFieldId} onCreated={addKey} />
+                </>
+              ) : null}
+            </div>
+          </section>
         </div>
-      ) : null}
-    </PageSection>
+      </div>
+    </Page>
+  );
+}
+
+function Identity({ term, value }: { term: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs font-medium text-muted">{term}</dt>
+      <dd className="mt-1 text-sm break-words text-ink">{value}</dd>
+    </div>
   );
 }
 
@@ -87,36 +179,43 @@ function RevealedKey({ secret, onDismiss }: { secret: string; onDismiss: () => v
   const titleId = useId();
   const noteId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const notify = useToast();
 
   useLayoutEffect(() => {
     panelRef.current?.focus();
   }, []);
 
   return (
-    <div
-      ref={panelRef}
-      tabIndex={-1}
-      role="region"
-      aria-labelledby={titleId}
-      aria-describedby={noteId}
-      className="flex max-w-xl flex-col gap-4 rounded-2xl border border-ink/15 p-5 sm:p-6"
+    <DataCard
+      className="flex flex-col gap-4 p-4 sm:p-5"
     >
-      <h3 id={titleId} className="text-lg font-semibold text-ink">
-        Copy your new API key
-      </h3>
-      <p id={noteId} className="text-base leading-6 text-ink">
-        This is the only time this key is shown. Copy it now and store it somewhere safe. After
-        you dismiss this panel, the list shows the prefix only.
-      </p>
-      <CopySnippet label="API key" code={secret} />
-      <button
-        type="button"
-        className={`${secondaryButtonClass} w-full sm:w-auto`}
-        onClick={onDismiss}
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        role="region"
+        aria-labelledby={titleId}
+        aria-describedby={noteId}
+        className="flex flex-col gap-4 outline-none"
       >
-        Dismiss
-      </button>
-    </div>
+        <h3 id={titleId} className="text-sm font-semibold text-ink">
+          Copy your new API key
+        </h3>
+        <p id={noteId} className="text-sm leading-6 text-ink">
+          This is the only time this key is shown. Copy it now and store it somewhere safe. After
+          you dismiss this panel, the list shows the prefix only.
+        </p>
+        <CopySnippet
+          label="API key"
+          code={secret}
+          onCopied={() => {
+            notify?.("API key copied");
+          }}
+        />
+        <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={onDismiss}>
+          Dismiss
+        </Button>
+      </div>
+    </DataCard>
   );
 }
 
@@ -185,38 +284,41 @@ function CreateApiKeyForm({
   }
 
   return (
-    <form
-      className="flex max-w-xl flex-col gap-4 rounded-2xl border border-ink/15 p-5 sm:p-6"
-      aria-labelledby={titleId}
-      noValidate
-      onSubmit={(event) => {
-        void onSubmit(event);
-      }}
-    >
-      <h3 id={titleId} className="text-lg font-semibold text-ink">
-        Create an API key
-      </h3>
-      <FormAlert message={error} />
-      <TextField
-        id={nameFieldId}
-        label="Name"
-        name="name"
-        value={name}
-        required
-        maxLength={200}
-        autoComplete="off"
-        disabled={pending}
-        error={fieldError}
-        hint="A label for this key. The secret is shown only once, after you create it."
-        onChange={(value) => {
-          setName(value);
-          setFieldError(undefined);
+    <DataCard className="p-4 sm:p-5">
+      <form
+        className="flex max-w-xl flex-col gap-4"
+        aria-labelledby={titleId}
+        noValidate
+        onSubmit={(event) => {
+          void onSubmit(event);
         }}
-      />
-      <button type="submit" className={primaryButtonClass} disabled={pending} aria-busy={pending}>
-        {pending ? "Creating API key" : "Create API key"}
-      </button>
-    </form>
+      >
+        <h3 id={titleId} className="text-sm font-semibold text-ink">
+          Create an API key
+        </h3>
+        <FormAlert message={error} />
+        <TextField
+          id={nameFieldId}
+          label="Name"
+          name="name"
+          value={name}
+          required
+          maxLength={200}
+          autoComplete="off"
+          disabled={pending}
+          placeholder="Deploy script"
+          error={fieldError}
+          hint="A label for this key. The secret is shown only once, after you create it."
+          onChange={(value) => {
+            setName(value);
+            setFieldError(undefined);
+          }}
+        />
+        <Button type="submit" className="w-full sm:w-auto" pending={pending} pendingLabel="Creating API key">
+          Create API key
+        </Button>
+      </form>
+    </DataCard>
   );
 }
 
@@ -227,7 +329,6 @@ function ApiKeyRow({
   apiKey: ApiKey;
   onRevoked: (apiKey: ApiKey) => void;
 }) {
-  const titleId = useId();
   const pendingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -256,41 +357,44 @@ function ApiKeyRow({
   }
 
   return (
-    <li className="min-w-0 rounded-2xl border border-ink/15 p-4 sm:p-5">
-      <h3 id={titleId} className="break-words text-lg font-semibold text-ink">
-        {apiKey.name}
-      </h3>
-      <p className="mt-2 break-all text-base text-ink">
-        Prefix <span className="font-mono">{apiKey.prefix}</span>
-      </p>
-      <p className="mt-1 text-base text-ink">
-        Created <Timestamp value={apiKey.created_at} />
-      </p>
-      <p className="mt-1 text-base text-ink">
-        {apiKey.last_used_at ? (
-          <>
-            Last used <Timestamp value={apiKey.last_used_at} />
-          </>
-        ) : (
-          "Never used"
-        )}
-      </p>
-      <p className="mt-1 text-base text-ink">{revoked ? "Revoked" : "Active"}</p>
-      {revoked ? null : (
-        <div className="mt-4 flex flex-col gap-3">
-          <ConfirmAction
-            label="Revoke"
-            question={`Revoke ${apiKey.name}? This key stops working immediately.`}
-            confirmLabel="Revoke API key"
-            pendingLabel="Revoking"
-            pending={pending}
-            onConfirm={() => {
-              void onConfirmRevoke();
-            }}
-          />
-          <FormAlert message={error} />
+    <li>
+      <DataCard className="flex flex-col gap-3 p-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <h3 className="text-sm font-semibold break-words text-ink">{apiKey.name}</h3>
+          <Badge>{revoked ? "Revoked" : "Active"}</Badge>
         </div>
-      )}
+        <p className="text-sm break-all text-ink">
+          Prefix <span className="font-mono text-[13px]">{apiKey.prefix}</span>
+        </p>
+        <p className="text-xs leading-5 text-muted">
+          Created <Timestamp value={apiKey.created_at} />
+        </p>
+        <p className="text-xs leading-5 text-muted">
+          {apiKey.last_used_at ? (
+            <>
+              Last used <Timestamp value={apiKey.last_used_at} />
+            </>
+          ) : (
+            "Never used"
+          )}
+        </p>
+        {revoked ? null : (
+          <div className="flex flex-col items-start gap-2">
+            <ConfirmAction
+              label="Revoke"
+              question={`Revoke ${apiKey.name}? This key stops working immediately.`}
+              confirmLabel="Revoke API key"
+              pendingLabel="Revoking"
+              pending={pending}
+              onConfirm={() => {
+                void onConfirmRevoke();
+              }}
+            />
+            <FormAlert message={error} />
+          </div>
+        )}
+      </DataCard>
     </li>
   );
 }
+

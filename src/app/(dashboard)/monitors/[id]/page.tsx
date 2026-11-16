@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { LoadingNote } from "@/components/ui/states";
+import { pageClass } from "@/components/ui/page";
+import { LoadingSkeleton } from "@/components/ui/states";
 import { MonitorDetail } from "@/features/monitors/monitor-detail";
 
 export const metadata: Metadata = {
@@ -15,9 +16,9 @@ export default function MonitorPage({
   return (
     <Suspense
       fallback={
-        <section className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6">
-          <LoadingNote label="Loading monitor" />
-        </section>
+        <div className={pageClass}>
+          <LoadingSkeleton label="Loading monitor" />
+        </div>
       }
     >
       <MonitorParams params={params} />

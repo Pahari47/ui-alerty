@@ -1,10 +1,10 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { logOut } from "@/features/auth/api";
-import { secondaryButtonClass } from "@/features/auth/classes";
 
 export function LogoutButton() {
   const router = useRouter();
@@ -36,20 +36,22 @@ export function LogoutButton() {
   }
 
   return (
-    <div className="flex flex-col items-stretch gap-2 sm:items-end">
+    <div className="flex w-full flex-col items-stretch gap-1">
       <button
         type="button"
-        className={secondaryButtonClass}
+        role="menuitem"
+        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-left text-base font-bold text-ink transition-colors duration-150 hover:bg-ink/5 active:bg-ink/10 disabled:cursor-not-allowed disabled:opacity-60"
         onClick={() => {
           void onLogout();
         }}
         disabled={pending}
         aria-busy={pending}
       >
+        <LogOut aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
         {pending ? "Logging out" : "Log out"}
       </button>
       {error ? (
-        <p role="alert" className="text-sm font-medium text-ink">
+        <p role="alert" className="px-3 text-sm font-medium text-ink">
           {error}
         </p>
       ) : null}
