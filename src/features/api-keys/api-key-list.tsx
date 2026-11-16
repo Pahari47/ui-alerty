@@ -70,7 +70,10 @@ export function ApiKeyList({ beforeApiKeys = null }: { beforeApiKeys?: ReactNode
         ]
       : []),
     ...(beforeApiKeys && session?.workspace.role === "owner"
-      ? [{ href: "#email-report", label: "Email report" }]
+      ? [
+          { href: "#email-report", label: "Email report" },
+          { href: "#down-reminder", label: "Down reminder" },
+        ]
       : []),
     { href: "#api-keys", label: "API keys" },
   ];

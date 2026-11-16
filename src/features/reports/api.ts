@@ -1,6 +1,7 @@
 import { api } from "@/lib/api";
 import {
   parseWorkspace,
+  type ReminderCadence,
   type ReportCadence,
   type Workspace,
 } from "@/features/reports/types";
@@ -14,6 +15,15 @@ export async function updateWorkspaceReport(report: ReportCadence): Promise<Work
     await api("/v1/workspace", {
       method: "PATCH",
       json: { report },
+    }),
+  );
+}
+
+export async function updateWorkspaceReminder(reminder: ReminderCadence): Promise<Workspace> {
+  return parseWorkspace(
+    await api("/v1/workspace", {
+      method: "PATCH",
+      json: { reminder },
     }),
   );
 }
