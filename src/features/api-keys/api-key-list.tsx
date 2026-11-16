@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
@@ -24,7 +24,7 @@ function roleLabel(role: WorkspaceRole): string {
   return "Member";
 }
 
-export function ApiKeyList() {
+export function ApiKeyList({ beforeApiKeys = null }: { beforeApiKeys?: ReactNode }) {
   const session = useSession();
   const nameFieldId = useId();
   const { state, replace, retry } = useClientResource(listApiKeys);
@@ -68,6 +68,9 @@ export function ApiKeyList() {
           { href: "#account", label: "Account" },
           { href: "#workspace", label: "Workspace" },
         ]
+      : []),
+    ...(beforeApiKeys && session?.workspace.role === "owner"
+      ? [{ href: "#email-report", label: "Email report" }]
       : []),
     { href: "#api-keys", label: "API keys" },
   ];
@@ -120,6 +123,7 @@ export function ApiKeyList() {
               </DataCard>
             </section>
           ) : null}
+          {beforeApiKeys}
           <section id="api-keys" className="scroll-mt-20">
             <SectionHeader
               title="API keys"

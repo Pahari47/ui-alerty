@@ -40,11 +40,13 @@ export function SectionHeader({
   id,
   title,
   description,
+  descriptionId,
   actions,
 }: {
   id?: string;
   title: string;
   description?: ReactNode;
+  descriptionId?: string;
   actions?: ReactNode;
 }) {
   return (
@@ -53,7 +55,11 @@ export function SectionHeader({
         <h2 id={id} className="text-sm font-semibold text-ink">
           {title}
         </h2>
-        {description ? <p className="mt-1 max-w-2xl text-sm leading-6 text-muted">{description}</p> : null}
+        {description ? (
+          <p id={descriptionId} className="mt-1 max-w-2xl text-sm leading-6 text-muted">
+            {description}
+          </p>
+        ) : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
