@@ -130,7 +130,7 @@ export function MonitorChannels({
               </li>
             ))}
           </ul>
-          <p className="text-sm leading-6 text-ink">
+            <p className="text-sm leading-6 text-text">
             {alertsWillSend(monitor, channels) ? SAVED_NOTE : SILENT_NOTE}
           </p>
           {error ? (
