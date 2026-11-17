@@ -2,7 +2,7 @@
 
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ChevronDown, Circle, FolderMinus, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Circle, FolderMinus, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CodeRow } from "@/components/ui/code-row";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -29,8 +29,6 @@ import {
   renameProject,
 } from "@/features/projects/api";
 import type { Project } from "@/features/projects/types";
-
-const borderedIconClass = "border border-border bg-surface sm:size-9";
 
 const projectDownHint =
   "A project is down when any of its monitors is down. With no monitors, it is empty.";
@@ -473,11 +471,11 @@ function ProjectRow({
               aria-controls={monitorsId}
               onClick={() => setOpen((value) => !value)}
             >
-              <ChevronDown
+              <ChevronRight
                 aria-hidden="true"
                 className={cx(
                   "size-4 shrink-0 text-text-muted motion-safe:transition-transform motion-safe:duration-150",
-                  open && "rotate-180",
+                  open && "rotate-90",
                 )}
                 strokeWidth={1.75}
               />
@@ -489,32 +487,28 @@ function ProjectRow({
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <IconButton
-              label={`Rename ${project.name}`}
-              className={borderedIconClass}
-              disabled={busy}
-              onClick={openRename}
-            >
+            <IconButton label={`Rename ${project.name}`} disabled={busy} onClick={openRename}>
               <Pencil aria-hidden="true" className="size-4" strokeWidth={1.75} />
             </IconButton>
             <IconButton
               label={`Delete ${project.name}`}
-              className={borderedIconClass}
+              className="text-destructive"
               disabled={busy}
               onClick={() => setDeleteOpen(true)}
             >
-              <Trash2 aria-hidden="true" className="size-4" strokeWidth={1.75} />
+              <Trash2 aria-hidden="true" className="size-4 text-destructive" strokeWidth={1.75} />
             </IconButton>
           </div>
         </div>
         {error && !renameOpen ? <FormAlert message={error} /> : null}
+        <CodeRow label="Badge" code={project.badge_url} appearance="light" />
       </div>
       <div
         id={monitorsId}
         role="region"
         aria-label={project.name}
         hidden={!open}
-        className={open ? "border-t border-border" : "hidden"}
+        className={open ? "border-t border-border bg-surface-muted" : "hidden"}
       >
         {projectMonitors.length === 0 ? (
           <p className="px-4 py-3 text-sm text-text-muted">No monitors in this project.</p>
@@ -532,9 +526,6 @@ function ProjectRow({
             ))}
           </ul>
         )}
-      </div>
-      <div className={cx("px-4 pb-4", open ? "border-t border-border pt-4" : undefined)}>
-        <CodeRow label="Badge" code={project.badge_url} appearance="light" />
       </div>
       <ConfirmDialog
         open={deleteOpen}
@@ -669,18 +660,17 @@ function ProjectMonitorRow({
     <li className={cx("px-4 py-3", divided && "border-t border-border")}>
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-          <StatusIndicator tone={monitor.status}>{label}</StatusIndicator>
           <Link
             href={`/monitors/${monitor.id}`}
             className="min-w-0 text-sm font-medium break-words text-text underline-offset-2 hover:underline"
           >
             {monitor.name}
           </Link>
+          <StatusIndicator tone={monitor.status}>{label}</StatusIndicator>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <IconButton
             label={`Remove ${monitor.name} from ${projectName}`}
-            className={borderedIconClass}
             disabled={busy}
             onClick={() => {
               setError(null);
@@ -691,14 +681,14 @@ function ProjectMonitorRow({
           </IconButton>
           <IconButton
             label={`Delete ${monitor.name}`}
-            className={borderedIconClass}
+            className="text-destructive"
             disabled={busy}
             onClick={() => {
               setError(null);
               setDeleteOpen(true);
             }}
           >
-            <Trash2 aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            <Trash2 aria-hidden="true" className="size-4 text-destructive" strokeWidth={1.75} />
           </IconButton>
         </div>
       </div>

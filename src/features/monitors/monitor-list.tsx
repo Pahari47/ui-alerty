@@ -2,17 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import {
-  ChevronDown,
-  Hash,
-  ListFilter,
-  Mail,
-  Plus,
-  Send,
-  Webhook,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronDown, ListFilter, Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cx } from "@/components/ui/cx";
@@ -38,7 +28,8 @@ import { Toolbar } from "@/components/ui/toolbar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useClientResource } from "@/lib/use-client-resource";
 import { listChannels } from "@/features/channels/api";
-import type { Channel, ChannelType } from "@/features/channels/types";
+import { ChannelMark } from "@/features/channels/channel-icons";
+import type { Channel } from "@/features/channels/types";
 import { listMonitors } from "@/features/monitors/api";
 import { channelSelected } from "@/features/monitors/monitor-channels";
 import { CreateMonitorForm } from "@/features/monitors/create-monitor-form";
@@ -71,13 +62,6 @@ const SCHEDULE_OPTIONS: Array<{ value: "" | ScheduleFilter; label: string }> = [
   { value: "interval", label: "Interval" },
   { value: "cron", label: "Cron" },
 ];
-
-const CHANNEL_ICONS: Record<ChannelType, LucideIcon> = {
-  email: Mail,
-  slack: Hash,
-  telegram: Send,
-  webhook: Webhook,
-};
 
 async function loadMonitorPage(signal: AbortSignal): Promise<MonitorPageData> {
   const [monitors, projects, channels] = await Promise.all([
@@ -587,7 +571,7 @@ function MonitorRow({ monitor, channels }: { monitor: Monitor; channels: Channel
       <DataTableCell>
         <StatusIndicator tone={monitor.status}>{label}</StatusIndicator>
       </DataTableCell>
-      <DataTableCell className="min-w-36">
+      <DataTableCell className="relative z-20">
         <ChannelCell channels={selected} />
       </DataTableCell>
       <DataTableCell className="relative z-20 text-sm text-text-muted">
@@ -619,16 +603,17 @@ function ChannelCell({ channels }: { channels: Channel[] }) {
   }
 
   return (
-    <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      {channels.map((channel) => {
-        const Icon = CHANNEL_ICONS[channel.type];
-        return (
-          <span key={channel.id} className="inline-flex max-w-full items-center gap-1.5 text-sm text-text">
-            <Icon aria-hidden="true" className="size-3.5 shrink-0 text-text-muted" strokeWidth={1.75} />
-            <span className="break-words">{channel.name}</span>
-          </span>
-        );
-      })}
+    <span className="flex flex-wrap items-center gap-1.5">
+      {channels.map((channel) => (
+        <Tooltip key={channel.id}>
+          <TooltipTrigger asChild>
+            <span tabIndex={0} className="inline-flex" aria-label={channel.name}>
+              <ChannelMark type={channel.type} active={channel.enabled} className="size-5" />
+            </span>
+          </TooltipTrigger>
+          <TooltipContent className="bg-text text-surface">{channel.name}</TooltipContent>
+        </Tooltip>
+      ))}
     </span>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cx } from "@/components/ui/cx";
 import { Dialog } from "@/components/ui/dialog";
+import { IconButton } from "@/components/ui/icon-button";
 import { Page, PageHeader } from "@/components/ui/page";
 import { ErrorState, FormAlert } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
@@ -45,6 +47,9 @@ const FIELD_ORDER: ChannelField[] = [
 ];
 
 const EMPTY_CHANNELS: Channel[] = [];
+
+const typeBoxClass =
+  "flex h-full min-h-[220px] w-full flex-col items-start gap-4 rounded-lg border border-border bg-surface p-6 text-left transition-colors duration-150 hover:bg-surface-muted";
 
 type PendingAction = "save" | "toggle" | "test" | "delete";
 
@@ -111,37 +116,21 @@ export function ChannelList() {
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
       {ready ? (
         <div className="flex min-w-0 flex-col gap-6">
-          <div role="group" aria-label="Channel types" className="flex flex-wrap gap-4">
-            {CHANNEL_TYPES.map((type) => {
-              const matches = channels.filter((item) => item.type === type);
-              const on = matches.some((item) => item.enabled);
-              const label = channelTypeLabel(type);
-              const status = on ? "On" : "Off";
-              return (
-                <button
+          <div className="@container min-w-0">
+            <ul aria-label="Channel types" className="grid grid-cols-1 gap-4 @xl:grid-cols-2">
+              {CHANNEL_TYPES.map((type) => (
+                <ChannelTypeBox
                   key={type}
-                  type="button"
-                  className="flex size-[120px] shrink-0 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-border bg-surface px-2 text-text transition-colors duration-150 hover:bg-surface-muted active:bg-surface-muted"
-                  onClick={() => {
-                    if (matches.length === 0) {
-                      setCreateType(type);
-                      return;
-                    }
-                    if (matches.length === 1) {
-                      setEditingId(matches[0].id);
-                      return;
-                    }
-                    setGroupType(type);
-                  }}
-                >
-                  <ChannelMark type={type} active={on} />
-                  <span className="flex flex-col items-center gap-0.5">
-                    <span className="text-sm font-medium leading-5 text-text">{label}</span>
-                    <span className="text-xs leading-4 text-text-muted">{status}</span>
-                  </span>
-                </button>
-              );
-            })}
+                  type={type}
+                  channels={channels.filter((item) => item.type === type)}
+                  onCreate={() => setCreateType(type)}
+                  onEdit={(channel) => setEditingId(channel.id)}
+                  onOpenGroup={() => setGroupType(type)}
+                  onSave={upsert}
+                  onRemoved={remove}
+                />
+              ))}
+            </ul>
           </div>
           <Dialog
             open={groupType !== null && grouped.length > 0}
@@ -162,7 +151,7 @@ export function ChannelList() {
             <ChannelEditor
               key={editing.id}
               channel={editing}
-              includeActions={groupType === null}
+              showEnabled={groupType !== null}
               onAddAnother={
                 groupType === null
                   ? () => {
@@ -171,7 +160,6 @@ export function ChannelList() {
                   : undefined
               }
               onSave={upsert}
-              onRemoved={remove}
               onClose={() => setEditingId(null)}
             />
           ) : null}
@@ -194,13 +182,15 @@ export function ChannelList() {
 
 function ChannelGridSkeleton() {
   return (
-    <div aria-busy="true" className="flex flex-wrap gap-4">
+    <div aria-busy="true" className="@container min-w-0">
       <p role="status" className="sr-only">
         Loading channels
       </p>
-      {CHANNEL_TYPES.map((type) => (
-        <div key={type} className="size-[120px] rounded-lg bg-text/10 motion-safe:animate-pulse" />
-      ))}
+      <div className="grid grid-cols-1 gap-4 @xl:grid-cols-2">
+        {CHANNEL_TYPES.map((type) => (
+          <div key={type} className="min-h-[220px] rounded-lg bg-text/10 motion-safe:animate-pulse" />
+        ))}
+      </div>
     </div>
   );
 }
@@ -428,12 +418,28 @@ function useChannelOps(
   };
 }
 
+function SwitchFace({ checked }: { checked: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cx(
+        "flex h-7 w-11 shrink-0 items-center rounded-full border px-0.5 transition-colors duration-150",
+        checked ? "justify-end border-up bg-up" : "justify-start border-border bg-surface-muted",
+      )}
+    >
+      <span className="size-5 shrink-0 rounded-full border border-border-strong bg-surface" />
+    </span>
+  );
+}
+
 function EnableSwitch({
-  channel,
+  checked,
+  name,
   disabled,
   onToggle,
 }: {
-  channel: Channel;
+  checked: boolean;
+  name: string;
   disabled: boolean;
   onToggle: () => void;
 }) {
@@ -441,28 +447,38 @@ function EnableSwitch({
     <button
       type="button"
       role="switch"
-      aria-checked={channel.enabled}
-      aria-label={`${channel.enabled ? "Disable" : "Enable"} ${channel.name}`}
+      aria-checked={checked}
+      aria-label={`${checked ? "Disable" : "Enable"} ${name}`}
       disabled={disabled}
-      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
+      className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-md py-1 pr-2 text-sm font-medium text-text transition-colors duration-150 hover:bg-border active:bg-border disabled:cursor-not-allowed disabled:opacity-60"
       onClick={onToggle}
     >
-      <span>{channel.enabled ? "Enabled" : "Disabled"}</span>
-      <span
-        aria-hidden="true"
-        className={cx(
-          "relative h-5 w-9 shrink-0 rounded-full border border-border transition-colors duration-150",
-          channel.enabled ? "bg-text" : "bg-surface-muted",
-        )}
-      >
-        <span
-          className={cx(
-            "absolute top-0.5 size-3.5 rounded-full bg-surface",
-            channel.enabled ? "right-0.5" : "left-0.5",
-          )}
-        />
-      </span>
+      <SwitchFace checked={checked} />
+      <span>{checked ? "Enabled" : "Disabled"}</span>
     </button>
+  );
+}
+
+function DeleteChannelButton({
+  name,
+  disabled,
+  className,
+  onDelete,
+}: {
+  name: string;
+  disabled: boolean;
+  className?: string;
+  onDelete: () => void;
+}) {
+  return (
+    <IconButton
+      label={`Delete ${name}`}
+      disabled={disabled}
+      className={cx("text-down", className)}
+      onClick={onDelete}
+    >
+      <Trash2 aria-hidden="true" className="size-4 text-down" strokeWidth={1.75} />
+    </IconButton>
   );
 }
 
@@ -485,7 +501,8 @@ function ChannelActionBar({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <EnableSwitch
-        channel={channel}
+        checked={channel.enabled}
+        name={channel.name}
         disabled={busy}
         onToggle={() => {
           void onToggle();
@@ -508,36 +525,38 @@ function ChannelActionBar({
           Edit
         </Button>
       ) : null}
-      <Button type="button" variant="destructive" disabled={busy} onClick={onDelete}>
-        Delete
-      </Button>
+      <DeleteChannelButton name={channel.name} disabled={busy} onDelete={onDelete} />
     </div>
   );
 }
 
 function ChannelEditor({
   channel,
-  includeActions,
+  showEnabled,
   onAddAnother,
   onSave,
-  onRemoved,
   onClose,
 }: {
   channel: Channel;
-  includeActions: boolean;
+  showEnabled: boolean;
   onAddAnother?: () => void;
   onSave: (channel: Channel) => void;
-  onRemoved: (id: string) => void;
   onClose: () => void;
 }) {
   const baseId = useId();
+  const pendingRef = useRef(false);
+  const requestRef = useRef(0);
   const [draft, setDraft] = useState<ChannelDraft>(() => draftFromChannel(channel));
   const [errors, setErrors] = useState<ChannelFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const ops = useChannelOps(channel, onSave, onRemoved, (updated) => {
-    setDraft((current) => ({ ...current, enabled: updated.enabled }));
-  });
-  const busy = ops.pending !== null;
+  const [pending, setPending] = useState(false);
+
+  useLayoutEffect(() => {
+    return () => {
+      requestRef.current += 1;
+      pendingRef.current = false;
+    };
+  }, []);
 
   function patch(next: Partial<ChannelDraft>) {
     setDraft((current) => ({ ...current, ...next }));
@@ -545,7 +564,7 @@ function ChannelEditor({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (ops.pendingRef.current) return;
+    if (pendingRef.current) return;
     const result = validateChannelDraft(draft);
     setErrors(result.errors);
     setFormError(null);
@@ -554,24 +573,30 @@ function ChannelEditor({
       if (invalid) focusField(invalid);
       return;
     }
-    if (!ops.lock("save")) return;
+    pendingRef.current = true;
+    setPending(true);
+    const request = requestRef.current + 1;
+    requestRef.current = request;
     try {
       const updated = await updateChannel(channel.id, {
         name: result.name,
         config: result.config,
         enabled: draft.enabled,
       });
+      if (request !== requestRef.current) return;
       onSave(updated);
-      setDraft(draftFromChannel(updated));
-      ops.unlock();
+      pendingRef.current = false;
+      setPending(false);
       onClose();
     } catch (error) {
+      if (request !== requestRef.current) return;
       const described = applyApiError(error, CHANNEL_FIELDS);
       setErrors(described.fields);
       setFormError(described.form ?? messageOf(error, "Could not save this channel."));
       const field = firstField(baseId, described.fields);
       if (field) focusField(field);
-      ops.unlock();
+      pendingRef.current = false;
+      setPending(false);
     }
   }
 
@@ -580,9 +605,9 @@ function ChannelEditor({
       open
       title="Edit channel"
       onClose={() => {
-        if (ops.pending !== "save" && ops.pending !== "delete") onClose();
+        if (!pending) onClose();
       }}
-      dismissible={ops.pending !== "save" && ops.pending !== "delete"}
+      dismissible={!pending}
       initialFocus="field"
     >
       <form
@@ -597,9 +622,9 @@ function ChannelEditor({
           idPrefix={baseId}
           draft={draft}
           errors={errors}
-          disabled={busy}
+          disabled={pending}
           lockType
-          showEnabled={!includeActions}
+          showEnabled={showEnabled}
           onChange={patch}
         />
         <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
@@ -607,7 +632,7 @@ function ChannelEditor({
             type="button"
             variant="secondary"
             className="w-full sm:w-auto"
-            disabled={busy}
+            disabled={pending}
             onClick={onClose}
           >
             Cancel
@@ -615,36 +640,159 @@ function ChannelEditor({
           <Button
             type="submit"
             className="w-full sm:w-auto"
-            disabled={busy && ops.pending !== "save"}
-            pending={ops.pending === "save"}
+            pending={pending}
             pendingLabel="Saving"
           >
             Save channel
           </Button>
         </div>
       </form>
-      {includeActions ? (
-        <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
-          <ChannelActionBar
-            channel={channel}
-            pending={ops.pending}
-            onToggle={ops.onToggle}
-            onTest={ops.onTest}
-            onDelete={() => ops.setDeleteOpen(true)}
-          />
-          <FormAlert message={ops.testError} />
+      {onAddAnother ? (
+        <div className="mt-4 border-t border-border pt-3">
+          <Button
+            type="button"
+            variant="ghost"
+            className="self-start px-2"
+            disabled={pending}
+            onClick={onAddAnother}
+          >
+            Add another
+          </Button>
+        </div>
+      ) : null}
+    </Dialog>
+  );
+}
+
+function TypeIdentity({
+  type,
+  active,
+  title,
+  detail,
+  detailMono = false,
+  onEdit,
+  editLabel,
+  editDisabled,
+}: {
+  type: ChannelType;
+  active: boolean;
+  title: string;
+  detail: string | null;
+  detailMono?: boolean;
+  onEdit?: () => void;
+  editLabel?: string;
+  editDisabled?: boolean;
+}) {
+  return (
+    <div className="flex min-w-0 items-start gap-3">
+      <ChannelMark type={type} active={active} />
+      <div className="min-w-0 pt-0.5">
+        {onEdit ? (
+          <button
+            type="button"
+            className="max-w-full cursor-pointer truncate rounded-sm text-left text-base font-medium text-text underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+            aria-label={editLabel}
+            disabled={editDisabled}
+            onClick={onEdit}
+          >
+            {title}
+          </button>
+        ) : (
+          <p className="truncate text-base font-medium text-text">{title}</p>
+        )}
+        {detail ? (
+          <p
+            className={cx(
+              "mt-0.5 truncate text-sm text-text-muted",
+              detailMono ? "font-mono" : "tabular-nums",
+            )}
+            title={detailMono ? detail : undefined}
+          >
+            {detail}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function EmptyTypeBox({
+  type,
+  label,
+  onEnable,
+}: {
+  type: ChannelType;
+  label: string;
+  onEnable: () => void;
+}) {
+  return (
+    <li className={typeBoxClass}>
+      <TypeIdentity type={type} active={false} title={label} detail={null} />
+      <EnableSwitch checked={false} name={label} disabled={false} onToggle={onEnable} />
+    </li>
+  );
+}
+
+function SingleChannelBox({
+  channel,
+  onEdit,
+  onSave,
+  onRemoved,
+}: {
+  channel: Channel;
+  onEdit: () => void;
+  onSave: (channel: Channel) => void;
+  onRemoved: (id: string) => void;
+}) {
+  const ops = useChannelOps(channel, onSave, onRemoved);
+  const busy = ops.pending !== null;
+  const destination = destinationOf(channel);
+  const label = channelTypeLabel(channel.type);
+
+  return (
+    <li className={cx(typeBoxClass, "relative")}>
+      <DeleteChannelButton
+        name={channel.name}
+        disabled={busy}
+        className="absolute top-3 right-3"
+        onDelete={() => ops.setDeleteOpen(true)}
+      />
+      <div className="w-full pr-12">
+        <TypeIdentity
+          type={channel.type}
+          active={channel.enabled}
+          title={label}
+          detail={destination}
+          detailMono
+          editLabel={`Edit ${channel.name}`}
+          editDisabled={busy}
+          onEdit={onEdit}
+        />
+      </div>
+      <EnableSwitch
+        checked={channel.enabled}
+        name={channel.name}
+        disabled={busy}
+        onToggle={() => {
+          void ops.onToggle();
+        }}
+      />
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={busy}
+        pending={ops.pending === "test"}
+        pendingLabel="Sending test alert"
+        onClick={() => {
+          void ops.onTest();
+        }}
+      >
+        Send test alert
+      </Button>
+      {ops.actionError || ops.testError ? (
+        <div className="flex w-full flex-col gap-2">
           <FormAlert message={ops.actionError} />
-          {onAddAnother ? (
-            <Button
-              type="button"
-              variant="ghost"
-              className="self-start px-2"
-              disabled={busy}
-              onClick={onAddAnother}
-            >
-              Add another
-            </Button>
-          ) : null}
+          <FormAlert message={ops.testError} />
         </div>
       ) : null}
       <ConfirmDialog
@@ -661,8 +809,76 @@ function ChannelEditor({
           if (ops.pending !== "delete") ops.setDeleteOpen(false);
         }}
       />
-    </Dialog>
+    </li>
   );
+}
+
+function MultiTypeBox({
+  type,
+  label,
+  channels,
+  onOpen,
+}: {
+  type: ChannelType;
+  label: string;
+  channels: Channel[];
+  onOpen: () => void;
+}) {
+  const enabled = channels.some((channel) => channel.enabled);
+  const countLabel = `${channels.length} channels`;
+  const status = enabled ? "Enabled" : "Disabled";
+
+  return (
+    <li className="h-full min-h-[220px]">
+      <button
+        type="button"
+        className={cx(typeBoxClass, "cursor-pointer active:bg-surface-muted")}
+        aria-haspopup="dialog"
+        aria-label={`Manage ${label}, ${countLabel}, ${status}`}
+        onClick={onOpen}
+      >
+        <TypeIdentity type={type} active={enabled} title={label} detail={countLabel} />
+        <span className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-text">
+          <SwitchFace checked={enabled} />
+          <span>{status}</span>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function ChannelTypeBox({
+  type,
+  channels,
+  onCreate,
+  onEdit,
+  onOpenGroup,
+  onSave,
+  onRemoved,
+}: {
+  type: ChannelType;
+  channels: Channel[];
+  onCreate: () => void;
+  onEdit: (channel: Channel) => void;
+  onOpenGroup: () => void;
+  onSave: (channel: Channel) => void;
+  onRemoved: (id: string) => void;
+}) {
+  const label = channelTypeLabel(type);
+  if (channels.length > 1) {
+    return <MultiTypeBox type={type} label={label} channels={channels} onOpen={onOpenGroup} />;
+  }
+  if (channels.length === 1) {
+    return (
+      <SingleChannelBox
+        channel={channels[0]}
+        onEdit={() => onEdit(channels[0])}
+        onSave={onSave}
+        onRemoved={onRemoved}
+      />
+    );
+  }
+  return <EmptyTypeBox type={type} label={label} onEnable={onCreate} />;
 }
 
 function ChannelGroup({

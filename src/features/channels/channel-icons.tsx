@@ -1,9 +1,10 @@
 import { cx } from "@/components/ui/cx";
 import type { ChannelType } from "@/features/channels/types";
 
-function markClass(active: boolean): string {
+function markClass(active: boolean, className?: string): string {
   return cx(
-    "size-10 shrink-0 transition-[opacity,filter] duration-150",
+    className ?? "size-10",
+    "shrink-0 transition-[opacity,filter] duration-150",
     !active && "opacity-40 grayscale",
   );
 }
@@ -87,10 +88,18 @@ function WebhookMark({ className }: { className: string }) {
   );
 }
 
-export function ChannelMark({ type, active }: { type: ChannelType; active: boolean }) {
-  const className = markClass(active);
-  if (type === "email") return <EmailMark className={className} />;
-  if (type === "slack") return <SlackMark className={className} />;
-  if (type === "telegram") return <TelegramMark className={className} />;
-  return <WebhookMark className={className} />;
+export function ChannelMark({
+  type,
+  active,
+  className,
+}: {
+  type: ChannelType;
+  active: boolean;
+  className?: string;
+}) {
+  const mark = markClass(active, className);
+  if (type === "email") return <EmailMark className={mark} />;
+  if (type === "slack") return <SlackMark className={mark} />;
+  if (type === "telegram") return <TelegramMark className={mark} />;
+  return <WebhookMark className={mark} />;
 }
