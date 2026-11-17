@@ -2,12 +2,13 @@
 
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Hash, Mail, Send, Webhook, type LucideIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ConfirmAction } from "@/components/ui/confirm-action";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { cx } from "@/components/ui/cx";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Page, PageHeader } from "@/components/ui/page";
+import { RowActions } from "@/components/ui/row-actions";
 import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { applyApiError } from "@/lib/form-error";
@@ -94,7 +95,7 @@ export function ChannelList() {
           {state.data.length === 0 ? (
             <EmptyState
               title="No channels yet"
-              description="Create a channel to receive those alerts."
+              description="Create an email, Slack, Telegram, or webhook channel. Every enabled channel receives a down alert and a recovery alert."
               action={
                 <Button type="button" onClick={() => setCreateOpen(true)}>
                   Create channel
@@ -132,6 +133,13 @@ export function ChannelList() {
       ) : null}
     </Page>
   );
+}
+
+function destinationOf(channel: Channel): string {
+  if (channel.type === "email") return channel.config.to;
+  if (channel.type === "slack") return channel.config.webhook_url;
+  if (channel.type === "telegram") return channel.config.chat_id;
+  return channel.config.url;
 }
 
 function focusField(id: string) {
@@ -264,8 +272,8 @@ function ChannelCard({
   const [errors, setErrors] = useState<ChannelFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState<"save" | "delete" | "test" | null>(null);
-  const [testMessage, setTestMessage] = useState<string | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const pendingRef = useRef(false);
   const Icon = TYPE_ICONS[channel.type];
 
@@ -322,18 +330,36 @@ function ChannelCard({
     }
   }
 
+  async function onToggle() {
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    setPending("save");
+    setFormError(null);
+    try {
+      const updated = await updateChannel(channel.id, {
+        name: channel.name,
+        config: channel.config,
+        enabled: !channel.enabled,
+      });
+      onSave(updated);
+    } catch (error) {
+      setFormError(messageOf(error, "Could not update this channel. Try again."));
+    } finally {
+      pendingRef.current = false;
+      setPending(null);
+    }
+  }
+
   async function onTest() {
     if (pendingRef.current) return;
     pendingRef.current = true;
     setPending("test");
-    setTestMessage(null);
     setTestError(null);
     try {
       await testChannel(channel.id);
-      setTestMessage("Test alert sent");
       notify?.("Test alert sent");
     } catch (error) {
-      setTestError(messageOf(error, "Could not send a test alert."));
+      setTestError(messageOf(error, "Could not send a test alert. Try again."));
     } finally {
       pendingRef.current = false;
       setPending(null);
@@ -349,7 +375,8 @@ function ChannelCard({
       await deleteChannel(channel.id);
       onDelete(channel.id);
     } catch (error) {
-      setFormError(messageOf(error, "Could not delete this channel."));
+      setFormError(messageOf(error, "Could not delete this channel. Try again."));
+      setDeleteOpen(false);
       pendingRef.current = false;
       setPending(null);
     }
@@ -357,10 +384,12 @@ function ChannelCard({
 
   const busy = pending !== null;
 
+  const destination = destinationOf(channel);
+
   return (
     <li className={divided ? "border-t border-border" : undefined}>
-      <div className="flex flex-col gap-4 p-4">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <span
             aria-hidden="true"
             className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted text-text"
@@ -368,59 +397,94 @@ function ChannelCard({
             <Icon className="size-4" strokeWidth={1.75} />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <h2 className="text-sm font-medium break-words text-text">{channel.name}</h2>
-              <Badge>{channel.enabled ? "Enabled" : "Disabled"}</Badge>
-            </div>
-            <p className="mt-1 text-xs text-text-muted">{channelTypeLabel(channel.type)}</p>
-            {channel.type === "email" ? (
-              <p className="mt-1 text-sm break-all text-text">{channel.config.to}</p>
-            ) : null}
+            <h2 className="truncate text-sm font-medium text-text">{channel.name}</h2>
+            <p className="mt-0.5 flex min-w-0 items-baseline gap-2 text-sm text-text-muted">
+              <span className="shrink-0">{channelTypeLabel(channel.type)}</span>
+              <span className="truncate font-mono text-[13px]" title={destination}>
+                {destination}
+              </span>
+            </p>
           </div>
         </div>
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={busy}
-              aria-busy={pending === "test"}
-              pending={pending === "test"}
-              pendingLabel="Sending test alert"
-              onClick={() => {
-                void onTest();
-              }}
+        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={channel.enabled}
+            aria-label={`${channel.enabled ? "Disable" : "Enable"} ${channel.name}`}
+            disabled={busy}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-1 text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
+            onClick={() => {
+              void onToggle();
+            }}
+          >
+            <span>{channel.enabled ? "Enabled" : "Disabled"}</span>
+            <span
+              aria-hidden="true"
+              className={cx(
+                "relative h-5 w-9 shrink-0 rounded-full border border-border transition-colors duration-150",
+                channel.enabled ? "bg-text" : "bg-surface-muted",
+              )}
             >
-              Send test alert
-            </Button>
-            <Button type="button" variant="ghost" disabled={busy} onClick={openEdit}>
-              Edit
-            </Button>
-            <ConfirmAction
-              label="Delete"
-              question={`Delete ${channel.name}? It will no longer receive alerts.`}
-              confirmLabel="Delete channel"
-              pendingLabel="Deleting"
-              pending={pending === "delete"}
-              disabled={busy && pending !== "delete"}
-              onConfirm={() => {
-                void onConfirmDelete();
-              }}
-            />
-          </div>
-          {testMessage ? (
-            <p role={notify ? undefined : "status"} className="text-sm text-text">
-              {testMessage}
-            </p>
-          ) : null}
-          {testError ? (
-            <p role="alert" className="text-sm font-medium text-text">
-              {testError}
-            </p>
-          ) : null}
-          {formError && !editing ? <FormAlert message={formError} /> : null}
+              <span
+                className={cx(
+                  "absolute top-0.5 size-3.5 rounded-full bg-surface",
+                  channel.enabled ? "right-0.5" : "left-0.5",
+                )}
+              />
+            </span>
+          </button>
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={busy}
+            pending={pending === "test"}
+            pendingLabel="Sending test alert"
+            onClick={() => {
+              void onTest();
+            }}
+          >
+            Send test alert
+          </Button>
+          <RowActions
+            menuLabel={`Actions for ${channel.name}`}
+            actions={[
+              { label: "Edit", onSelect: openEdit, overflow: true, disabled: busy },
+              {
+                label: "Delete",
+                onSelect: () => setDeleteOpen(true),
+                destructive: true,
+                overflow: true,
+                disabled: busy,
+              },
+            ]}
+          />
         </div>
       </div>
+      {testError ? (
+        <p role="alert" className="px-4 pb-3 text-sm font-medium text-text">
+          {testError}
+        </p>
+      ) : null}
+      {formError && !editing ? (
+        <div className="px-4 pb-3">
+          <FormAlert message={formError} />
+        </div>
+      ) : null}
+      <ConfirmDialog
+        open={deleteOpen}
+        title={`Delete ${channel.name}?`}
+        description="It will no longer receive alerts."
+        confirmLabel="Delete channel"
+        pendingLabel="Deleting"
+        pending={pending === "delete"}
+        onConfirm={() => {
+          void onConfirmDelete();
+        }}
+        onClose={() => {
+          if (pending !== "delete") setDeleteOpen(false);
+        }}
+      />
       <Dialog
         open={editing}
         title="Edit channel"
