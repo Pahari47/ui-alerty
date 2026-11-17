@@ -2,6 +2,7 @@ import Link from "next/link";
 import { textLinkClass, wordmarkClass } from "@/features/marketing/classes";
 import { FeatureRow } from "@/features/marketing/feature-row";
 import { HeroIntro } from "@/features/marketing/hero-intro";
+import { HowItWorks } from "@/features/marketing/how-it-works";
 import { InteractiveGridBackground } from "@/features/marketing/interactive-grid-background";
 import { MarketingMotion } from "@/features/marketing/marketing-motion";
 import { MonitoringTerminal } from "@/features/marketing/monitoring-terminal";
@@ -16,7 +17,7 @@ export function Landing() {
           <section className="relative" aria-labelledby="home-title">
             <InteractiveGridBackground />
             <div className="relative mx-auto w-full min-w-0 max-w-6xl px-4 sm:px-6">
-              <div className="grid w-full min-w-0 items-start gap-8 pt-4 pb-12 sm:pt-6 lg:grid-cols-2 lg:items-center lg:gap-12 lg:pt-8 lg:pb-16">
+              <div className="grid w-full min-w-0 items-start gap-8 pt-4 pb-4 sm:pt-6 lg:grid-cols-2 lg:items-center lg:gap-12 lg:pt-8 lg:pb-8">
                 <HeroIntro />
                 <div className="min-w-0">
                   <MonitoringTerminal />
@@ -25,16 +26,7 @@ export function Landing() {
             </div>
           </section>
 
-          <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-24">
-            <div className="mx-auto w-full max-w-6xl px-4 pt-4 pb-2 sm:px-6">
-              <h2 id="how-title" className="text-xl font-semibold tracking-tight text-text">
-                How it works
-              </h2>
-              <p className="mt-2 max-w-xl text-base leading-7 text-text-muted">
-                Create a monitor, add one line to the job, and get the alert when a ping is late.
-              </p>
-            </div>
-          </section>
+          <HowItWorks />
 
           <section id="alerts" aria-labelledby="alerts-title" className="scroll-mt-24">
             <div className="mx-auto w-full max-w-6xl px-4 pt-8 pb-4 sm:px-6">
