@@ -130,7 +130,7 @@ function EmailReportChoices({
           {REPORT_CADENCES.map((value) => (
             <label
               key={value}
-              className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-ink"
+              className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-text"
             >
               <input
                 type="radio"
@@ -139,7 +139,7 @@ function EmailReportChoices({
                 checked={selected === value}
                 disabled={pending}
                 aria-describedby={describedBy}
-                className="size-4 accent-blaze disabled:cursor-not-allowed"
+                className="size-4 accent-accent disabled:cursor-not-allowed"
                 onChange={() => {
                   void save(value);
                 }}
@@ -149,7 +149,7 @@ function EmailReportChoices({
           ))}
         </div>
         {fieldError ? (
-          <p id={errorId} role="alert" className="text-sm font-medium text-ink">
+          <p id={errorId} role="alert" className="text-sm font-medium text-text">
             {fieldError}
           </p>
         ) : null}

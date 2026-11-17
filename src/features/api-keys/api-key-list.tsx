@@ -88,24 +88,23 @@ export function ApiKeyList({ beforeApiKeys = null }: { beforeApiKeys?: ReactNode
             : "API keys let scripts call Alertify. A new key is shown once."
         }
       />
-      <div className="grid items-start gap-8 lg:grid-cols-[11rem_minmax(0,1fr)]">
-        <nav aria-label="Settings" className="flex gap-1 overflow-x-auto lg:sticky lg:top-6 lg:flex-col">
+      <div className="flex max-w-[640px] flex-col gap-10">
+        <nav aria-label="Settings" className="flex flex-wrap gap-x-4 gap-y-1">
           {links.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium whitespace-nowrap text-ink transition-colors duration-150 hover:bg-ink/5"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-accent transition-colors duration-150 hover:text-accent-hover"
             >
               {link.label}
             </a>
           ))}
         </nav>
-        <div className="flex min-w-0 flex-col gap-10">
           {session ? (
             <section id="account" className="scroll-mt-20">
               <SectionHeader title="Account" description="Name and email for this session." />
               <DataCard className="mt-4 px-4 py-4 sm:px-5">
-                <dl className="grid gap-5 sm:grid-cols-2">
+                <dl className="flex flex-col gap-5">
                   <Identity term="Name" value={session.user.name} />
                   <Identity term="Email" value={session.user.email} />
                 </dl>
@@ -119,7 +118,7 @@ export function ApiKeyList({ beforeApiKeys = null }: { beforeApiKeys?: ReactNode
                 description="This session belongs to one workspace."
               />
               <DataCard className="mt-4 px-4 py-4 sm:px-5">
-                <dl className="grid gap-5 sm:grid-cols-2">
+                <dl className="flex flex-col gap-5">
                   <Identity term="Name" value={session.workspace.name} />
                   <Identity term="Role" value={roleLabel(session.workspace.role)} />
                 </dl>
@@ -153,9 +152,14 @@ export function ApiKeyList({ beforeApiKeys = null }: { beforeApiKeys?: ReactNode
                       }
                     />
                   ) : (
-                    <ul className="flex min-w-0 flex-col gap-2">
-                      {state.data.map((apiKey) => (
-                        <ApiKeyRow key={apiKey.id} apiKey={apiKey} onRevoked={applyRevoked} />
+                    <ul className="overflow-hidden rounded-lg border border-border bg-surface">
+                      {state.data.map((apiKey, index) => (
+                        <ApiKeyRow
+                          key={apiKey.id}
+                          apiKey={apiKey}
+                          divided={index > 0}
+                          onRevoked={applyRevoked}
+                        />
                       ))}
                     </ul>
                   )}
@@ -167,7 +171,6 @@ export function ApiKeyList({ beforeApiKeys = null }: { beforeApiKeys?: ReactNode
               ) : null}
             </div>
           </section>
-        </div>
       </div>
     </Page>
   );
@@ -176,8 +179,8 @@ export function ApiKeyList({ beforeApiKeys = null }: { beforeApiKeys?: ReactNode
 function Identity({ term, value }: { term: string; value: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-medium text-muted">{term}</dt>
-      <dd className="mt-1 text-sm break-words text-ink">{value}</dd>
+      <dt className="text-xs font-medium tracking-wide text-text-muted uppercase">{term}</dt>
+      <dd className="mt-1 text-sm break-words text-text">{value}</dd>
     </div>
   );
 }
@@ -204,10 +207,10 @@ function RevealedKey({ secret, onDismiss }: { secret: string; onDismiss: () => v
         aria-describedby={noteId}
         className="flex flex-col gap-4 outline-none"
       >
-        <h3 id={titleId} className="text-sm font-semibold text-ink">
+        <h3 id={titleId} className="text-sm font-semibold text-text">
           Copy your new API key
         </h3>
-        <p id={noteId} className="text-sm leading-6 text-ink">
+        <p id={noteId} className="text-sm leading-6 text-text">
           This is the only time this key is shown. Copy it now and store it somewhere safe. After
           you dismiss this panel, the list shows the prefix only.
         </p>
@@ -300,7 +303,7 @@ function CreateApiKeyForm({
           void onSubmit(event);
         }}
       >
-        <h3 id={titleId} className="text-sm font-semibold text-ink">
+        <h3 id={titleId} className="text-sm font-semibold text-text">
           Create an API key
         </h3>
         <FormAlert message={error} />
@@ -331,9 +334,11 @@ function CreateApiKeyForm({
 
 function ApiKeyRow({
   apiKey,
+  divided,
   onRevoked,
 }: {
   apiKey: ApiKey;
+  divided: boolean;
   onRevoked: (apiKey: ApiKey) => void;
 }) {
   const pendingRef = useRef(false);
@@ -364,19 +369,19 @@ function ApiKeyRow({
   }
 
   return (
-    <li>
-      <DataCard className="flex flex-col gap-3 p-4">
+    <li className={divided ? "border-t border-border" : undefined}>
+      <div className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <h3 className="text-sm font-semibold break-words text-ink">{apiKey.name}</h3>
+          <h3 className="text-sm font-medium break-words text-text">{apiKey.name}</h3>
           <Badge>{revoked ? "Revoked" : "Active"}</Badge>
         </div>
-        <p className="text-sm break-all text-ink">
+        <p className="text-sm break-all text-text">
           Prefix <span className="font-mono text-[13px]">{apiKey.prefix}</span>
         </p>
-        <p className="text-xs leading-5 text-muted">
+        <p className="text-xs leading-5 text-text-muted">
           Created <Timestamp value={apiKey.created_at} />
         </p>
-        <p className="text-xs leading-5 text-muted">
+        <p className="text-xs leading-5 text-text-muted">
           {apiKey.last_used_at ? (
             <>
               Last used <Timestamp value={apiKey.last_used_at} />
@@ -400,7 +405,7 @@ function ApiKeyRow({
             <FormAlert message={error} />
           </div>
         )}
-      </DataCard>
+      </div>
     </li>
   );
 }
