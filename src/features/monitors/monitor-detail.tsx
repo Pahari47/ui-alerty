@@ -2,15 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { DataCard } from "@/components/ui/data-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CheckboxField } from "@/components/ui/field";
-import { Page, PageHeader, SectionHeader } from "@/components/ui/page";
+import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
+import { Page, PageHeader } from "@/components/ui/page";
+import { StatBlock } from "@/components/ui/stat-block";
 import { StatusIndicator } from "@/components/ui/status-indicator";
 import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
 import { Timestamp } from "@/components/ui/timestamp";
@@ -29,6 +30,7 @@ import { CopySnippet } from "@/features/monitors/copy-snippet";
 import {
   graceInWords,
   pingHistoryLabel,
+  formatDuration,
   runningStatusLabel,
   scheduleInWords,
 } from "@/features/monitors/format";
@@ -87,36 +89,17 @@ export function MonitorDetail({ id }: { id: string }) {
     };
   }, [waiting, id, replace]);
 
-  const title =
-    state.status === "ready" && state.data.found ? state.data.monitor.name : "Monitor";
-
-  return (
-    <Page>
-      <PageHeader
-        eyebrow={<BackLink />}
-        title={title}
-        description={
-          state.status === "ready" && state.data.found ? <StatusLine monitor={state.data.monitor} /> : undefined
-        }
-        actions={
-          state.status === "ready" && state.data.found ? (
-            <StatusIndicator tone={state.data.monitor.status}>
-              {runningStatusLabel(state.data.monitor.status, state.data.monitor.running)}
-            </StatusIndicator>
-          ) : null
-        }
-      />
-      {state.status === "loading" ? <LoadingSkeleton label="Loading monitor" rows={4} /> : null}
-      {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
-      {state.status === "ready" && !state.data.found ? <MonitorNotFound /> : null}
-      {state.status === "ready" && state.data.found ? (
+  if (state.status === "ready" && state.data.found) {
+    const view = state.data;
+    return (
+      <Page>
         <MonitorReady
           id={id}
-          monitor={state.data.monitor}
-          pings={state.data.pings}
-          incidents={state.data.incidents}
-          projects={state.data.projects}
-          channels={state.data.channels}
+          monitor={view.monitor}
+          pings={view.pings}
+          incidents={view.incidents}
+          projects={view.projects}
+          channels={view.channels}
           onMonitor={(monitor) => {
             replace((current) => {
               if (current.status !== "ready" || !current.data.found) return current;
@@ -127,14 +110,23 @@ export function MonitorDetail({ id }: { id: string }) {
             });
           }}
         />
-      ) : null}
+      </Page>
+    );
+  }
+
+  return (
+    <Page>
+      <PageHeader eyebrow={<BackLink />} title="Monitor" />
+      {state.status === "loading" ? <LoadingSkeleton label="Loading monitor" rows={4} /> : null}
+      {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
+      {state.status === "ready" ? <MonitorNotFound /> : null}
     </Page>
   );
 }
 
 function BackLink() {
   return (
-    <Link href="/monitors" className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-ink">
+    <Link href="/monitors" className="inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-text">
       <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={1.75} />
       Monitors
     </Link>
@@ -174,41 +166,66 @@ function MonitorReady({
 }) {
   const curl = curlCommand(monitor.ping_url);
   const cron = cronCommand(monitor.schedule, monitor.ping_url);
+  const statusText = runningStatusLabel(monitor.status, monitor.running);
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
-      <DataCard className="px-4 py-4 sm:px-5">
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <Fact term="Status">{runningStatusLabel(monitor.status, monitor.running)}</Fact>
-          <Fact term="Last ping">
-            {monitor.last_ping_at ? <Timestamp value={monitor.last_ping_at} /> : "No pings yet"}
-          </Fact>
-          <Fact term="Next expected">
-            {monitor.next_expected_at ? (
+      <PageHeader
+        eyebrow={<BackLink />}
+        title={monitor.name}
+        description={<StatusLine monitor={monitor} />}
+        actions={
+          <>
+            <StatusIndicator tone={monitor.status}>{statusText}</StatusIndicator>
+            <MonitorActions id={id} monitor={monitor} onMonitor={onMonitor} />
+          </>
+        }
+      />
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+        <StatBlock
+          label="Status"
+          value={<StatusIndicator tone={monitor.status}>{statusText}</StatusIndicator>}
+        />
+        <StatBlock
+          label="Last ping"
+          value={
+            monitor.last_ping_at ? (
+              <Timestamp value={monitor.last_ping_at} />
+            ) : (
+              <span aria-label="No last ping">—</span>
+            )
+          }
+        />
+        <StatBlock
+          label="Next expected"
+          value={
+            monitor.next_expected_at ? (
               <Timestamp value={monitor.next_expected_at} />
             ) : (
-              "Not scheduled yet"
-            )}
-          </Fact>
-          <Fact term="Project">{projectLabel(projects, monitor.project_id)}</Fact>
-          <Fact term="Tags">
-            {monitor.tags.length === 0 ? (
-              "None"
-            ) : (
-              <span className="flex flex-wrap gap-1">
-                {monitor.tags.map((tag) => (
-                  <Badge key={tag}>{tag}</Badge>
-                ))}
-              </span>
-            )}
-          </Fact>
-          <Fact term="Grace">{graceInWords(monitor.grace_period_seconds)}</Fact>
-          <Fact term="Schedule">{scheduleInWords(monitor.schedule)}</Fact>
-        </dl>
-      </DataCard>
-      <section className="min-w-0">
-        <SectionHeader title="Badge" />
-        <div className="mt-4 flex flex-col gap-5">
+              <span className="text-base font-medium text-text-muted">Not scheduled yet</span>
+            )
+          }
+        />
+        <StatBlock label="Schedule" value={scheduleInWords(monitor.schedule)} />
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
+        <span>{projectLabel(projects, monitor.project_id)}</span>
+        <span>Grace {graceInWords(monitor.grace_period_seconds)}</span>
+        {monitor.tags.length > 0 ? (
+          <span className="flex flex-wrap gap-1">
+            {monitor.tags.map((tag) => (
+              <Badge key={tag}>{tag}</Badge>
+            ))}
+          </span>
+        ) : null}
+      </div>
+      <HistoryBar pings={pings} />
+      <Panel>
+        <PanelHeader
+          title="Badge"
+          description="The image is up unless this monitor is down."
+        />
+        <PanelBody className="flex flex-col gap-5">
           <CopySnippet
             label="Badge"
             code={monitor.badge_url}
@@ -219,13 +236,12 @@ function MonitorReady({
             if (!badgeUrl) return null;
             return <CopySnippet key={tag} label={`Badge for ${tag}`} code={badgeUrl} compact />;
           })}
-        </div>
-      </section>
-      <MonitorActions id={id} monitor={monitor} onMonitor={onMonitor} />
+        </PanelBody>
+      </Panel>
       <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
-      <section className="min-w-0">
-        <SectionHeader title="Ping commands" />
-        <div className="mt-4 flex flex-col gap-5">
+      <Panel>
+        <PanelHeader title="Ping commands" description="Send a POST when the job finishes." />
+        <PanelBody className="flex flex-col gap-5">
           <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
           <CopySnippet label="curl" code={curl} />
           <CopySnippet label="Python" code={pythonCommand(monitor.ping_url)} />
@@ -234,62 +250,141 @@ function MonitorReady({
             code={cron.command}
             note={cron.expressible ? undefined : "Cron cannot express that interval."}
           />
-        </div>
-        <div className="mt-6 flex flex-col gap-4">
-          <h3 className="text-sm font-semibold text-ink">Start, fail, and log</h3>
+        <div className="flex flex-col gap-4 border-t border-border pt-5">
+          <h3 className="text-sm font-semibold text-text">Start, fail, and log</h3>
           <CopySnippet label="Start" code={endpointCommand(monitor.ping_url, "/start")} compact />
           <CopySnippet label="Fail" code={endpointCommand(monitor.ping_url, "/fail")} compact />
           <CopySnippet label="Log" code={endpointCommand(monitor.ping_url, "/log")} compact />
         </div>
-      </section>
-      <section className="min-w-0">
-        <SectionHeader title="Ping history" />
+        </PanelBody>
+      </Panel>
+      <Panel>
+        <PanelHeader title="Ping history" />
+        <PanelBody>
         {pings.length === 0 ? (
-          <p className="mt-3 text-sm text-ink">No pings yet</p>
+          <p className="text-sm text-text">No pings yet.</p>
         ) : (
-          <ul className="mt-3 flex flex-col gap-2">
-            {pings.map((ping) => (
-              <li key={ping.id} className="min-w-0">
-                <DataCard className="px-4 py-3">
-                  <p className="text-sm font-semibold text-ink">
+          <ul>
+            {pings.map((ping, index) => (
+              <li key={ping.id} className={index > 0 ? "border-t border-border" : undefined}>
+                <div className="py-3">
+                  <p className="text-sm font-medium text-text">
                     {pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)}
                   </p>
-                  <p className="mt-1 text-sm text-ink">
+                  <p className="mt-1 text-sm text-text-muted">
                     <Timestamp value={ping.received_at} />
                   </p>
                   <PingBody body={ping.body} />
-                </DataCard>
+                </div>
               </li>
             ))}
           </ul>
         )}
-      </section>
-      <section>
-        <SectionHeader title="Incidents" />
+        </PanelBody>
+      </Panel>
+      <Panel>
+        <PanelHeader title="Incidents" description="Each row is a period this monitor was down." />
+        <PanelBody>
         {incidents.length === 0 ? (
-          <p className="mt-3 text-sm text-ink">No incidents</p>
+          <p className="text-sm text-text">No incidents. A missed ping will show up here.</p>
         ) : (
-          <ul className="mt-3 flex flex-col gap-2">
-            {incidents.map((incident) => (
-              <li key={incident.id}>
-                <DataCard className="px-4 py-3 text-sm text-ink">
-                  {incident.resolved_at === null ? (
-                    <>
-                      Open since <Timestamp value={incident.started_at} />
-                    </>
-                  ) : (
-                    <>
-                      Resolved <Timestamp value={incident.resolved_at} />
-                    </>
-                  )}
-                </DataCard>
-              </li>
-            ))}
-          </ul>
+          <IncidentTimeline incidents={incidents} />
         )}
-      </section>
+        </PanelBody>
+      </Panel>
     </div>
   );
+}
+
+function IncidentTimeline({ incidents }: { incidents: Incident[] }) {
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    const frame = window.requestAnimationFrame(update);
+    const timer = window.setInterval(update, 30000);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  return (
+    <ol className="mt-4">
+      {incidents.map((incident, index) => {
+        const open = incident.resolved_at === null;
+        const Icon = open ? CircleAlert : CircleCheck;
+        const duration = incidentDuration(incident, now);
+        return (
+          <li key={incident.id} className="relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3 pb-6 last:pb-0">
+            {index < incidents.length - 1 ? (
+              <span aria-hidden="true" className="absolute top-5 bottom-0 left-[0.45rem] w-px bg-border" />
+            ) : null}
+            <Icon
+              aria-hidden="true"
+              className={`relative z-10 mt-0.5 size-4 ${open ? "text-down" : "text-up"}`}
+              strokeWidth={1.75}
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-text">{open ? "Still down" : "Recovered"}</p>
+              <p className="mt-0.5 text-sm text-text-muted">Missed ping</p>
+              <p className="mt-2 text-sm text-text-muted">
+                Started <Timestamp value={incident.started_at} />
+              </p>
+              <p className="text-sm text-text-muted">
+                {incident.resolved_at ? (
+                  <>
+                    Ended <Timestamp value={incident.resolved_at} />
+                  </>
+                ) : (
+                  "Still open"
+                )}
+              </p>
+              {duration ? <p className="mt-1 text-sm text-text tabular-nums">{duration}</p> : null}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function incidentDuration(incident: Incident, now: number | null): string | null {
+  const start = Date.parse(incident.started_at);
+  if (Number.isNaN(start)) return null;
+  const end = incident.resolved_at ? Date.parse(incident.resolved_at) : now;
+  if (end === null || Number.isNaN(end)) return null;
+  return formatDuration(Math.max(0, end - start));
+}
+
+function HistoryBar({ pings }: { pings: Ping[] }) {
+  const recent = pings.slice(0, 40);
+  if (recent.length === 0) return null;
+
+  return (
+    <div>
+      <h2 className="text-xs font-medium tracking-wide text-text-muted uppercase">Recent checks</h2>
+      <div className="mt-2 flex h-8 overflow-hidden rounded-md border border-border" role="list">
+        {recent.map((ping) => (
+          <span
+            key={ping.id}
+            role="listitem"
+            title={`${pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)} · ${ping.received_at}`}
+            className={`min-w-1 flex-1 ${pingBarClass(ping.kind)}`}
+          >
+            <span className="sr-only">{pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function pingBarClass(kind: Ping["kind"]): string {
+  if (kind === "success") return "bg-up";
+  if (kind === "fail") return "bg-down";
+  if (kind === "start") return "bg-warning";
+  return "bg-pending";
 }
 
 function OnlyPostSetting({
@@ -365,7 +460,7 @@ function OnlyPostSetting({
 function PingBody({ body }: { body: string | null }) {
   if (!body) return null;
   return (
-    <pre className="mt-3 max-h-48 max-w-full min-w-0 overflow-auto rounded-lg bg-ink px-3 py-2 font-mono text-[13px] leading-6 whitespace-pre-wrap break-words text-paper">
+    <pre className="mt-3 max-h-48 max-w-full min-w-0 overflow-auto rounded-lg bg-code-bg px-3 py-2 font-mono text-[13px] leading-6 whitespace-pre-wrap break-words text-code-text">
       <code>{body}</code>
     </pre>
   );
@@ -405,15 +500,6 @@ function StatusLine({ monitor }: { monitor: Monitor }): ReactNode {
     );
   }
   return "Paused.";
-}
-
-function Fact({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs font-medium text-muted">{term}</dt>
-      <dd className="mt-1 text-sm break-words text-ink">{children}</dd>
-    </div>
-  );
 }
 
 function MonitorActions({
@@ -467,7 +553,7 @@ function MonitorActions({
   return (
     <div className="flex flex-col gap-3">
       {error ? (
-        <p role="alert" className="text-sm font-medium text-ink">
+        <p role="alert" className="text-sm font-medium text-text">
           {error}
         </p>
       ) : null}

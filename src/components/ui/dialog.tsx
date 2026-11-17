@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { X } from "lucide-react";
+import { Dialog as DialogPrimitive } from "radix-ui";
 import { IconButton } from "@/components/ui/icon-button";
 
 export function Dialog({
@@ -21,65 +22,64 @@ export function Dialog({
   initialFocus?: "field" | "cancel";
   dismissible?: boolean;
 }) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const onCloseRef = useRef(onClose);
   const titleId = useId();
   const descriptionId = useId();
 
-  useEffect(() => {
-    onCloseRef.current = onClose;
-  }, [onClose]);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (open) {
-      if (!dialog.open) dialog.showModal();
-      const selector =
-        initialFocus === "field"
-          ? "input:not([type='hidden']):not([disabled]), select:not([disabled]), textarea:not([disabled])"
-          : "[data-dialog-initial]";
-      dialog.querySelector<HTMLElement>(selector)?.focus();
-      return;
-    }
-
-    if (dialog.open) dialog.close();
-  }, [open, initialFocus]);
-
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      aria-describedby={description ? descriptionId : undefined}
-      className="m-auto max-h-[min(40rem,calc(100dvh-2rem))] w-[min(32rem,calc(100vw-2rem))] max-w-lg overflow-y-auto rounded-lg border border-line bg-card p-0 text-ink"
-      onCancel={(event) => {
-        event.preventDefault();
-        if (dismissible) onCloseRef.current();
-      }}
-      onClose={() => {
-        if (open) onCloseRef.current();
-      }}
-      onClick={(event) => {
-        if (event.target === event.currentTarget && dismissible) onCloseRef.current();
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && dismissible) onClose();
       }}
     >
-      <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line bg-card px-5 py-4">
-        <div className="min-w-0">
-          <h2 id={titleId} className="text-base font-semibold text-ink">
-            {title}
-          </h2>
-          {description ? (
-            <p id={descriptionId} className="mt-1 text-sm leading-6 text-muted">
-              {description}
-            </p>
-          ) : null}
-        </div>
-        <IconButton label="Close" data-dialog-close disabled={!dismissible} onClick={onClose}>
-          <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
-        </IconButton>
-      </div>
-      <div className="px-5 py-4">{children}</div>
-    </dialog>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-text/40 motion-safe:transition-opacity motion-safe:duration-150" />
+        <DialogPrimitive.Content
+          aria-labelledby={titleId}
+          aria-describedby={description ? descriptionId : undefined}
+          className="fixed top-1/2 left-1/2 z-50 max-h-[min(40rem,calc(100dvh-2rem))] w-[min(40rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-surface text-text shadow-md"
+          onOpenAutoFocus={(event) => {
+            const root = event.currentTarget as HTMLElement;
+            const selector =
+              initialFocus === "field"
+                ? "input:not([type='hidden']):not([disabled]), select:not([disabled]), textarea:not([disabled])"
+                : "[data-dialog-initial]";
+            const target = root.querySelector<HTMLElement>(selector);
+            if (!target) return;
+            event.preventDefault();
+            target.focus();
+          }}
+          onEscapeKeyDown={(event) => {
+            if (!dismissible) event.preventDefault();
+          }}
+          onPointerDownOutside={(event) => {
+            if (!dismissible) event.preventDefault();
+          }}
+          onInteractOutside={(event) => {
+            if (!dismissible) event.preventDefault();
+          }}
+        >
+          <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border bg-surface px-5 py-4">
+            <div className="min-w-0">
+              <DialogPrimitive.Title id={titleId} className="text-base font-semibold text-text">
+                {title}
+              </DialogPrimitive.Title>
+              {description ? (
+                <DialogPrimitive.Description
+                  id={descriptionId}
+                  className="mt-1 text-sm leading-6 text-text-muted"
+                >
+                  {description}
+                </DialogPrimitive.Description>
+              ) : null}
+            </div>
+            <IconButton label="Close" disabled={!dismissible} onClick={onClose}>
+              <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            </IconButton>
+          </div>
+          <div className="px-5 py-4">{children}</div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

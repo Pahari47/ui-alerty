@@ -15,10 +15,13 @@ export function DashboardFrame({
     <DashboardProviders session={session} fontClassName={dashboardFont.className}>
       <DashboardSidebar
         workspaceName={session.workspace.name}
+        planName={session.workspace.plan_name}
         userName={session.user.name}
         email={session.user.email}
-      />
-      <main className="min-w-0 flex-1">{children}</main>
+        pictureUrl={session.user.picture_url}
+      >
+        <main className="min-w-0 flex-1 bg-bg">{children}</main>
+      </DashboardSidebar>
     </DashboardProviders>
   );
 }

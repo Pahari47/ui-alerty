@@ -139,3 +139,11 @@ export function channelTypeLabel(type: ChannelType): string {
       return "Webhook";
   }
 }
+
+export function channelDraftForType(type: ChannelType): ChannelDraft {
+  return {
+    ...emptyChannelDraft(),
+    name: channelTypeLabel(type),
+    type,
+  };
+}

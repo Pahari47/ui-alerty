@@ -1,9 +1,10 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { DataCard } from "@/components/ui/data-card";
-import { SectionHeader } from "@/components/ui/page";
+import { Button } from "@/components/ui/button";
+import { Panel, PanelBody, PanelFooter, PanelHeader } from "@/components/ui/data-card";
 import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/dashboard-providers";
 import { getWorkspace, updateWorkspaceReminder } from "@/features/reports/api";
 import {
@@ -34,30 +35,19 @@ function DownReminderSection() {
   const { state, replace, retry } = useClientResource(getWorkspace);
 
   return (
-    <section id="down-reminder" className="scroll-mt-20">
-      <SectionHeader
-        title="Down reminder"
-        description={DOWN_REMINDER_NOTE}
-        descriptionId={noteId}
-      />
-      <div className="mt-4">
-        {state.status === "loading" ? (
-          <LoadingSkeleton label="Loading down reminder" rows={1} />
-        ) : null}
-        {state.status === "error" ? (
-          <ErrorState message={state.message} onRetry={retry} />
-        ) : null}
-        {state.status === "ready" ? (
-          <DownReminderChoices
-            noteId={noteId}
-            workspace={state.data}
-            onWorkspace={(workspace) => {
-              replace({ status: "ready", data: workspace });
-            }}
-          />
-        ) : null}
-      </div>
-    </section>
+    <div>
+      {state.status === "loading" ? <LoadingSkeleton label="Loading down reminder" rows={1} /> : null}
+      {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
+      {state.status === "ready" ? (
+        <DownReminderChoices
+          noteId={noteId}
+          workspace={state.data}
+          onWorkspace={(workspace) => {
+            replace({ status: "ready", data: workspace });
+          }}
+        />
+      ) : null}
+    </div>
   );
 }
 
@@ -72,6 +62,7 @@ function DownReminderChoices({
 }) {
   const errorId = useId();
   const radioName = useId();
+  const notify = useToast();
   const [pending, setPending] = useState(false);
   const [draft, setDraft] = useState<ReminderCadence | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -79,6 +70,7 @@ function DownReminderChoices({
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const selected = draft ?? workspace.reminder;
+  const dirty = selected !== workspace.reminder;
   const describedBy = fieldError ? `${noteId} ${errorId}` : noteId;
 
   useLayoutEffect(() => {
@@ -87,37 +79,36 @@ function DownReminderChoices({
     };
   }, []);
 
-  async function save(next: ReminderCadence) {
-    if (pendingRef.current) return;
-    const previous = draft ?? workspace.reminder;
-    if (next === previous) return;
+  async function save() {
+    if (pendingRef.current || !dirty) return;
     pendingRef.current = true;
-    setDraft(next);
     setPending(true);
     setFieldError(null);
     setFormError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
-      const updated = await updateWorkspaceReminder(next);
+      const updated = await updateWorkspaceReminder(selected);
       if (request !== requestRef.current) return;
       onWorkspace(updated);
       setDraft(null);
+      notify?.("Down reminder saved");
       pendingRef.current = false;
       setPending(false);
     } catch (caught) {
       if (request !== requestRef.current) return;
       const described = applyApiError(caught, ["reminder"]);
       setFieldError(described.fields.reminder ?? null);
-      setFormError(described.form);
-      setDraft(null);
+      setFormError(described.form ?? "Could not save the down reminder. Try again.");
       pendingRef.current = false;
       setPending(false);
     }
   }
 
   return (
-    <DataCard className="px-4 py-4 sm:px-5">
+    <Panel>
+      <PanelHeader title="Down reminder" />
+      <PanelBody>
       <fieldset
         aria-describedby={describedBy}
         aria-invalid={fieldError ? true : undefined}
@@ -126,11 +117,14 @@ function DownReminderChoices({
         className="flex min-w-0 flex-col gap-3 border-0 p-0"
       >
         <legend className="sr-only">Down reminder</legend>
+        <p id={noteId} className="max-w-[65ch] text-sm leading-6 text-text-muted">
+          {DOWN_REMINDER_NOTE}
+        </p>
         <div className="flex flex-col">
           {REMINDER_CADENCES.map((value) => (
             <label
               key={value}
-              className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-ink"
+              className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-text"
             >
               <input
                 type="radio"
@@ -139,9 +133,11 @@ function DownReminderChoices({
                 checked={selected === value}
                 disabled={pending}
                 aria-describedby={describedBy}
-                className="size-4 accent-blaze disabled:cursor-not-allowed"
+                className="size-4 accent-accent disabled:cursor-not-allowed"
                 onChange={() => {
-                  void save(value);
+                  setDraft(value);
+                  setFieldError(null);
+                  setFormError(null);
                 }}
               />
               {REMINDER_LABELS[value]}
@@ -149,17 +145,26 @@ function DownReminderChoices({
           ))}
         </div>
         {fieldError ? (
-          <p id={errorId} role="alert" className="text-sm font-medium text-ink">
+          <p id={errorId} role="alert" className="text-sm font-medium text-text">
             {fieldError}
           </p>
         ) : null}
         <FormAlert message={formError} />
-        {pending ? (
-          <p role="status" className="sr-only">
-            Saving down reminder
-          </p>
-        ) : null}
       </fieldset>
-    </DataCard>
+      </PanelBody>
+      <PanelFooter>
+        <Button
+          type="button"
+          disabled={!dirty}
+          pending={pending}
+          pendingLabel="Saving down reminder"
+          onClick={() => {
+            void save();
+          }}
+        >
+          Save down reminder
+        </Button>
+      </PanelFooter>
+    </Panel>
   );
 }

@@ -1,63 +1,78 @@
 import Link from "next/link";
-import { pillClass, textLinkClass, wordmarkClass } from "@/features/marketing/classes";
+import { navLinkClass, pillClass, textLinkClass, wordmarkClass } from "@/features/marketing/classes";
+import { AlertsPreview } from "@/features/marketing/alerts-preview";
 import { FeatureRow } from "@/features/marketing/feature-row";
 import { HeroIntro } from "@/features/marketing/hero-intro";
+import { HowItWorks } from "@/features/marketing/how-it-works";
 import { InteractiveGridBackground } from "@/features/marketing/interactive-grid-background";
-import { MarketingMotion } from "@/features/marketing/marketing-motion";
 import { MonitoringTerminal } from "@/features/marketing/monitoring-terminal";
+import { SiteNav } from "@/features/marketing/site-nav";
 
 export function Landing() {
   return (
-    <MarketingMotion>
-      <div className="overflow-x-clip bg-paper text-ink">
-        <main className="min-w-0">
-          <section className="relative flex min-w-0 flex-col lg:min-h-svh" aria-labelledby="home-title">
-            <InteractiveGridBackground />
-            <div className="relative mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col px-4 sm:px-6">
-              <header className="min-w-0 py-4 sm:py-5">
-                <nav aria-label="Site" className="flex min-w-0 items-center justify-between gap-3">
-                  <Link href="/" className={wordmarkClass}>
-                    Alertify
-                  </Link>
-                  <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-                    <Link href="/login" className={textLinkClass}>
-                      Log in
-                    </Link>
-                    <Link href="/signup" className={pillClass}>
-                      Start free
-                    </Link>
-                  </div>
-                </nav>
-              </header>
-
-              <div className="grid min-w-0 flex-1 items-center gap-10 py-4 sm:gap-12 sm:py-6 lg:grid-cols-2 lg:gap-8 lg:py-8">
-                <HeroIntro />
-                <div className="min-w-0">
-                  <MonitoringTerminal />
-                </div>
+    <div className="overflow-x-clip bg-bg text-text">
+      <SiteNav />
+      <main className="min-w-0">
+        <section className="relative" aria-labelledby="home-title">
+          <InteractiveGridBackground />
+          <div className="relative mx-auto w-full min-w-0 max-w-6xl px-4 sm:px-6">
+            <div className="grid w-full min-w-0 items-start gap-8 pt-4 pb-4 sm:pt-6 lg:grid-cols-2 lg:gap-12 lg:pt-8 lg:pb-8">
+              <HeroIntro />
+              <div className="min-w-0">
+                <MonitoringTerminal />
               </div>
-
-              <FeatureRow />
             </div>
-          </section>
-        </main>
+          </div>
+        </section>
 
-        <footer className="border-t border-ink/15">
-          <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-1 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <Link href="/" className={wordmarkClass}>
-              Alertify
-            </Link>
-            <nav aria-label="Account" className="flex items-center gap-1">
+        <HowItWorks />
+        <AlertsPreview />
+        <FeatureRow />
+
+        <section aria-labelledby="cta-title" className="border-t border-border">
+          <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+            <h2
+              id="cta-title"
+              className="max-w-xl text-[2rem] font-semibold leading-[1.1] tracking-[-0.03em] text-text sm:text-[2.75rem]"
+            >
+              Know when a scheduled job stops.
+            </h2>
+            <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <Link href="/signup" className={pillClass}>
+                Start free
+              </Link>
               <Link href="/login" className={textLinkClass}>
                 Log in
               </Link>
-              <Link href="/signup" className={textLinkClass}>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-border">
+        <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <Link href="/" className={wordmarkClass}>
+              Alertify
+            </Link>
+            <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-1">
+              <a href="#how-it-works" className={navLinkClass}>
+                How it works
+              </a>
+              <a href="#alerts" className={navLinkClass}>
+                Alerts
+              </a>
+              <Link href="/login" className={navLinkClass}>
+                Log in
+              </Link>
+              <Link href="/signup" className={navLinkClass}>
                 Sign up
               </Link>
             </nav>
           </div>
-        </footer>
-      </div>
-    </MarketingMotion>
+          <p className="text-sm text-text-muted">© 2026 Alertify</p>
+        </div>
+      </footer>
+    </div>
   );
 }

@@ -1,17 +1,77 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 @theme {
+  /* surfaces */
+  --color-bg: #fcfaf8;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f5f2ee;
+  --color-border: #e7e2dc;
+  --color-border-strong: #d6d0c8;
+
+  /* text */
+  --color-text: #1c1917;
+  --color-text-muted: #57534e;
+  --color-text-subtle: #78716c;
+
+  /* accent: forest green */
+  --color-accent: #14532d;
+  --color-accent-hover: #166534;
+  --color-accent-soft: #dcfce7;
+
+  /* status */
+  --color-up: #15803d;
+  --color-up-soft: #dcfce7;
+  --color-down: #b91c1c;
+  --color-down-soft: #fee2e2;
+  --color-warning: #b45309;
+  --color-warning-soft: #fef3c7;
+  --color-pending: #57534e;
+  --color-pending-soft: #f5f2ee;
+
+  /* code */
+  --color-code-bg: #292524;
+  --color-code-text: #fafaf9;
+
+  /* names already used by marketing and older screens */
   --color-paper: #fcfaf8;
-  --color-sidebar: #f3f0ec;
-  --color-ink: #44403c;
-  --color-blaze: #ea580c;
+  --color-sidebar: #f5f2ee;
+  --color-ink: #1c1917;
+  --color-blaze: #14532d;
   --color-card: #ffffff;
-  --color-muted: #6f6864;
-  --color-line: #e7e3de;
-  --color-up: #3f6f4e;
-  --color-down: #9f4038;
-  --color-new: #9a6b16;
-  --color-paused: #44403c;
+  --color-muted: #57534e;
+  --color-line: #e7e2dc;
+  --color-new: #b45309;
+  --color-paused: #57534e;
+
+  /* shadcn semantic utilities that do not reuse the names above */
+  --color-background: #fcfaf8;
+  --color-foreground: #1c1917;
+  --color-primary: #14532d;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f5f2ee;
+  --color-secondary-foreground: #1c1917;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #1c1917;
+  --color-card-foreground: #1c1917;
+  --color-destructive: #b91c1c;
+  --color-ring: #14532d;
+  --color-input: #e7e2dc;
+  --color-muted-foreground: #57534e;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, sfmono-regular, menlo, monaco, consolas, monospace;
+
+  --text-page: 1.75rem;
+  --text-page--line-height: 2.125rem;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+
+  --default-border-color: var(--color-border);
 }
 
 @layer base {
@@ -20,26 +80,59 @@
   }
 
   body {
-    background-color: var(--color-paper);
-    color: var(--color-ink);
+    background-color: var(--color-bg);
+    color: var(--color-text);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-blaze);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
   dialog {
     padding: 0;
-    color: var(--color-ink);
-    background-color: var(--color-card);
+    color: var(--color-text);
+    background-color: var(--color-surface);
   }
 
   dialog::backdrop {
-    background-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
+    background-color: color-mix(in srgb, var(--color-text) 40%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 dialog:modal {
   margin: auto;
+}
+
+:root {
+  --background: var(--color-bg);
+  --foreground: var(--color-text);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text);
+  --primary: var(--color-accent);
+  --primary-foreground: var(--color-surface);
+  --secondary: var(--color-surface-muted);
+  --secondary-foreground: var(--color-text);
+  --muted: var(--color-surface-muted);
+  --muted-foreground: var(--color-text-muted);
+  --accent: var(--color-accent-soft);
+  --accent-foreground: var(--color-accent);
+  --destructive: var(--color-down);
+  --border: var(--color-border);
+  --input: var(--color-border);
+  --ring: var(--color-accent);
+  --radius: 8px;
 }

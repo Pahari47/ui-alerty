@@ -137,13 +137,13 @@ export function GoogleButton({
         onError={() => setPhase("error")}
       />
       {phase === "error" ? (
-        <p id={statusId} role="alert" className="text-sm font-medium text-ink">
+        <p id={statusId} role="alert" className="text-sm font-medium text-text">
           Google sign-in could not load. Use your email instead.
         </p>
       ) : (
         <>
           {phase === "loading" ? (
-            <p id={statusId} role="status" className="text-sm text-ink/80">
+            <p id={statusId} role="status" className="text-sm text-text-muted">
               Loading Google sign-in
             </p>
           ) : null}

@@ -2,10 +2,11 @@
 
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { TextField } from "@/components/ui/field";
 import { ApiError } from "@/lib/api";
 import { googleClientId } from "@/lib/env";
 import { logIn, signInWithGoogle, signUp } from "@/features/auth/api";
-import { primaryButtonClass, textInputClass } from "@/features/auth/classes";
 import { GoogleButton } from "@/features/auth/google-button";
 import type { AuthMode } from "@/features/auth/types";
 import {
@@ -144,30 +145,24 @@ export function CredentialsForm({
   }
 
   const busy = pending !== null;
-  const submitLabel =
-    mode === "signup"
-      ? pending === "form"
-        ? "Creating account"
-        : "Create account"
-      : pending === "form"
-        ? "Logging in"
-        : "Log in";
+  const submitLabel = mode === "signup" ? "Create account" : "Log in";
+  const pendingLabel = mode === "signup" ? "Creating account" : "Logging in";
 
   return (
     <form
-      className="mt-8 flex flex-col gap-4 rounded-2xl border border-ink/15 p-5 sm:p-6"
+      className="mt-8 flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 sm:p-6"
       aria-labelledby={labelledBy}
       noValidate
       onSubmit={onSubmit}
     >
       {formError ? (
-        <p role="alert" className="text-sm font-medium text-ink">
+        <p role="alert" className="text-sm font-medium text-text">
           {formError}
         </p>
       ) : null}
 
       {mode === "signup" ? (
-        <Field
+        <TextField
           id={fieldId("name")}
           label="Name"
           type="text"
@@ -183,7 +178,7 @@ export function CredentialsForm({
         />
       ) : null}
 
-      <Field
+      <TextField
         id={fieldId("email")}
         label="Email"
         type="email"
@@ -198,7 +193,7 @@ export function CredentialsForm({
         }}
       />
 
-      <Field
+      <TextField
         id={fieldId("password")}
         label="Password"
         type="password"
@@ -208,7 +203,6 @@ export function CredentialsForm({
         error={fieldErrors.password}
         hint={mode === "signup" ? "Use 8 to 128 characters." : undefined}
         disabled={busy}
-        minLength={8}
         maxLength={128}
         onChange={(value) => {
           setPassword(value);
@@ -216,21 +210,22 @@ export function CredentialsForm({
         }}
       />
 
-      <button
+      <Button
         type="submit"
-        className={primaryButtonClass}
-        disabled={busy}
-        aria-busy={pending === "form"}
+        className="w-full"
+        disabled={busy && pending !== "form"}
+        pending={pending === "form"}
+        pendingLabel={pendingLabel}
       >
         {submitLabel}
-      </button>
+      </Button>
 
       {googleId ? (
         <div className={busy ? "pointer-events-none opacity-60" : undefined}>
           <div className="flex items-center gap-3 py-1">
-            <span className="h-px flex-1 bg-ink/15" />
-            <span className="text-sm text-ink/80">or</span>
-            <span className="h-px flex-1 bg-ink/15" />
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-sm text-text-subtle">or</span>
+            <span className="h-px flex-1 bg-border" />
           </div>
           <GoogleButton
             clientId={googleId}
@@ -240,7 +235,7 @@ export function CredentialsForm({
             }}
           />
           {pending === "google" ? (
-            <p role="status" className="mt-2 text-center text-sm text-ink/80">
+            <p role="status" className="mt-2 text-center text-sm text-text-muted">
               Signing in with Google
             </p>
           ) : null}
@@ -250,72 +245,3 @@ export function CredentialsForm({
   );
 }
 
-function Field({
-  id,
-  label,
-  type,
-  name,
-  autoComplete,
-  value,
-  error,
-  hint,
-  disabled,
-  minLength,
-  maxLength,
-  onChange,
-}: {
-  id: string;
-  label: string;
-  type: "text" | "email" | "password";
-  name: string;
-  autoComplete: string;
-  value: string;
-  error?: string;
-  hint?: string;
-  disabled: boolean;
-  minLength?: number;
-  maxLength?: number;
-  onChange: (value: string) => void;
-}) {
-  const errorId = `${id}-error`;
-  const hintId = `${id}-hint`;
-  const describedBy = [hint ? hintId : null, error ? errorId : null]
-    .filter((item) => item !== null)
-    .join(" ");
-
-  return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-bold text-ink">
-        {label}
-      </label>
-      <input
-        id={id}
-        name={name}
-        type={type}
-        autoComplete={autoComplete}
-        autoCapitalize={type === "email" ? "none" : undefined}
-        spellCheck={type === "text" ? undefined : false}
-        inputMode={type === "email" ? "email" : undefined}
-        required
-        minLength={minLength}
-        maxLength={maxLength}
-        value={value}
-        disabled={disabled}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy || undefined}
-        className={textInputClass}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {hint ? (
-        <p id={hintId} className="text-sm text-ink/80">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={errorId} role="alert" className="text-sm font-medium text-ink">
-          {error}
-        </p>
-      ) : null}
-    </div>
-  );
-}

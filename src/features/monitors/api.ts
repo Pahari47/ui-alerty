@@ -42,13 +42,14 @@ export async function resumeMonitor(id: string): Promise<Monitor> {
   return parseMonitor(await api(monitorPath(id, "/resume"), { method: "POST" }));
 }
 
-export async function updateMonitor(id: string, body: { only_post: boolean }): Promise<Monitor> {
-  return parseMonitor(
-    await api(monitorPath(id), {
-      method: "PATCH",
-      json: { only_post: body.only_post },
-    }),
-  );
+export async function updateMonitor(
+  id: string,
+  body: { only_post?: boolean; project_id?: string | null },
+): Promise<Monitor> {
+  const json: { only_post?: boolean; project_id?: string | null } = {};
+  if (body.only_post !== undefined) json.only_post = body.only_post;
+  if (body.project_id !== undefined) json.project_id = body.project_id;
+  return parseMonitor(await api(monitorPath(id), { method: "PATCH", json }));
 }
 
 export async function updateMonitorChannels(id: string, channelIds: string[]): Promise<Monitor> {

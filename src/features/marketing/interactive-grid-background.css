@@ -3,9 +3,6 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  --gx: 50%;
-  --gy: 36%;
-  --grid-hot: 0;
 }
 
 .m-grid-field {
@@ -16,28 +13,7 @@
 }
 
 .m-grid-base {
-  color: color-mix(in srgb, var(--color-ink) 6%, transparent);
-  -webkit-mask-image: radial-gradient(ellipse 74% 62% at 50% 40%, #000 28%, transparent 78%);
-  mask-image: radial-gradient(ellipse 74% 62% at 50% 40%, #000 28%, transparent 78%);
-}
-
-.m-grid-hot {
-  color: color-mix(in srgb, var(--color-ink) 32%, transparent);
-  opacity: var(--grid-hot);
-  transition: opacity 680ms ease;
-  -webkit-mask-image: radial-gradient(circle 280px at var(--gx) var(--gy), #000 0%, transparent 72%);
-  mask-image: radial-gradient(circle 280px at var(--gx) var(--gy), #000 0%, transparent 72%);
-}
-
-.m-grid-wash {
-  position: absolute;
-  inset: 0;
-  opacity: var(--grid-hot);
-  transition: opacity 680ms ease;
-  background: radial-gradient(
-    circle 440px at var(--gx) var(--gy),
-    color-mix(in srgb, var(--color-paper) 42%, transparent) 0%,
-    color-mix(in srgb, var(--color-blaze) 14%, transparent) 38%,
-    transparent 72%
-  );
+  color: color-mix(in srgb, var(--color-text) 6%, transparent);
+  -webkit-mask-image: radial-gradient(ellipse 74% 62% at 50% 40%, black 28%, transparent 78%);
+  mask-image: radial-gradient(ellipse 74% 62% at 50% 40%, black 28%, transparent 78%);
 }

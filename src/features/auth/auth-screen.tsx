@@ -40,17 +40,15 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
   return (
     <>
-      <p className="text-sm font-bold tracking-[0.14em] text-ink uppercase">
-        Alertify
-      </p>
-      <h1 id={titleId} className="mt-3 text-3xl font-semibold text-ink">
+      <p className="text-sm font-semibold text-text">Alertify</p>
+      <h1 id={titleId} className="mt-3 text-page font-semibold text-text">
         {copy.title}
       </h1>
-      <p className="mt-2 text-base leading-6 text-ink">
+      <p className="mt-2 text-base leading-6 text-text-muted">
         {google ? copy.ledeWithGoogle : copy.lede}
       </p>
       <CredentialsForm mode={mode} labelledBy={titleId} />
-      <p className="mt-6 text-base text-ink">
+      <p className="mt-6 text-sm text-text-muted">
         {copy.prompt}{" "}
         <Link href={copy.href} className={authLinkClass}>
           {copy.label}

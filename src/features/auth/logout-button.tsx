@@ -40,7 +40,7 @@ export function LogoutButton() {
       <button
         type="button"
         role="menuitem"
-        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-left text-base font-bold text-ink transition-colors duration-150 hover:bg-ink/5 active:bg-ink/10 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-left text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-muted active:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-60"
         onClick={() => {
           void onLogout();
         }}
@@ -51,7 +51,7 @@ export function LogoutButton() {
         {pending ? "Logging out" : "Log out"}
       </button>
       {error ? (
-        <p role="alert" className="px-3 text-sm font-medium text-ink">
+        <p role="alert" className="px-3 text-sm font-medium text-text">
           {error}
         </p>
       ) : null}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { formatExact, formatLocal, formatRelative } from "@/lib/time";
+import { formatExact, formatRelative } from "@/lib/time";
 
 function subscribe(): () => void {
   return () => {};
@@ -26,14 +26,18 @@ export function Timestamp({ value }: { value: string }) {
   }, []);
 
   if (!ready || now === null) {
-    return <time dateTime={value}>{value}</time>;
+    return (
+      <time dateTime={value} className="inline-block min-w-[6.5rem] align-middle tabular-nums">
+        <span className="sr-only">{value}</span>
+        <span aria-hidden="true" className="inline-block h-3 w-16 rounded-sm bg-surface-muted" />
+      </time>
+    );
   }
 
   const exact = formatExact(value);
   return (
-    <time dateTime={value} title={exact}>
-      {formatLocal(value)}{" "}
-      <span className="text-ink/80">({formatRelative(value, now)})</span>
+    <time dateTime={value} title={exact} className="tabular-nums">
+      {formatRelative(value, now)}
     </time>
   );
 }
