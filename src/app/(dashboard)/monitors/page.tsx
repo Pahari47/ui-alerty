@@ -1,4 +1,7 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
+import { Page } from "@/components/ui/page";
+import { LoadingSkeleton } from "@/components/ui/states";
 import { MonitorList } from "@/features/monitors/monitor-list";
 
 export const metadata: Metadata = {
@@ -6,5 +9,15 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardPage() {
-  return <MonitorList />;
+  return (
+    <Suspense
+      fallback={
+        <Page>
+          <LoadingSkeleton label="Loading monitors" />
+        </Page>
+      }
+    >
+      <MonitorList />
+    </Suspense>
+  );
 }

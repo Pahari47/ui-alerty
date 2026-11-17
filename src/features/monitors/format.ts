@@ -68,19 +68,37 @@ export function pingHistoryLabel(
   return `${label} · ${formatDuration(durationMs)}`;
 }
 
-export function scheduleInWords(schedule: Schedule): string {
-  if (schedule.type === "cron") {
-    return `Cron ${schedule.expression} in ${schedule.timezone}`;
+export function intervalInWords(every: number, unit: "minutes" | "hours"): string {
+  if (unit === "hours") return every === 1 ? "Every hour" : `Every ${every} hours`;
+  return every === 1 ? "Every minute" : `Every ${every} minutes`;
+}
+
+export function cronPlainEnglish(expression: string, timezone: string): string {
+  const parts = expression.trim().split(/\s+/);
+  if (parts.length < 5) return `Cron schedule in ${timezone}`;
+  const [minute, hour, day, month, weekday] = parts;
+  const daily = day === "*" && month === "*" && weekday === "*";
+  if (!daily) return `Cron schedule in ${timezone}`;
+  if (minute === "*" && hour === "*") return `Every minute, ${timezone}`;
+  const minuteStep = minute?.match(/^\*\/(\d+)$/);
+  if (minuteStep && hour === "*") {
+    const count = Number(minuteStep[1]);
+    if (count === 1) return `Every minute, ${timezone}`;
+    return `Every ${count} minutes, ${timezone}`;
   }
-  const noun =
-    schedule.unit === "hours"
-      ? schedule.every === 1
-        ? "hour"
-        : "hours"
-      : schedule.every === 1
-        ? "minute"
-        : "minutes";
-  return `Every ${schedule.every} ${noun}`;
+  if (minute === "0" && hour === "*") return `Every hour, ${timezone}`;
+  const hourStep = hour?.match(/^\*\/(\d+)$/);
+  if (minute === "0" && hourStep) {
+    const count = Number(hourStep[1]);
+    if (count === 1) return `Every hour, ${timezone}`;
+    return `Every ${count} hours, ${timezone}`;
+  }
+  return `Cron schedule in ${timezone}`;
+}
+
+export function scheduleInWords(schedule: Schedule): string {
+  if (schedule.type === "cron") return cronPlainEnglish(schedule.expression, schedule.timezone);
+  return intervalInWords(schedule.every, schedule.unit);
 }
 
 export function graceInWords(seconds: number): string {
