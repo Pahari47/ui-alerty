@@ -2,20 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { CodeRow } from "@/components/ui/code-row";
+import { copyText } from "@/components/ui/copy-text";
 import { cx } from "@/components/ui/cx";
-
-function copyWithSelection(code: string) {
-  const area = document.createElement("textarea");
-  area.value = code;
-  area.setAttribute("readonly", "");
-  area.style.position = "fixed";
-  area.style.left = "-9999px";
-  document.body.appendChild(area);
-  area.select();
-  const copied = document.execCommand("copy");
-  area.remove();
-  if (!copied) throw new Error("copy failed");
-}
 
 export function CodeBlock({
   label,
@@ -41,25 +30,23 @@ export function CodeBlock({
 
   async function onCopy() {
     try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(code);
-      } else {
-        copyWithSelection(code);
-      }
+      await copyText(code);
       setCopied(true);
       setError(null);
       onCopied?.();
     } catch {
-      try {
-        copyWithSelection(code);
-        setCopied(true);
-        setError(null);
-        onCopied?.();
-      } catch {
-        setCopied(false);
-        setError("Could not copy. Select the text and copy it manually.");
-      }
+      setCopied(false);
+      setError("Could not copy. Select the text and copy it manually.");
     }
+  }
+
+  if (compact) {
+    return (
+      <div className="flex min-w-0 flex-col gap-2">
+        <CodeRow label={label} code={code} onCopied={onCopied} />
+        {note ? <p className="max-w-[65ch] text-sm leading-6 text-text-muted">{note}</p> : null}
+      </div>
+    );
   }
 
   return (

@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog } from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 export function ConfirmAction({
   label,
@@ -44,36 +44,15 @@ export function ConfirmAction({
       >
         {label}
       </Button>
-      <Dialog
+      <ConfirmDialog
         open={open}
         title={question}
+        confirmLabel={confirmLabel}
+        pendingLabel={pendingLabel}
+        pending={pending}
+        onConfirm={onConfirm}
         onClose={close}
-        dismissible={!pending}
-        initialFocus="cancel"
-      >
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full sm:w-auto"
-            data-dialog-initial
-            disabled={pending}
-            onClick={close}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            className="w-full sm:w-auto"
-            pending={pending}
-            pendingLabel={pendingLabel}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </Button>
-        </div>
-      </Dialog>
+      />
     </>
   );
 }

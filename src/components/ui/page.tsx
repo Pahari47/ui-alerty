@@ -29,7 +29,7 @@ export function PageHeader({
           {title}
         </h1>
         {description ? (
-          <p className="max-w-2xl text-sm leading-6 text-text-muted">{description}</p>
+          <p className="max-w-[65ch] text-sm leading-6 text-text-muted">{description}</p>
         ) : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
@@ -57,7 +57,7 @@ export function SectionHeader({
           {title}
         </h2>
         {description ? (
-          <p id={descriptionId} className="mt-1 max-w-2xl text-sm leading-6 text-text-muted">
+          <p id={descriptionId} className="mt-1 max-w-[65ch] text-sm leading-6 text-text-muted">
             {description}
           </p>
         ) : null}

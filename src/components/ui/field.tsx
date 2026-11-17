@@ -1,44 +1,7 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
-import { Label } from "@/components/ui/label";
+import { FieldError, FormField, fieldDescribedBy } from "@/components/ui/form-field";
 import { Input, controlClass } from "@/components/ui/input";
-
-const labelClass = "text-xs font-medium tracking-wide text-text-muted uppercase";
-
-function describedBy(hintId: string, errorId: string, hint?: string, error?: string) {
-  return [hint ? hintId : null, error ? errorId : null]
-    .filter((item) => item !== null)
-    .join(" ");
-}
-
-function HintAndError({
-  hintId,
-  errorId,
-  hint,
-  error,
-}: {
-  hintId: string;
-  errorId: string;
-  hint?: string;
-  error?: string;
-}) {
-  return (
-    <>
-      {hint ? (
-        <p id={hintId} className="text-sm leading-5 text-text-muted">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={errorId} role="alert" className="flex items-start gap-2 text-sm font-medium text-text">
-          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-down" strokeWidth={1.75} />
-          <span>{error}</span>
-        </p>
-      ) : null}
-    </>
-  );
-}
 
 export function TextField({
   id,
@@ -81,15 +44,8 @@ export function TextField({
   autoCapitalize?: "none" | "off" | "sentences";
   placeholder?: string;
 }) {
-  const errorId = `${id}-error`;
-  const hintId = `${id}-hint`;
-  const description = describedBy(hintId, errorId, hint, error);
-
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className={labelClass}>
-        {label}
-      </Label>
+    <FormField id={id} label={label} hint={hint} error={error}>
       <Input
         id={id}
         name={name}
@@ -107,11 +63,10 @@ export function TextField({
         maxLength={maxLength}
         placeholder={placeholder}
         aria-invalid={error ? true : undefined}
-        aria-describedby={description || undefined}
+        aria-describedby={fieldDescribedBy(id, hint, error)}
         onChange={(event) => onChange(event.target.value)}
       />
-      <HintAndError hintId={hintId} errorId={errorId} hint={hint} error={error} />
-    </div>
+    </FormField>
   );
 }
 
@@ -138,15 +93,8 @@ export function SelectField({
   disabled?: boolean;
   required?: boolean;
 }) {
-  const errorId = `${id}-error`;
-  const hintId = `${id}-hint`;
-  const description = describedBy(hintId, errorId, hint, error);
-
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id} className={labelClass}>
-        {label}
-      </Label>
+    <FormField id={id} label={label} hint={hint} error={error}>
       <select
         id={id}
         name={name}
@@ -154,7 +102,7 @@ export function SelectField({
         required={required}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
-        aria-describedby={description || undefined}
+        aria-describedby={fieldDescribedBy(id, hint, error)}
         className={controlClass}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -164,8 +112,7 @@ export function SelectField({
           </option>
         ))}
       </select>
-      <HintAndError hintId={hintId} errorId={errorId} hint={hint} error={error} />
-    </div>
+    </FormField>
   );
 }
 
@@ -186,10 +133,6 @@ export function CheckboxField({
   hint?: string;
   error?: string;
 }) {
-  const hintId = `${id}-hint`;
-  const errorId = `${id}-error`;
-  const description = describedBy(hintId, errorId, hint, error);
-
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-text">
@@ -199,13 +142,18 @@ export function CheckboxField({
           checked={checked}
           disabled={disabled}
           aria-invalid={error ? true : undefined}
-          aria-describedby={description || undefined}
+          aria-describedby={fieldDescribedBy(id, hint, error)}
           className="size-4 accent-accent disabled:cursor-not-allowed"
           onChange={(event) => onChange(event.target.checked)}
         />
         {label}
       </label>
-      <HintAndError hintId={hintId} errorId={errorId} hint={hint} error={error} />
+      {hint ? (
+        <p id={`${id}-hint`} className="max-w-[65ch] text-sm leading-5 text-text-muted">
+          {hint}
+        </p>
+      ) : null}
+      <FieldError id={`${id}-error`} error={error} />
     </div>
   );
 }
@@ -224,18 +172,17 @@ export function FilterField({
   placeholder?: string;
 }) {
   return (
-    <div className="flex w-full max-w-sm flex-col gap-1.5">
-      <Label htmlFor={id} className={labelClass}>
-        {label}
-      </Label>
-      <Input
-        id={id}
-        type="search"
-        value={value}
-        placeholder={placeholder}
-        autoComplete="off"
-        onChange={(event) => onChange(event.target.value)}
-      />
+    <div className="w-full max-w-sm">
+      <FormField id={id} label={label}>
+        <Input
+          id={id}
+          type="search"
+          value={value}
+          placeholder={placeholder}
+          autoComplete="off"
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </FormField>
     </div>
   );
 }
