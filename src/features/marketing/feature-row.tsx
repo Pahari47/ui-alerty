@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { usePlayMotion } from "@/features/marketing/use-play-motion";
 
 const iconClass =
-  "size-7 text-blaze transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0";
+  "size-7 text-accent transition-transform duration-200 group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0";
 
 function CalendarIcon() {
   return (
@@ -104,8 +104,8 @@ export function FeatureRow() {
               }}
             >
               <Icon />
-              <h2 className="mt-4 text-base font-bold text-ink">{feature.title}</h2>
-              <p className="mt-2 text-sm leading-6 text-ink">{feature.body}</p>
+              <h2 className="mt-4 text-base font-bold text-text">{feature.title}</h2>
+              <p className="mt-2 text-sm leading-6 text-text-muted">{feature.body}</p>
             </motion.li>
           );
         })}

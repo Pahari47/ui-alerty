@@ -9,7 +9,7 @@ import { MonitoringTerminal } from "@/features/marketing/monitoring-terminal";
 export function Landing() {
   return (
     <MarketingMotion>
-      <div className="overflow-x-clip bg-paper text-ink">
+      <div className="overflow-x-clip bg-bg text-text">
         <main className="min-w-0">
           <section className="relative flex min-w-0 flex-col lg:min-h-svh" aria-labelledby="home-title">
             <InteractiveGridBackground />
@@ -42,7 +42,7 @@ export function Landing() {
           </section>
         </main>
 
-        <footer className="border-t border-ink/15">
+        <footer className="border-t border-border">
           <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-1 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <Link href="/" className={wordmarkClass}>
               Alertify

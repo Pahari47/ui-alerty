@@ -18,7 +18,7 @@ function StopsUnderline() {
   return (
     <svg
       viewBox="0 0 168 16"
-      className="absolute -bottom-1 left-0 h-3 w-full text-blaze"
+      className="absolute -bottom-1 left-0 h-3 w-full text-accent"
       fill="none"
       aria-hidden
     >
@@ -69,24 +69,24 @@ export function HeroIntro() {
     >
       <motion.p
         variants={item}
-        className="inline-flex items-center gap-2 rounded-full bg-blaze/10 px-3 py-1.5 text-sm font-medium text-ink"
+        className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1.5 text-sm font-medium text-text"
       >
-        <span className="size-1.5 rounded-full bg-blaze" aria-hidden />
+        <span className="size-1.5 rounded-full bg-accent" aria-hidden />
         Monitoring for Developers
       </motion.p>
       <motion.h1
         id="home-title"
         variants={item}
-        className="mt-6 text-4xl font-extrabold leading-[1.02] tracking-[-0.035em] text-ink sm:text-5xl lg:text-[3.35rem]"
+        className="mt-6 text-4xl font-extrabold leading-[1.02] tracking-[-0.035em] text-text sm:text-5xl lg:text-[3.35rem]"
       >
         <span className="block">Know when a</span>
         <span className="block">scheduled job</span>
-        <span className="relative mt-1 inline-block pb-2 text-blaze">
+        <span className="relative mt-1 inline-block pb-2 text-accent">
           stops.
           <StopsUnderline />
         </span>
       </motion.h1>
-      <motion.p variants={item} className="mt-4 max-w-md min-w-0 text-base leading-7 text-ink">
+      <motion.p variants={item} className="mt-4 max-w-md min-w-0 text-base leading-7 text-text-muted">
         A cron, backup, or script pings Alertify when it finishes. If that ping is late, you get an
         alert. When it runs again, you get the recovery.
       </motion.p>

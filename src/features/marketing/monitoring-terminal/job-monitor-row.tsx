@@ -27,9 +27,8 @@ export function JobMonitorRow({
   play: boolean;
 }) {
   const badgeClass =
-    tone === "down"
-      ? "border-blaze/70 text-blaze"
-      : "border-ink/15 text-ink/80";
+    tone === "down" ? "bg-down-soft text-down" : "bg-up-soft text-up";
+  const iconClass = tone === "down" ? "bg-down-soft text-down" : "bg-up-soft text-up";
 
   return (
     <motion.div
@@ -38,7 +37,7 @@ export function JobMonitorRow({
       animate={{ opacity: 1, y: 0 }}
       transition={{ ...gentleSpring, delay: play ? 1.05 + index * 0.12 : 0 }}
     >
-      <span className="flex size-8 items-center justify-center rounded-full bg-blaze/10 text-blaze">
+      <span className={`flex size-8 items-center justify-center rounded-full ${iconClass}`}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.span
             key={icon}
@@ -53,8 +52,8 @@ export function JobMonitorRow({
         </AnimatePresence>
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm font-bold text-ink">{name}</p>
-        <p className="text-xs text-ink/70">{interval}</p>
+        <p className="truncate text-sm font-bold text-text">{name}</p>
+        <p className="text-xs text-text-muted">{interval}</p>
       </div>
       <div className="col-span-3 min-w-0 sm:col-span-1 sm:col-start-3 sm:row-start-1">
         <HeartbeatTimeline

@@ -45,7 +45,7 @@ export function HeartbeatTimeline({
           >
             <span
               className={`block h-full w-full rounded-[2px] transition-colors duration-700 ${
-                active ? "bg-blaze" : "bg-ink/15"
+                active ? "bg-up" : "bg-border"
               } ${play && pulse && active ? "m-beat" : ""}`}
               style={{ ["--i" as string]: index }}
             />

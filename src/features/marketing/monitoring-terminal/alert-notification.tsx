@@ -9,7 +9,7 @@ function EmphasisMarks() {
   return (
     <svg
       viewBox="0 0 36 32"
-      className="absolute -top-3 left-0 h-7 w-8 text-blaze sm:-left-6"
+      className="absolute -top-3 left-0 h-7 w-8 text-down sm:-left-6"
       fill="none"
       aria-hidden
     >
@@ -33,13 +33,13 @@ function AlertCard({ play, introDelay }: { play: boolean; introDelay: number }) 
     >
       <div className="relative">
         <EmphasisMarks />
-        <div className="flex items-start gap-3 rounded-2xl border border-ink/10 bg-paper px-3.5 py-3 shadow-[0_16px_40px_-18px_color-mix(in_srgb,var(--color-ink)_28%,transparent)]">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blaze/10 text-blaze">
+        <div className="flex items-start gap-3 rounded-2xl border border-border bg-surface px-3.5 py-3">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-down-soft text-down">
             <BellIcon />
           </span>
           <span className="min-w-0">
-            <span className="block text-sm font-bold text-ink">Job stopped</span>
-            <span className="mt-0.5 block text-sm text-ink/80">data-backup is late (2m)</span>
+            <span className="block text-sm font-bold text-text">Job stopped</span>
+            <span className="mt-0.5 block text-sm text-text-muted">data-backup is late (2m)</span>
           </span>
         </div>
       </div>

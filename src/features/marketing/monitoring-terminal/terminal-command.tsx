@@ -51,19 +51,19 @@ export function TerminalCommand({ play }: { play: boolean }) {
   const showResult = !play || done;
 
   return (
-    <div className="border-b border-ink/10 px-4 py-3 font-mono text-[11px] leading-5 text-ink sm:px-5 sm:text-xs sm:leading-6">
+    <div className="border-b border-border px-4 py-3 font-mono text-[11px] leading-5 text-text sm:px-5 sm:text-xs sm:leading-6">
       <div className="grid min-w-0 grid-cols-[1.25rem_minmax(0,1fr)] gap-x-2 sm:gap-x-3">
-        <span className="text-ink/40">1</span>
+        <span className="text-text-muted">1</span>
         <p className="min-w-0 [overflow-wrap:anywhere] sm:[overflow-wrap:normal]">
-          <span className="text-ink/45">$ </span>
+          <span className="text-text-muted">$ </span>
           <CommandText value={typed} />
           {!showResult ? <Caret blink={play} /> : null}
         </p>
-        <span className="text-ink/40">2</span>
+        <span className="text-text-muted">2</span>
         <p className="min-w-0">
           {showResult ? (
             <motion.span
-              className="inline-flex items-center gap-1.5 font-semibold text-blaze"
+              className="inline-flex items-center gap-1.5 font-semibold text-up"
               initial={play ? { opacity: 0, y: 4 } : false}
               animate={{ opacity: 1, y: 0 }}
               transition={{ type: "spring", stiffness: 260, damping: 26 }}
@@ -73,7 +73,7 @@ export function TerminalCommand({ play }: { play: boolean }) {
             </motion.span>
           ) : null}
         </p>
-        <span className="text-ink/40">3</span>
+        <span className="text-text-muted">3</span>
         <p>{showResult ? <Caret blink={play} /> : null}</p>
       </div>
     </div>

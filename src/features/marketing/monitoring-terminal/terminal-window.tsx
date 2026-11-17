@@ -11,7 +11,7 @@ export function TerminalWindow({ phase, play }: { phase: BackupPhase; play: bool
   return (
     <motion.div
       key={play ? "play" : "still"}
-      className="min-w-0 rounded-[28px] border border-ink/15 bg-paper shadow-[0_28px_60px_-24px_color-mix(in_srgb,var(--color-ink)_24%,transparent)]"
+      className="min-w-0 rounded-[28px] border border-border bg-surface"
       initial={play ? { opacity: 0, y: 14 } : false}
       animate={{ opacity: 1, y: 0 }}
       transition={gentleSpring}

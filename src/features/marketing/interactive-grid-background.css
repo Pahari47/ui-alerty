@@ -13,7 +13,7 @@
 }
 
 .m-grid-base {
-  color: color-mix(in srgb, var(--color-ink) 6%, transparent);
-  -webkit-mask-image: radial-gradient(ellipse 74% 62% at 50% 40%, #000 28%, transparent 78%);
-  mask-image: radial-gradient(ellipse 74% 62% at 50% 40%, #000 28%, transparent 78%);
+  color: color-mix(in srgb, var(--color-text) 6%, transparent);
+  -webkit-mask-image: radial-gradient(ellipse 74% 62% at 50% 40%, black 28%, transparent 78%);
+  mask-image: radial-gradient(ellipse 74% 62% at 50% 40%, black 28%, transparent 78%);
 }
