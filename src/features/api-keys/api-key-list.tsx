@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/ui/code-block";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -16,7 +16,6 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { TextField } from "@/components/ui/field";
 import { Page, PageHeader } from "@/components/ui/page";
-import { SectionTabs } from "@/components/ui/section-tabs";
 import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
 import { Timestamp } from "@/components/ui/timestamp";
 import { useToast } from "@/components/ui/toast";
@@ -34,25 +33,8 @@ function roleLabel(role: WorkspaceRole): string {
   return "Member";
 }
 
-function subscribeHash(listener: () => void) {
-  window.addEventListener("hashchange", listener);
-  return () => window.removeEventListener("hashchange", listener);
-}
-
-function currentHash(): string {
-  return window.location.hash.replace(/^#/, "");
-}
-
-function useLocationHash(): string {
-  return useSyncExternalStore(subscribeHash, currentHash, () => "");
-}
-
-function selectHash(value: string) {
-  const next = `#${value}`;
-  if (window.location.hash === next) return;
-  window.history.replaceState(null, "", next);
-  window.dispatchEvent(new HashChangeEvent("hashchange"));
-}
+const flushCard =
+  "[&>div]:rounded-none [&>div]:border-0 [&>div]:bg-transparent [&>div]:shadow-none";
 
 export function ApiKeyList() {
   const session = useSession();
@@ -92,25 +74,6 @@ export function ApiKeyList() {
     });
   }
 
-  const owner = session?.workspace.role === "owner";
-  const tabs = [
-    ...(session
-      ? [
-          { value: "account", label: "Account" },
-          { value: "workspace", label: "Workspace" },
-        ]
-      : []),
-    ...(owner
-      ? [
-          { value: "email-report", label: "Email report" },
-          { value: "down-reminder", label: "Down reminder" },
-        ]
-      : []),
-    { value: "api-keys", label: "API keys" },
-  ];
-  const hash = useLocationHash();
-  const selected = tabs.some((tab) => tab.value === hash) ? hash : (tabs[0]?.value ?? "api-keys");
-
   return (
     <Page>
       <PageHeader
@@ -121,82 +84,95 @@ export function ApiKeyList() {
             : "API keys let scripts call Alertify. A new key is shown once."
         }
       />
-      <div className="flex max-w-[640px] flex-col gap-8">
-        <SectionTabs label="Settings" value={selected} onValueChange={selectHash} tabs={tabs}>
-          {selected === "account" && session ? (
-            <Panel>
-              <PanelHeader title="Account" description="Name and email for this session." />
-              <PanelBody>
-                <dl className="flex flex-col gap-5">
-                  <Identity term="Name" value={session.user.name} />
-                  <Identity term="Email" value={session.user.email} />
-                </dl>
-              </PanelBody>
-            </Panel>
-          ) : null}
-          {selected === "workspace" && session ? (
-            <Panel>
-              <PanelHeader title="Workspace" description="This session belongs to one workspace." />
-              <PanelBody>
-                <dl className="flex flex-col gap-5">
-                  <Identity term="Name" value={session.workspace.name} />
-                  <Identity term="Role" value={roleLabel(session.workspace.role)} />
-                </dl>
-              </PanelBody>
-            </Panel>
-          ) : null}
-          {selected === "email-report" && owner ? <EmailReport /> : null}
-          {selected === "down-reminder" && owner ? <DownReminder /> : null}
-          {selected === "api-keys" ? (
-            <div className="flex min-w-0 flex-col gap-6">
-              {state.status === "loading" ? <LoadingSkeleton label="Loading API keys" rows={3} /> : null}
-              {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
-              {state.status === "ready" ? (
-                <>
-                  {state.data.length === 0 ? (
-                    <EmptyState
-                      title="No API keys yet"
-                      description="Create an API key, then copy the secret into the client that should call Alertify."
-                      action={
-                        <Button
-                          type="button"
-                          onClick={() => {
-                            document.getElementById(nameFieldId)?.focus();
-                          }}
-                        >
-                          Create API key
-                        </Button>
-                      }
-                    />
-                  ) : (
-                    <DataTable label="API keys">
-                      <DataTableHeader>
-                        <tr>
-                          <DataTableHead>Name</DataTableHead>
-                          <DataTableHead>Prefix</DataTableHead>
-                          <DataTableHead>Created</DataTableHead>
-                          <DataTableHead>Last used</DataTableHead>
-                          <DataTableHead>
-                            <span className="sr-only">Revoke</span>
-                          </DataTableHead>
-                        </tr>
-                      </DataTableHeader>
-                      <DataTableBody>
-                        {state.data.map((apiKey) => (
-                          <ApiKeyRow key={apiKey.id} apiKey={apiKey} onRevoked={applyRevoked} />
-                        ))}
-                      </DataTableBody>
-                    </DataTable>
-                  )}
-                  {secret ? (
-                    <RevealedKey key={revealToken} secret={secret} onDismiss={dismissSecret} />
-                  ) : null}
-                  <CreateApiKeyForm nameFieldId={nameFieldId} onCreated={addKey} />
-                </>
-              ) : null}
+      <div className="@container flex max-w-[640px] min-w-0 flex-col gap-8">
+        {session ? (
+          <Panel>
+            <PanelHeader title="Account" description="Name and email for this session." />
+            <PanelBody>
+              <dl className="grid grid-cols-1 gap-x-8 gap-y-5 @md:grid-cols-2">
+                <Identity term="Name" value={session.user.name} />
+                <Identity term="Email" value={session.user.email} />
+              </dl>
+            </PanelBody>
+          </Panel>
+        ) : null}
+        {session ? (
+          <Panel>
+            <PanelHeader title="Workspace" description="This session belongs to one workspace." />
+            <PanelBody>
+              <dl className="grid grid-cols-1 gap-x-8 gap-y-5 @md:grid-cols-2">
+                <Identity term="Name" value={session.workspace.name} />
+                <Identity term="Role" value={roleLabel(session.workspace.role)} />
+              </dl>
+            </PanelBody>
+          </Panel>
+        ) : null}
+        <Panel>
+          <PanelHeader title="API keys" description="A new key is shown once." />
+          {state.status === "loading" ? (
+            <div className={flushCard}>
+              <LoadingSkeleton label="Loading API keys" rows={3} />
             </div>
           ) : null}
-        </SectionTabs>
+          {state.status === "error" ? (
+            <div className={flushCard}>
+              <ErrorState message={state.message} onRetry={retry} />
+            </div>
+          ) : null}
+          {state.status === "ready" ? (
+            <>
+              {state.data.length === 0 ? (
+                <div className={flushCard}>
+                  <EmptyState
+                    title="No API keys yet"
+                    description="Create an API key, then copy the secret into the client that should call Alertify."
+                    action={
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          document.getElementById(nameFieldId)?.focus();
+                        }}
+                      >
+                        Create API key
+                      </Button>
+                    }
+                  />
+                </div>
+              ) : (
+                <div className={`${flushCard} sm:[&_td]:px-5 sm:[&_th]:px-5`}>
+                  <DataTable label="API keys">
+                    <DataTableHeader>
+                      <tr>
+                        <DataTableHead>Name</DataTableHead>
+                        <DataTableHead>Prefix</DataTableHead>
+                        <DataTableHead>Created</DataTableHead>
+                        <DataTableHead>Last used</DataTableHead>
+                        <DataTableHead>
+                          <span className="sr-only">Revoke</span>
+                        </DataTableHead>
+                      </tr>
+                    </DataTableHeader>
+                    <DataTableBody>
+                      {state.data.map((apiKey) => (
+                        <ApiKeyRow key={apiKey.id} apiKey={apiKey} onRevoked={applyRevoked} />
+                      ))}
+                    </DataTableBody>
+                  </DataTable>
+                </div>
+              )}
+              {secret ? (
+                <div className="border-t border-border">
+                  <RevealedKey key={revealToken} secret={secret} onDismiss={dismissSecret} />
+                </div>
+              ) : null}
+              <div className="border-t border-border">
+                <CreateApiKeyForm nameFieldId={nameFieldId} onCreated={addKey} />
+              </div>
+            </>
+          ) : null}
+        </Panel>
+        <EmailReport />
+        <DownReminder />
       </div>
     </Page>
   );
@@ -222,34 +198,32 @@ function RevealedKey({ secret, onDismiss }: { secret: string; onDismiss: () => v
   }, []);
 
   return (
-    <Panel>
-      <div
-        ref={panelRef}
-        tabIndex={-1}
-        role="region"
-        aria-labelledby={titleId}
-        aria-describedby={noteId}
-        className="flex flex-col gap-4 p-4 outline-none sm:p-5"
-      >
-        <h3 id={titleId} className="text-xl font-semibold text-text">
-          Copy your new API key
-        </h3>
-        <p id={noteId} className="max-w-[65ch] text-sm leading-6 text-text-muted">
-          This is the only time this key is shown. Copy it now and store it somewhere safe. After
-          you dismiss this panel, the list shows the prefix only.
-        </p>
-        <CodeBlock
-          label="API key"
-          code={secret}
-          onCopied={() => {
-            notify?.("API key copied");
-          }}
-        />
-        <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={onDismiss}>
-          Dismiss
-        </Button>
-      </div>
-    </Panel>
+    <div
+      ref={panelRef}
+      tabIndex={-1}
+      role="region"
+      aria-labelledby={titleId}
+      aria-describedby={noteId}
+      className="flex flex-col gap-4 p-4 outline-none sm:p-5"
+    >
+      <h3 id={titleId} className="text-xl font-semibold text-text">
+        Copy your new API key
+      </h3>
+      <p id={noteId} className="max-w-[65ch] text-sm leading-6 text-text-muted">
+        This is the only time this key is shown. Copy it now and store it somewhere safe. After
+        you dismiss this panel, the list shows the prefix only.
+      </p>
+      <CodeBlock
+        label="API key"
+        code={secret}
+        onCopied={() => {
+          notify?.("API key copied");
+        }}
+      />
+      <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={onDismiss}>
+        Dismiss
+      </Button>
+    </div>
   );
 }
 
@@ -318,41 +292,39 @@ function CreateApiKeyForm({
   }
 
   return (
-    <Panel>
-      <form
-        className="flex max-w-xl flex-col gap-4 p-4 sm:p-5"
-        aria-labelledby={titleId}
-        noValidate
-        onSubmit={(event) => {
-          void onSubmit(event);
+    <form
+      className="flex max-w-xl flex-col gap-4 p-4 sm:p-5"
+      aria-labelledby={titleId}
+      noValidate
+      onSubmit={(event) => {
+        void onSubmit(event);
+      }}
+    >
+      <h3 id={titleId} className="text-xl font-semibold text-text">
+        Create an API key
+      </h3>
+      <FormAlert message={error} />
+      <TextField
+        id={nameFieldId}
+        label="Name"
+        name="name"
+        value={name}
+        required
+        maxLength={200}
+        autoComplete="off"
+        disabled={pending}
+        placeholder="Deploy script"
+        error={fieldError}
+        hint="A label for this key. The secret is shown only once, after you create it."
+        onChange={(value) => {
+          setName(value);
+          setFieldError(undefined);
         }}
-      >
-        <h3 id={titleId} className="text-xl font-semibold text-text">
-          Create an API key
-        </h3>
-        <FormAlert message={error} />
-        <TextField
-          id={nameFieldId}
-          label="Name"
-          name="name"
-          value={name}
-          required
-          maxLength={200}
-          autoComplete="off"
-          disabled={pending}
-          placeholder="Deploy script"
-          error={fieldError}
-          hint="A label for this key. The secret is shown only once, after you create it."
-          onChange={(value) => {
-            setName(value);
-            setFieldError(undefined);
-          }}
-        />
-        <Button type="submit" className="w-full sm:w-auto" pending={pending} pendingLabel="Creating API key">
-          Create API key
-        </Button>
-      </form>
-    </Panel>
+      />
+      <Button type="submit" className="w-full sm:w-auto" pending={pending} pendingLabel="Creating API key">
+        Create API key
+      </Button>
+    </form>
   );
 }
 
