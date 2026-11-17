@@ -5,7 +5,6 @@ import { Hash, Mail, Send, Webhook, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { DataCard } from "@/components/ui/data-card";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Page, PageHeader } from "@/components/ui/page";
@@ -103,9 +102,15 @@ export function ChannelList() {
               }
             />
           ) : (
-            <ul className="flex flex-col gap-2">
-              {state.data.map((channel) => (
-                <ChannelCard key={channel.id} channel={channel} onSave={upsert} onDelete={remove} />
+            <ul className="overflow-hidden rounded-lg border border-border bg-surface">
+              {state.data.map((channel, index) => (
+                <ChannelCard
+                  key={channel.id}
+                  channel={channel}
+                  divided={index > 0}
+                  onSave={upsert}
+                  onDelete={remove}
+                />
               ))}
             </ul>
           )}
@@ -243,10 +248,12 @@ function CreateChannelForm({ onCreated }: { onCreated: (channel: Channel) => voi
 
 function ChannelCard({
   channel,
+  divided,
   onSave,
   onDelete,
 }: {
   channel: Channel;
+  divided: boolean;
   onSave: (channel: Channel) => void;
   onDelete: (id: string) => void;
 }) {
@@ -351,23 +358,23 @@ function ChannelCard({
   const busy = pending !== null;
 
   return (
-    <li>
-      <DataCard className="flex flex-col gap-4 p-4">
+    <li className={divided ? "border-t border-border" : undefined}>
+      <div className="flex flex-col gap-4 p-4">
         <div className="flex items-start gap-3">
           <span
             aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-paper text-ink"
+            className="flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-surface-muted text-text"
           >
             <Icon className="size-4" strokeWidth={1.75} />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-start justify-between gap-2">
-              <h2 className="text-sm font-semibold break-words text-ink">{channel.name}</h2>
+              <h2 className="text-sm font-medium break-words text-text">{channel.name}</h2>
               <Badge>{channel.enabled ? "Enabled" : "Disabled"}</Badge>
             </div>
-            <p className="mt-1 text-xs text-muted">{channelTypeLabel(channel.type)}</p>
+            <p className="mt-1 text-xs text-text-muted">{channelTypeLabel(channel.type)}</p>
             {channel.type === "email" ? (
-              <p className="mt-1 text-sm break-all text-ink">{channel.config.to}</p>
+              <p className="mt-1 text-sm break-all text-text">{channel.config.to}</p>
             ) : null}
           </div>
         </div>
@@ -402,18 +409,18 @@ function ChannelCard({
             />
           </div>
           {testMessage ? (
-            <p role={notify ? undefined : "status"} className="text-sm text-ink">
+            <p role={notify ? undefined : "status"} className="text-sm text-text">
               {testMessage}
             </p>
           ) : null}
           {testError ? (
-            <p role="alert" className="text-sm font-medium text-ink">
+            <p role="alert" className="text-sm font-medium text-text">
               {testError}
             </p>
           ) : null}
           {formError && !editing ? <FormAlert message={formError} /> : null}
         </div>
-      </DataCard>
+      </div>
       <Dialog
         open={editing}
         title="Edit channel"

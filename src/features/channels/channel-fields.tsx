@@ -44,8 +44,8 @@ export function ChannelFields({
       />
       {lockType ? (
         <div>
-          <p className="text-sm font-medium text-ink">Type</p>
-          <p className="mt-1 text-sm text-ink">{channelTypeLabel(draft.type)}</p>
+          <p className="text-xs font-medium tracking-wide text-text-muted uppercase">Type</p>
+          <p className="mt-1 text-sm text-text">{channelTypeLabel(draft.type)}</p>
         </div>
       ) : (
         <SelectField
