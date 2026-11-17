@@ -161,7 +161,7 @@ export function CredentialsForm({
       onSubmit={onSubmit}
     >
       {formError ? (
-        <p role="alert" className="text-sm font-medium text-ink">
+        <p role="alert" className="text-sm font-medium text-text">
           {formError}
         </p>
       ) : null}
@@ -228,9 +228,9 @@ export function CredentialsForm({
       {googleId ? (
         <div className={busy ? "pointer-events-none opacity-60" : undefined}>
           <div className="flex items-center gap-3 py-1">
-            <span className="h-px flex-1 bg-ink/15" />
-            <span className="text-sm text-ink/80">or</span>
-            <span className="h-px flex-1 bg-ink/15" />
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-sm text-text-subtle">or</span>
+            <span className="h-px flex-1 bg-border" />
           </div>
           <GoogleButton
             clientId={googleId}
@@ -240,7 +240,7 @@ export function CredentialsForm({
             }}
           />
           {pending === "google" ? (
-            <p role="status" className="mt-2 text-center text-sm text-ink/80">
+            <p role="status" className="mt-2 text-center text-sm text-text-muted">
               Signing in with Google
             </p>
           ) : null}
@@ -285,7 +285,7 @@ function Field({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-bold text-ink">
+      <label htmlFor={id} className="text-xs font-medium tracking-wide text-text-muted uppercase">
         {label}
       </label>
       <input
@@ -307,12 +307,12 @@ function Field({
         onChange={(event) => onChange(event.target.value)}
       />
       {hint ? (
-        <p id={hintId} className="text-sm text-ink/80">
+        <p id={hintId} className="text-sm text-text-muted">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="text-sm font-medium text-ink">
+        <p id={errorId} role="alert" className="text-sm font-medium text-text">
           {error}
         </p>
       ) : null}
