@@ -30,7 +30,7 @@ export function Landing() {
                 </nav>
               </header>
 
-              <div className="grid min-w-0 flex-1 items-center gap-10 py-4 sm:gap-12 sm:py-6 lg:grid-cols-2 lg:gap-8 lg:py-8">
+              <div className="grid min-w-0 gap-10 pt-1 pb-8 sm:gap-12 sm:pt-2 sm:pb-10 lg:grid-cols-2 lg:gap-8 lg:pt-4">
                 <HeroIntro />
                 <div className="min-w-0">
                   <MonitoringTerminal />
