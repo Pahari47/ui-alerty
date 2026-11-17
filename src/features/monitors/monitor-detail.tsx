@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { DataCard } from "@/components/ui/data-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CheckboxField } from "@/components/ui/field";
 import { Page, PageHeader, SectionHeader } from "@/components/ui/page";
@@ -30,6 +29,7 @@ import { CopySnippet } from "@/features/monitors/copy-snippet";
 import {
   graceInWords,
   pingHistoryLabel,
+  formatDuration,
   runningStatusLabel,
   scheduleInWords,
 } from "@/features/monitors/format";
@@ -263,31 +263,76 @@ function MonitorReady({
         )}
       </section>
       <section>
-        <SectionHeader title="Incidents" />
+        <SectionHeader title="Incidents" description="Each row is a period this monitor was down." />
         {incidents.length === 0 ? (
-          <p className="mt-3 text-sm text-text">No incidents</p>
+          <p className="mt-3 text-sm text-text">No incidents. A missed ping will show up here.</p>
         ) : (
-          <ul className="mt-3 flex flex-col gap-2">
-            {incidents.map((incident) => (
-              <li key={incident.id}>
-                <DataCard className="px-4 py-3 text-sm text-text">
-                  {incident.resolved_at === null ? (
-                    <>
-                      Open since <Timestamp value={incident.started_at} />
-                    </>
-                  ) : (
-                    <>
-                      Resolved <Timestamp value={incident.resolved_at} />
-                    </>
-                  )}
-                </DataCard>
-              </li>
-            ))}
-          </ul>
+          <IncidentTimeline incidents={incidents} />
         )}
       </section>
     </div>
   );
+}
+
+function IncidentTimeline({ incidents }: { incidents: Incident[] }) {
+  const [now, setNow] = useState<number | null>(null);
+
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    const frame = window.requestAnimationFrame(update);
+    const timer = window.setInterval(update, 30000);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearInterval(timer);
+    };
+  }, []);
+
+  return (
+    <ol className="mt-4">
+      {incidents.map((incident, index) => {
+        const open = incident.resolved_at === null;
+        const Icon = open ? CircleAlert : CircleCheck;
+        const duration = incidentDuration(incident, now);
+        return (
+          <li key={incident.id} className="relative grid grid-cols-[1.25rem_minmax(0,1fr)] gap-3 pb-6 last:pb-0">
+            {index < incidents.length - 1 ? (
+              <span aria-hidden="true" className="absolute top-5 bottom-0 left-[0.45rem] w-px bg-border" />
+            ) : null}
+            <Icon
+              aria-hidden="true"
+              className={`relative z-10 mt-0.5 size-4 ${open ? "text-down" : "text-up"}`}
+              strokeWidth={1.75}
+            />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-text">{open ? "Still down" : "Recovered"}</p>
+              <p className="mt-0.5 text-sm text-text-muted">Missed ping</p>
+              <p className="mt-2 text-sm text-text-muted">
+                Started <Timestamp value={incident.started_at} />
+              </p>
+              <p className="text-sm text-text-muted">
+                {incident.resolved_at ? (
+                  <>
+                    Ended <Timestamp value={incident.resolved_at} />
+                  </>
+                ) : (
+                  "Still open"
+                )}
+              </p>
+              {duration ? <p className="mt-1 text-sm text-text tabular-nums">{duration}</p> : null}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function incidentDuration(incident: Incident, now: number | null): string | null {
+  const start = Date.parse(incident.started_at);
+  if (Number.isNaN(start)) return null;
+  const end = incident.resolved_at ? Date.parse(incident.resolved_at) : now;
+  if (end === null || Number.isNaN(end)) return null;
+  return formatDuration(Math.max(0, end - start));
 }
 
 function HistoryBar({ pings }: { pings: Ping[] }) {
