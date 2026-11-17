@@ -18,6 +18,7 @@ export function DashboardFrame({
         planName={session.workspace.plan_name}
         userName={session.user.name}
         email={session.user.email}
+        pictureUrl={session.user.picture_url}
       >
         <main className="min-w-0 flex-1 bg-bg">{children}</main>
       </DashboardSidebar>

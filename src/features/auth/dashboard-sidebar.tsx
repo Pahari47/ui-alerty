@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Building2, ChevronDown, CircleUser, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { DashboardNav } from "@/features/auth/dashboard-nav";
@@ -65,17 +66,50 @@ function displayName(name: string): string {
   return `${name.slice(0, NAME_LIMIT)}…`;
 }
 
+function AccountMark({ name, pictureUrl }: { name: string; pictureUrl: string | null }) {
+  const [failed, setFailed] = useState(false);
+  const markClass = "size-5 shrink-0 rounded-full bg-surface-muted";
+
+  if (pictureUrl && !failed) {
+    return (
+      <Image
+        src={pictureUrl}
+        alt=""
+        width={20}
+        height={20}
+        unoptimized
+        referrerPolicy="no-referrer"
+        className={`${markClass} object-cover`}
+        onError={() => {
+          setFailed(true);
+        }}
+      />
+    );
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`flex ${markClass} items-center justify-center text-xs leading-none font-medium text-text-muted`}
+    >
+      {initials(name)}
+    </span>
+  );
+}
+
 export function DashboardSidebar({
   workspaceName,
   planName,
   userName,
   email,
+  pictureUrl,
   children,
 }: {
   workspaceName: string;
   planName: string;
   userName: string;
   email: string;
+  pictureUrl: string | null;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
@@ -171,12 +205,7 @@ export function DashboardSidebar({
           trigger={(menuOpen) => (
             <>
               <span className="sr-only">{userName.trim() ? userName : "Account"}</span>
-              <span
-                aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-full bg-text text-xs leading-none font-semibold text-surface"
-              >
-                {initials(userName)}
-              </span>
+              <AccountMark name={userName} pictureUrl={pictureUrl} />
               {shownName ? (
                 <span
                   aria-hidden="true"
@@ -241,8 +270,8 @@ export function DashboardSidebar({
           inert={mobile && !open ? true : undefined}
           className={asideClass}
         >
-          <div className="shrink-0 px-5 pt-4 md:group-data-[collapsed=true]/sidebar:hidden">
-            <p className="text-xs font-medium tracking-wide text-text-muted uppercase">Workspace</p>
+          <div className="shrink-0 px-3 pt-2 md:group-data-[collapsed=true]/sidebar:hidden">
+            <p className="text-xs leading-4 font-normal text-text-subtle uppercase">Workspace</p>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-3 pb-3 md:group-data-[collapsed=true]/sidebar:overflow-visible">
             <Suspense fallback={<div className="min-h-44" aria-hidden="true" />}>
@@ -252,7 +281,7 @@ export function DashboardSidebar({
           <div className="hidden shrink-0 border-t border-border p-2 md:block">
             <button
               type="button"
-              className="group/collapse relative hidden min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-sm font-medium text-text-muted transition-colors duration-150 hover:bg-surface hover:text-text md:flex md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0"
+              className="group/collapse relative hidden min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-sm font-medium text-text-muted transition-colors duration-150 hover:bg-border hover:text-text-subtle md:flex md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0"
               aria-pressed={collapsed}
               onClick={() => writeCollapsed(!collapsed)}
             >
