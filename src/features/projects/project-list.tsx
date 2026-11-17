@@ -1,18 +1,22 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { Circle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ConfirmAction } from "@/components/ui/confirm-action";
+import { CodeRow } from "@/components/ui/code-row";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FilterField, TextField } from "@/components/ui/field";
+import { Toolbar } from "@/components/ui/toolbar";
+import { TextField } from "@/components/ui/field";
 import { Page, PageHeader } from "@/components/ui/page";
+import { StatusBadge } from "@/components/ui/status-indicator";
 import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import { listMonitors } from "@/features/monitors/api";
-import { CopySnippet } from "@/features/monitors/copy-snippet";
 import type { Monitor } from "@/features/monitors/types";
 import {
   createProject,
@@ -128,7 +132,7 @@ function ProjectListReady({
       {projects.length === 0 ? (
         <EmptyState
           title="No projects yet"
-          description="A project is a client name, and it is optional. Monitors can stay ungrouped."
+          description="Create a project when a client needs its own badge and monitor group."
           action={
             <Button type="button" onClick={onCreateOpen}>
               Create project
@@ -137,20 +141,28 @@ function ProjectListReady({
         />
       ) : (
         <>
-          <p className="text-sm leading-6 text-text">
-            The project badge is down when any monitor in the project is down.
+          <p className="max-w-[65ch] text-sm leading-6 text-text-muted">
+            A project is down when any of its monitors is down. With no monitors, it is empty.
           </p>
           {showSearch ? (
-            <FilterField
-              id={searchId}
-              label="Search"
-              value={query}
-              placeholder="Project name"
-              onChange={setQuery}
+            <Toolbar
+              searchId={searchId}
+              search={query}
+              searchPlaceholder="Project name"
+              onSearch={setQuery}
+              onClear={needle.length > 0 ? () => setQuery("") : undefined}
             />
           ) : null}
           {visible.length === 0 ? (
-            <p className="text-sm text-text">No projects match &ldquo;{query.trim()}&rdquo;.</p>
+            <EmptyState
+              title="No matching projects"
+              description={`Nothing matches “${query.trim()}”. Clear the search to see every project.`}
+              action={
+                <Button type="button" variant="secondary" onClick={() => setQuery("")}>
+                  Clear filters
+                </Button>
+              }
+            />
           ) : (
             <ul className="overflow-hidden rounded-lg border border-border bg-surface">
               {visible.map((project, index) => (
@@ -158,7 +170,7 @@ function ProjectListReady({
                   key={project.id}
                   project={project}
                   divided={index > 0}
-                  monitorCount={monitors.filter((monitor) => monitor.project_id === project.id).length}
+                  projectMonitors={monitors.filter((monitor) => monitor.project_id === project.id)}
                   onSave={onSave}
                   onDelete={onDelete}
                 />
@@ -279,13 +291,13 @@ function CreateProjectForm({ onCreated }: { onCreated: (project: Project) => voi
 function ProjectRow({
   project,
   divided,
-  monitorCount,
+  projectMonitors,
   onSave,
   onDelete,
 }: {
   project: Project;
   divided: boolean;
-  monitorCount: number;
+  projectMonitors: Monitor[];
   onSave: (project: Project) => void;
   onDelete: (id: string) => void;
 }) {
@@ -296,7 +308,10 @@ function ProjectRow({
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<"save" | "delete" | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const monitorCount = projectMonitors.length;
   const countLabel = monitorCount === 1 ? "1 monitor" : `${monitorCount} monitors`;
+  const down = projectMonitors.some((monitor) => monitor.status === "down");
 
   useLayoutEffect(() => {
     return () => {
@@ -361,7 +376,8 @@ function ProjectRow({
       await deleteProject(project.id);
       onDelete(project.id);
     } catch (caught) {
-      setError(messageOf(caught, "Could not delete this project."));
+      setError(messageOf(caught, "Could not delete this project. Try again."));
+      setDeleteOpen(false);
       pendingRef.current = false;
       setPending(null);
     }
@@ -372,33 +388,55 @@ function ProjectRow({
   return (
     <li className={divided ? "border-t border-border" : undefined}>
       <div className="flex flex-col gap-4 p-4">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="text-sm font-medium break-words text-text">{project.name}</h2>
-            <p className="mt-1 text-xs text-text-muted tabular-nums">{countLabel}</p>
+            {monitorCount === 0 ? (
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-pending">
+                <Circle aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
+                Empty
+              </span>
+            ) : (
+              <StatusBadge tone={down ? "down" : "up"}>{down ? "Down" : "Up"}</StatusBadge>
+            )}
+            <Link
+              href={`/monitors?project=${project.id}`}
+              className="text-sm font-medium text-accent tabular-nums transition-colors duration-150 hover:text-accent-hover"
+            >
+              {countLabel}
+            </Link>
           </div>
-          <div className="flex flex-col gap-2">
-            {error && !renameOpen ? <FormAlert message={error} /> : null}
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="secondary" disabled={busy} onClick={openRename}>
-                Rename
-              </Button>
-              <ConfirmAction
-                label="Delete"
-                question={`Delete ${project.name}? Monitors in this project become ungrouped.`}
-                confirmLabel="Delete project"
-                pendingLabel="Deleting"
-                pending={pending === "delete"}
-                disabled={busy && pending !== "delete"}
-                onConfirm={() => {
-                  void onConfirmDelete();
-                }}
-              />
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="secondary" disabled={busy} onClick={openRename}>
+              Rename
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={busy}
+              onClick={() => setDeleteOpen(true)}
+            >
+              Delete
+            </Button>
           </div>
         </div>
-        <CopySnippet label="Badge" code={project.badge_url} compact />
+        {error && !renameOpen ? <FormAlert message={error} /> : null}
+        <CodeRow label="Badge" code={project.badge_url} />
       </div>
+      <ConfirmDialog
+        open={deleteOpen}
+        title={`Delete ${project.name}?`}
+        description="Monitors in this project become ungrouped."
+        confirmLabel="Delete project"
+        pendingLabel="Deleting"
+        pending={pending === "delete"}
+        onConfirm={() => {
+          void onConfirmDelete();
+        }}
+        onClose={() => {
+          if (pending !== "delete") setDeleteOpen(false);
+        }}
+      />
       <Dialog
         open={renameOpen}
         title={`Rename ${project.name}`}
