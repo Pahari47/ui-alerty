@@ -22,7 +22,7 @@ export function DashboardProviders({
 }) {
   return (
     <SessionContext.Provider value={session}>
-      <div className={cx(fontClassName, "min-h-screen bg-paper text-ink antialiased")}>
+      <div className={cx(fontClassName, "min-h-screen bg-bg text-text antialiased")}>
         <ToastProvider>
           <div className="min-h-screen md:flex">{children}</div>
         </ToastProvider>

@@ -104,7 +104,7 @@ export function DashboardSidebar({
   }, []);
 
   const asideClass = cx(
-    "group/sidebar fixed top-0 left-0 z-50 flex h-dvh w-60 shrink-0 flex-col border-r border-line bg-sidebar",
+    "group/sidebar fixed top-0 left-0 z-50 flex h-dvh w-60 shrink-0 flex-col border-r border-border bg-surface-muted",
     "motion-safe:transition-[transform,width] motion-safe:duration-200 motion-safe:ease-out",
     "md:sticky md:top-0 md:z-30 md:h-screen md:translate-x-0 md:visible md:self-start",
     "md:data-[collapsed=true]:w-[4.25rem]",
@@ -113,11 +113,11 @@ export function DashboardSidebar({
 
   return (
     <>
-      <div className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-sidebar px-2 md:hidden">
+      <div className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface px-2 md:hidden">
         <button
           ref={toggleRef}
           type="button"
-          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-ink transition-colors duration-150 hover:bg-ink/5 active:bg-ink/10"
+          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-md text-text transition-colors duration-150 hover:bg-surface-muted active:bg-surface-muted"
           aria-expanded={open}
           aria-controls={SIDEBAR_ID}
           aria-label={open ? "Close navigation" : "Open navigation"}
@@ -127,7 +127,7 @@ export function DashboardSidebar({
         >
           <Menu aria-hidden="true" className="size-5" strokeWidth={1.75} />
         </button>
-        <Link href="/monitors" className="text-[15px] font-semibold tracking-tight text-ink">
+        <Link href="/monitors" className="text-sm font-semibold tracking-tight text-text">
           Alertify
         </Link>
       </div>
@@ -135,7 +135,7 @@ export function DashboardSidebar({
       <button
         type="button"
         className={cx(
-          "fixed inset-0 z-40 bg-ink/40 motion-safe:transition-opacity motion-safe:duration-200 md:hidden",
+          "fixed inset-0 z-40 bg-text/40 motion-safe:transition-opacity motion-safe:duration-150 md:hidden",
           open ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         aria-label="Close navigation"
@@ -154,7 +154,7 @@ export function DashboardSidebar({
           <Link
             href="/monitors"
             aria-label="Alertify"
-            className="flex h-8 items-center px-2 text-[15px] font-semibold tracking-tight text-ink md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0"
+            className="flex h-8 items-center px-2 text-sm font-semibold tracking-tight text-text md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0"
           >
             <span className="md:group-data-[collapsed=true]/sidebar:hidden">Alertify</span>
             <span
@@ -165,8 +165,8 @@ export function DashboardSidebar({
             </span>
           </Link>
           <div className="mt-5 px-2 md:group-data-[collapsed=true]/sidebar:hidden">
-            <p className="text-[11px] font-medium tracking-wide text-muted">Workspace</p>
-            <p className="mt-1 truncate text-sm font-medium text-ink" title={workspaceName}>
+            <p className="text-xs font-medium tracking-wide text-text-muted uppercase">Workspace</p>
+            <p className="mt-1 truncate text-sm font-medium text-text" title={workspaceName}>
               {workspaceName}
             </p>
           </div>
@@ -176,10 +176,10 @@ export function DashboardSidebar({
             <DashboardNav onNavigate={closeDrawer} />
           </Suspense>
         </div>
-        <div className="shrink-0 border-t border-line p-2">
+        <div className="shrink-0 border-t border-border p-2">
           <button
             type="button"
-            className="group/collapse relative hidden min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink transition-colors duration-150 hover:bg-ink/5 md:flex md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0"
+            className="group/collapse relative hidden min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-sm font-medium text-text-muted transition-colors duration-150 hover:bg-surface hover:text-text md:flex md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0"
             aria-pressed={collapsed}
             onClick={() => writeCollapsed(!collapsed)}
           >
@@ -191,7 +191,7 @@ export function DashboardSidebar({
             <span className="md:group-data-[collapsed=true]/sidebar:sr-only">{collapseLabel}</span>
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-full z-50 ml-2 hidden -translate-y-1/2 rounded-md border border-line bg-card px-2 py-1 text-xs font-medium whitespace-nowrap text-ink opacity-0 transition-opacity duration-150 md:group-data-[collapsed=true]/sidebar:block md:group-hover/collapse:opacity-100 md:group-focus-visible/collapse:opacity-100"
+              className="pointer-events-none absolute top-1/2 left-full z-50 ml-2 hidden -translate-y-1/2 rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium whitespace-nowrap text-text opacity-0 shadow-md transition-opacity duration-150 md:group-data-[collapsed=true]/sidebar:block md:group-hover/collapse:opacity-100 md:group-focus-visible/collapse:opacity-100"
             >
               {collapseLabel}
             </span>
@@ -205,17 +205,17 @@ export function DashboardSidebar({
                 <span className="sr-only">Account menu for </span>
                 <span
                   aria-hidden="true"
-                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-paper"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-full bg-text text-xs font-semibold text-surface"
                 >
                   {initials(userName)}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-sm font-medium text-ink md:group-data-[collapsed=true]/sidebar:sr-only">
+                <span className="min-w-0 flex-1 truncate text-sm font-medium text-text md:group-data-[collapsed=true]/sidebar:sr-only">
                   {userName}
                 </span>
               </>
             }
           >
-            <p className="px-3 py-2 text-xs leading-5 break-all text-muted">{email}</p>
+            <p className="px-3 py-2 text-xs leading-5 break-all text-text-muted">{email}</p>
             <LogoutButton />
           </AccountMenu>
         </div>
