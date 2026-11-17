@@ -16,7 +16,7 @@ const SAVED_NOTE = "Down and recovery use these channels.";
 const SILENT_NOTE = "Down and recovery are still recorded. No alert is sent.";
 const DISABLED_HINT = "Disabled on the channels page, so it is skipped.";
 
-function channelSelected(monitor: Monitor, channel: Channel): boolean {
+export function channelSelected(monitor: Monitor, channel: Channel): boolean {
   if (!monitor.channels_customized) return channel.enabled;
   return monitor.channel_ids.includes(channel.id);
 }
