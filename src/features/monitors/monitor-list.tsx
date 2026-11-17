@@ -215,7 +215,7 @@ function MonitorTable({ sections, projects }: { sections: MonitorSection[]; proj
   const showGroups = sections.length > 1 || (sections[0] && sections[0].id !== "ungrouped");
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+    <div className="min-w-0 overflow-x-auto rounded-lg border border-border bg-surface">
       <Table>
         <TableHeader>
           <TableRow className="hover:bg-transparent">

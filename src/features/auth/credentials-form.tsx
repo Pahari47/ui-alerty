@@ -155,7 +155,7 @@ export function CredentialsForm({
 
   return (
     <form
-      className="mt-8 flex flex-col gap-4 rounded-2xl border border-ink/15 p-5 sm:p-6"
+      className="mt-8 flex flex-col gap-4 rounded-lg border border-border p-5 sm:p-6"
       aria-labelledby={labelledBy}
       noValidate
       onSubmit={onSubmit}

@@ -134,7 +134,7 @@ export function MonitorChannels({
             {alertsWillSend(monitor, channels) ? SAVED_NOTE : SILENT_NOTE}
           </p>
           {error ? (
-            <p role="alert" className="text-sm font-medium text-ink">
+            <p role="alert" className="text-sm font-medium text-text">
               {error}
             </p>
           ) : null}
