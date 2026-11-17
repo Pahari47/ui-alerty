@@ -115,7 +115,7 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
 
   return (
     <form
-      className="flex flex-col gap-5"
+      className="mx-auto flex w-full max-w-[640px] flex-col gap-5"
       noValidate
       onSubmit={(event) => {
         void onSubmit(event);
@@ -139,8 +139,8 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
         }}
       />
       <fieldset className="flex flex-col gap-3" disabled={pending}>
-        <legend className="text-sm font-medium text-ink">Schedule</legend>
-        <div className="grid grid-cols-2 gap-1 rounded-lg bg-ink/5 p-1">
+        <legend className="text-xs font-medium tracking-wide text-text-muted uppercase">Schedule</legend>
+        <div className="grid grid-cols-2 gap-1 rounded-md border border-border bg-surface-muted p-1">
           <ScheduleOption
             name={`${baseId}-schedule`}
             value="interval"
@@ -157,7 +157,7 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
           />
         </div>
         {scheduleType === "interval" ? (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4">
             <TextField
               id={fieldId("every")}
               label="Every"
@@ -312,8 +312,8 @@ function ScheduleOption({
   return (
     <label
       className={cx(
-        "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-2 text-sm font-semibold text-ink",
-        checked ? "bg-card" : "text-ink/80",
+        "flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-2 text-sm font-medium text-text",
+        checked ? "bg-surface" : "text-text-muted",
       )}
     >
       <input
@@ -321,7 +321,7 @@ function ScheduleOption({
         name={name}
         value={value}
         checked={checked}
-        className="size-4 accent-blaze"
+        className="size-4 accent-accent"
         onChange={onSelect}
       />
       {label}
