@@ -41,9 +41,11 @@ export function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
             href={link.href}
             aria-current={current ? "page" : undefined}
             className={cx(
-              "group/nav relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium text-text-muted transition-colors duration-150 hover:bg-surface hover:text-text",
+              "group/nav relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-150",
               "md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0",
-              current && "text-accent",
+              current
+                ? "bg-border text-accent"
+                : "text-text-muted hover:bg-surface hover:text-text",
             )}
             onClick={() => {
               onNavigate?.();
@@ -59,7 +61,10 @@ export function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
             />
             <Icon
               aria-hidden="true"
-              className={cx("size-[18px] shrink-0", current ? "text-accent" : "text-text-muted")}
+              className={cx(
+                "size-[18px] shrink-0",
+                current ? "text-text" : "text-text-muted group-hover/nav:text-text",
+              )}
               strokeWidth={1.75}
             />
             <span className="truncate md:group-data-[collapsed=true]/sidebar:sr-only">{link.label}</span>

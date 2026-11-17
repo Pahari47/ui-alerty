@@ -18,22 +18,31 @@ export function DashboardStatus({
 
   if (status === "loading") {
     return (
-      <div aria-busy="true" className="min-h-screen bg-bg">
+      <div aria-busy="true" className="min-h-dvh bg-bg">
         <p role="status" className="sr-only">
           Loading your workspace
         </p>
-        <div className="flex h-14 items-center gap-3 border-b border-border px-4 md:hidden">
-          <Skeleton className="size-8" />
-          <Skeleton className="h-4 w-24" />
-        </div>
-        <div className="md:flex">
-          <div className="hidden w-60 shrink-0 border-r border-border bg-surface-muted p-4 md:block md:min-h-screen">
+        <div className="flex h-12 items-center gap-2 border-b border-border bg-surface px-4">
+          <Skeleton className="size-8 shrink-0 md:hidden" />
+          <Skeleton className="size-5 shrink-0" />
+          <Skeleton className="h-4 w-16 shrink-0" />
+          <div className="ml-auto flex items-center gap-2">
+            <Skeleton className="size-8 shrink-0 rounded-full" />
             <Skeleton className="h-4 w-24" />
-            <Skeleton className="mt-6 h-3 w-16" />
-            <div className="mt-4 flex flex-col gap-2">
+          </div>
+        </div>
+        <div className="flex">
+          <div className="hidden h-[calc(100dvh-3rem)] w-60 shrink-0 flex-col border-r border-border bg-surface-muted md:flex">
+            <div className="px-5 pt-4">
+              <Skeleton className="h-3 w-20" />
+            </div>
+            <div className="mt-3 flex flex-col gap-2 px-2">
               <Skeleton className="h-9 w-full" />
               <Skeleton className="h-9 w-full" />
               <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+            </div>
+            <div className="mt-auto border-t border-border p-2">
               <Skeleton className="h-9 w-full" />
             </div>
           </div>

@@ -12,6 +12,7 @@ export type AuthWorkspace = {
   id: string;
   name: string;
   role: WorkspaceRole;
+  plan_name: string;
 };
 
 export type AuthSession = {
@@ -38,6 +39,7 @@ export function parseSession(value: unknown): AuthSession {
     typeof user.name !== "string" ||
     typeof workspace.id !== "string" ||
     typeof workspace.name !== "string" ||
+    typeof workspace.plan_name !== "string" ||
     (role !== "owner" && role !== "member")
   ) {
     throw new ApiError(0, "Alertify returned an unexpected response.");
@@ -45,6 +47,11 @@ export function parseSession(value: unknown): AuthSession {
 
   return {
     user: { id: user.id, email: user.email, name: user.name },
-    workspace: { id: workspace.id, name: workspace.name, role },
+    workspace: {
+      id: workspace.id,
+      name: workspace.name,
+      role,
+      plan_name: workspace.plan_name,
+    },
   };
 }

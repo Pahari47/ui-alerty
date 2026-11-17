@@ -11,7 +11,7 @@ export function Menu({
   panelClassName,
 }: {
   label: string;
-  trigger: ReactNode;
+  trigger: ReactNode | ((open: boolean) => ReactNode);
   children: ReactNode;
   className?: string;
   panelClassName?: string;
@@ -47,13 +47,13 @@ export function Menu({
       <button
         ref={buttonRef}
         type="button"
-        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-text transition-colors duration-150 hover:bg-surface-muted active:bg-surface-muted md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0"
+        className="inline-flex min-h-9 max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 text-left text-text transition-colors duration-150 hover:bg-surface-muted active:bg-surface-muted"
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        {trigger}
+        {typeof trigger === "function" ? trigger(open) : trigger}
       </button>
       {open ? (
         <div
@@ -61,7 +61,7 @@ export function Menu({
           role="menu"
           aria-label={label}
           className={cx(
-            "absolute z-50 min-w-56 rounded-lg border border-border bg-surface p-1 shadow-md",
+            "absolute z-50 min-w-56 rounded-lg border border-border bg-surface shadow-md",
             panelClassName,
           )}
         >
