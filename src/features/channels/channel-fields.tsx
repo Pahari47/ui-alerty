@@ -19,6 +19,7 @@ export function ChannelFields({
   errors,
   disabled,
   lockType = false,
+  showEnabled = true,
   onChange,
 }: {
   idPrefix: string;
@@ -26,6 +27,7 @@ export function ChannelFields({
   errors: ChannelFieldErrors;
   disabled: boolean;
   lockType?: boolean;
+  showEnabled?: boolean;
   onChange: (patch: Partial<ChannelDraft>) => void;
 }) {
   return (
@@ -163,14 +165,16 @@ export function ChannelFields({
           />
         </>
       ) : null}
-      <CheckboxField
-        id={`${idPrefix}-enabled`}
-        label="Enabled"
-        checked={draft.enabled}
-        disabled={disabled}
-        hint="Enabled channels receive down alerts and recovery alerts."
-        onChange={(enabled) => onChange({ enabled })}
-      />
+      {showEnabled ? (
+        <CheckboxField
+          id={`${idPrefix}-enabled`}
+          label="Enabled"
+          checked={draft.enabled}
+          disabled={disabled}
+          hint="Enabled channels receive down alerts and recovery alerts."
+          onChange={(enabled) => onChange({ enabled })}
+        />
+      ) : null}
     </>
   );
 }
