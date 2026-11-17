@@ -1,0 +1,96 @@
+"use client";
+
+import { Menu, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { navLinkClass, pillClass, textLinkClass, wordmarkClass } from "@/features/marketing/classes";
+
+const SECTION_LINKS = [
+  { href: "#how-it-works", label: "How it works" },
+  { href: "#alerts", label: "Alerts" },
+] as const;
+
+export function SiteNav() {
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  const solid = scrolled || open;
+
+  return (
+    <header
+      className={`sticky top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-150 ${
+        solid
+          ? "border-b border-border bg-bg/85 backdrop-blur-md"
+          : "border-b border-transparent bg-transparent"
+      }`}
+    >
+      <div className="mx-auto flex w-full min-w-0 max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:gap-3 sm:px-6">
+        <Link href="/" className={`${wordmarkClass} truncate`}>
+          Alertify
+        </Link>
+        <nav aria-label="Site" className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="hidden items-center md:flex">
+            {SECTION_LINKS.map((link) => (
+              <a key={link.href} href={link.href} className={navLinkClass}>
+                {link.label}
+              </a>
+            ))}
+          </div>
+          <Link href="/login" className={`${textLinkClass} max-sm:hidden`}>
+            Log in
+          </Link>
+          <Link href="/signup" className={`${pillClass} px-3 sm:px-4`}>
+            Start free
+          </Link>
+          <button
+            type="button"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-text md:hidden"
+            aria-expanded={open}
+            aria-controls="site-menu"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? (
+              <X aria-hidden="true" className="size-5" strokeWidth={1.75} />
+            ) : (
+              <Menu aria-hidden="true" className="size-5" strokeWidth={1.75} />
+            )}
+          </button>
+        </nav>
+      </div>
+      {open ? (
+        <nav id="site-menu" aria-label="Sections" className="border-t border-border px-4 py-2 md:hidden">
+          {SECTION_LINKS.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              className={`${navLinkClass} w-full`}
+              onClick={() => setOpen(false)}
+            >
+              {link.label}
+            </a>
+          ))}
+          <Link href="/login" className={`${textLinkClass} w-full sm:hidden`} onClick={() => setOpen(false)}>
+            Log in
+          </Link>
+        </nav>
+      ) : null}
+    </header>
+  );
+}

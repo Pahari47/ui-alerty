@@ -85,7 +85,7 @@ export function FeatureRow() {
   const play = usePlayMotion();
 
   return (
-    <section aria-label="How monitoring works" className="mt-auto pb-16 pt-2 lg:pb-20">
+    <section aria-label="How monitoring works" className="pb-16 pt-10 lg:pb-20">
       <ul className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
         {FEATURES.map((feature, index) => {
           const Icon = feature.icon;
