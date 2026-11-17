@@ -1,5 +1,10 @@
-const controlClass =
-  "min-h-11 w-full rounded-lg border border-line bg-card px-3 text-base text-ink transition-colors duration-150 placeholder:text-muted disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-ink";
+"use client";
+
+import { CircleAlert } from "lucide-react";
+import { Label } from "@/components/ui/label";
+import { Input, controlClass } from "@/components/ui/input";
+
+const labelClass = "text-xs font-medium tracking-wide text-text-muted uppercase";
 
 function describedBy(hintId: string, errorId: string, hint?: string, error?: string) {
   return [hint ? hintId : null, error ? errorId : null]
@@ -21,13 +26,14 @@ function HintAndError({
   return (
     <>
       {hint ? (
-        <p id={hintId} className="text-xs leading-5 text-muted">
+        <p id={hintId} className="text-sm leading-5 text-text-muted">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} role="alert" className="text-sm font-medium text-ink">
-          {error}
+        <p id={errorId} role="alert" className="flex items-start gap-2 text-sm font-medium text-text">
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-down" strokeWidth={1.75} />
+          <span>{error}</span>
         </p>
       ) : null}
     </>
@@ -81,10 +87,10 @@ export function TextField({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-ink">
+      <Label htmlFor={id} className={labelClass}>
         {label}
-      </label>
-      <input
+      </Label>
+      <Input
         id={id}
         name={name}
         type={type}
@@ -102,7 +108,6 @@ export function TextField({
         placeholder={placeholder}
         aria-invalid={error ? true : undefined}
         aria-describedby={description || undefined}
-        className={controlClass}
         onChange={(event) => onChange(event.target.value)}
       />
       <HintAndError hintId={hintId} errorId={errorId} hint={hint} error={error} />
@@ -139,9 +144,9 @@ export function SelectField({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-ink">
+      <Label htmlFor={id} className={labelClass}>
         {label}
-      </label>
+      </Label>
       <select
         id={id}
         name={name}
@@ -187,7 +192,7 @@ export function CheckboxField({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-ink">
+      <label htmlFor={id} className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-text">
         <input
           id={id}
           type="checkbox"
@@ -195,7 +200,7 @@ export function CheckboxField({
           disabled={disabled}
           aria-invalid={error ? true : undefined}
           aria-describedby={description || undefined}
-          className="size-4 accent-blaze disabled:cursor-not-allowed"
+          className="size-4 accent-accent disabled:cursor-not-allowed"
           onChange={(event) => onChange(event.target.checked)}
         />
         {label}
@@ -220,16 +225,15 @@ export function FilterField({
 }) {
   return (
     <div className="flex w-full max-w-sm flex-col gap-1.5">
-      <label htmlFor={id} className="text-xs font-medium text-muted">
+      <Label htmlFor={id} className={labelClass}>
         {label}
-      </label>
-      <input
+      </Label>
+      <Input
         id={id}
         type="search"
         value={value}
         placeholder={placeholder}
         autoComplete="off"
-        className={controlClass}
         onChange={(event) => onChange(event.target.value)}
       />
     </div>

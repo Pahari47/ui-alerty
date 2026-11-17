@@ -47,7 +47,7 @@ export function Menu({
       <button
         ref={buttonRef}
         type="button"
-        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-ink transition-colors duration-150 hover:bg-ink/5 active:bg-ink/10 md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0"
+        className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-text transition-colors duration-150 hover:bg-surface-muted active:bg-surface-muted md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0"
         aria-expanded={open}
         aria-haspopup="menu"
         aria-controls={panelId}
@@ -61,7 +61,7 @@ export function Menu({
           role="menu"
           aria-label={label}
           className={cx(
-            "absolute z-50 min-w-56 rounded-lg border border-line bg-card p-1",
+            "absolute z-50 min-w-56 rounded-lg border border-border bg-surface p-1 shadow-md",
             panelClassName,
           )}
         >

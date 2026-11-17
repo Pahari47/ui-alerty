@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { dashboardFont } from "@/features/auth/dashboard-font";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,8 +12,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en">
-      <body className="min-h-screen bg-paper font-sans text-base text-ink antialiased">
+    <html lang="en" className={dashboardFont.variable}>
+      <body className="min-h-screen bg-bg font-sans text-base text-text antialiased">
         {children}
       </body>
     </html>

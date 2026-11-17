@@ -4,13 +4,15 @@ import { cx } from "@/components/ui/cx";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive";
 
 const base =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-base font-bold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60";
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-9";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-blaze text-paper hover:bg-blaze/90 active:bg-blaze/80",
-  secondary: "border border-line bg-card text-ink hover:bg-ink/5 active:bg-ink/10",
-  ghost: "bg-transparent text-ink hover:bg-ink/5 active:bg-ink/10",
-  destructive: "border border-down/30 bg-card text-down hover:bg-down/10 active:bg-down/15",
+  primary: "bg-accent text-surface hover:bg-accent-hover active:bg-accent-hover",
+  secondary:
+    "border border-border bg-surface text-text hover:bg-surface-muted active:bg-surface-muted",
+  ghost: "bg-transparent text-text hover:bg-surface-muted active:bg-surface-muted",
+  destructive:
+    "border border-border-strong bg-surface text-text hover:bg-surface-muted active:bg-surface-muted",
 };
 
 export function buttonClass(variant: ButtonVariant = "primary", className?: string): string {
