@@ -7,11 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterField } from "@/components/ui/field";
+import { controlClass } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Page, PageHeader } from "@/components/ui/page";
-import { statusDotClass, StatusIndicator } from "@/components/ui/status-indicator";
+import { StatusIndicator } from "@/components/ui/status-indicator";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Timestamp } from "@/components/ui/timestamp";
-import { cx } from "@/components/ui/cx";
 import { useClientResource } from "@/lib/use-client-resource";
 import { listMonitors } from "@/features/monitors/api";
 import { CreateMonitorForm } from "@/features/monitors/create-monitor-form";
@@ -27,6 +36,16 @@ type MonitorPageData = {
 };
 
 const COUNT_ORDER: MonitorStatus[] = ["up", "down", "new", "paused"];
+const STATUS_FILTERS: Array<{ value: "" | MonitorStatus; label: string }> = [
+  { value: "", label: "All statuses" },
+  { value: "up", label: "Up" },
+  { value: "down", label: "Down" },
+  { value: "new", label: "New" },
+  { value: "paused", label: "Paused" },
+];
+
+const headClass = "h-9 px-4 text-xs font-medium tracking-wide text-text-muted uppercase";
+const cellClass = "px-4 py-3 whitespace-normal";
 
 async function loadMonitorPage(signal: AbortSignal): Promise<MonitorPageData> {
   const [monitors, projects] = await Promise.all([listMonitors(signal), listProjects(signal)]);
@@ -80,16 +99,18 @@ function MonitorListReady({
   onCreateClose: () => void;
 }) {
   const searchId = useId();
+  const statusId = useId();
   const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<"" | MonitorStatus>("");
   const needle = query.trim().toLowerCase();
-  const filtered =
-    needle.length === 0
-      ? monitors
-      : monitors.filter(
-          (monitor) =>
-            monitor.name.toLowerCase().includes(needle) ||
-            monitor.tags.some((tag) => tag.toLowerCase().includes(needle)),
-        );
+  const filtered = monitors.filter((monitor) => {
+    if (status && monitor.status !== status) return false;
+    if (needle.length === 0) return true;
+    return (
+      monitor.name.toLowerCase().includes(needle) ||
+      monitor.tags.some((tag) => tag.toLowerCase().includes(needle))
+    );
+  });
   const sections = groupMonitors(filtered, projects);
 
   return (
@@ -107,21 +128,36 @@ function MonitorListReady({
       ) : (
         <>
           <MonitorOverview monitors={monitors} />
-          <FilterField
-            id={searchId}
-            label="Search"
-            value={query}
-            placeholder="Name or tag"
-            onChange={setQuery}
-          />
-          {filtered.length === 0 ? (
-            <p className="text-sm text-ink">No monitors match &ldquo;{query.trim()}&rdquo;.</p>
-          ) : (
-            <div className="flex flex-col gap-8">
-              {sections.map((section) => (
-                <MonitorGroup key={section.id} section={section} projects={projects} />
-              ))}
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <FilterField
+              id={searchId}
+              label="Search"
+              value={query}
+              placeholder="Name or tag"
+              onChange={setQuery}
+            />
+            <div className="flex w-full max-w-xs flex-col gap-1.5">
+              <Label htmlFor={statusId} className="text-xs font-medium tracking-wide text-text-muted uppercase">
+                Status
+              </Label>
+              <select
+                id={statusId}
+                value={status}
+                className={controlClass}
+                onChange={(event) => setStatus(event.target.value as "" | MonitorStatus)}
+              >
+                {STATUS_FILTERS.map((option) => (
+                  <option key={option.label} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
             </div>
+          </div>
+          {filtered.length === 0 ? (
+            <p className="text-sm text-text">No monitors match this search.</p>
+          ) : (
+            <MonitorTable sections={sections} projects={projects} />
           )}
         </>
       )}
@@ -145,7 +181,7 @@ function MonitorOverview({ monitors }: { monitors: Monitor[] }) {
   }
 
   return (
-    <dl className="flex flex-wrap gap-x-8 gap-y-4 rounded-lg border border-line bg-card px-4 py-3">
+    <dl className="flex flex-wrap gap-x-8 gap-y-4">
       <Count label="Total" value={monitors.length} />
       {COUNT_ORDER.map((status) => {
         const value = counts.get(status) ?? 0;
@@ -167,33 +203,65 @@ function Count({
 }) {
   return (
     <div className="min-w-16">
-      <dt className="flex items-center gap-1.5 text-xs font-medium text-muted">
-        {tone ? (
-          <span aria-hidden="true" className={cx("size-1.5 rounded-full", statusDotClass[tone])} />
-        ) : null}
-        {label}
+      <dt className="text-xs font-medium tracking-wide text-text-muted uppercase">
+        {tone ? <StatusIndicator tone={tone}>{label}</StatusIndicator> : label}
       </dt>
-      <dd className="mt-1 text-lg font-semibold tracking-tight text-ink tabular-nums">{value}</dd>
+      <dd className="mt-1 text-page font-semibold text-text tabular-nums">{value}</dd>
     </div>
   );
 }
 
-function MonitorGroup({ section, projects }: { section: MonitorSection; projects: Project[] }) {
-  const headingId = `monitor-group-${section.id}`;
+function MonitorTable({ sections, projects }: { sections: MonitorSection[]; projects: Project[] }) {
+  const showGroups = sections.length > 1 || (sections[0] && sections[0].id !== "ungrouped");
 
   return (
-    <section aria-labelledby={headingId} className="min-w-0">
-      <h2 id={headingId} className="text-sm font-semibold text-ink">
-        {section.title}
-      </h2>
-      <ul className="mt-2 flex flex-col gap-2">
-        {section.monitors.map((monitor) => (
-          <li key={monitor.id}>
-            <MonitorRow monitor={monitor} projects={projects} grouped={section.id !== "ungrouped"} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="overflow-hidden rounded-lg border border-border bg-surface">
+      <Table>
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            <TableHead className={headClass}>Status</TableHead>
+            <TableHead className={headClass}>Name</TableHead>
+            <TableHead className={headClass}>Interval</TableHead>
+            <TableHead className={headClass}>Last ping</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {sections.map((section) => (
+            <MonitorGroupRows
+              key={section.id}
+              section={section}
+              projects={projects}
+              showGroup={showGroups}
+            />
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
+
+function MonitorGroupRows({
+  section,
+  projects,
+  showGroup,
+}: {
+  section: MonitorSection;
+  projects: Project[];
+  showGroup: boolean;
+}) {
+  return (
+    <>
+      {showGroup ? (
+        <TableRow className="hover:bg-transparent">
+          <TableCell colSpan={4} className="bg-surface-muted px-4 py-2">
+            <h2 className="text-xs font-medium tracking-wide text-text-muted uppercase">{section.title}</h2>
+          </TableCell>
+        </TableRow>
+      ) : null}
+      {section.monitors.map((monitor) => (
+        <MonitorRow key={monitor.id} monitor={monitor} projects={projects} grouped={showGroup} />
+      ))}
+    </>
   );
 }
 
@@ -206,44 +274,38 @@ function MonitorRow({
   projects: Project[];
   grouped: boolean;
 }) {
-  const projectName = grouped ? projectLabel(projects, monitor.project_id) : null;
+  const projectName = grouped ? null : projectLabel(projects, monitor.project_id);
+  const label = runningStatusLabel(monitor.status, monitor.running);
 
   return (
-    <Link
-      href={`/monitors/${monitor.id}`}
-      className="block rounded-lg border border-line bg-card px-4 py-3 transition-colors duration-150 hover:border-ink/25 hover:bg-ink/[0.02]"
-    >
-      <span className="flex items-start justify-between gap-3">
-        <span className="min-w-0 text-sm font-semibold break-words text-ink">{monitor.name}</span>
-        <StatusIndicator tone={monitor.status}>
-          {runningStatusLabel(monitor.status, monitor.running)}
-        </StatusIndicator>
-      </span>
-      <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs leading-5 text-muted">
-        <span>{scheduleInWords(monitor.schedule)}</span>
-        <span>
-          {monitor.last_ping_at ? (
-            <>
-              Last ping <Timestamp value={monitor.last_ping_at} />
-            </>
-          ) : (
-            "No pings yet"
-          )}
-        </span>
-        {monitor.next_expected_at ? (
-          <span>
-            Next <Timestamp value={monitor.next_expected_at} />
+    <TableRow className="relative">
+      <TableCell className={cellClass}>
+        <Link
+          href={`/monitors/${monitor.id}`}
+          className="absolute inset-0 z-10"
+          aria-label={`${monitor.name}, ${label}`}
+        />
+        <StatusIndicator tone={monitor.status}>{label}</StatusIndicator>
+      </TableCell>
+      <TableCell className={cellClass}>
+        <span className="block text-sm font-medium break-words text-text">{monitor.name}</span>
+        {projectName && projectName !== "No project" ? (
+          <span className="mt-1 block text-xs text-text-subtle">{projectName}</span>
+        ) : null}
+        {monitor.tags.length > 0 ? (
+          <span className="mt-2 flex flex-wrap gap-1">
+            {monitor.tags.map((tag) => (
+              <Badge key={tag}>{tag}</Badge>
+            ))}
           </span>
         ) : null}
-        {projectName ? <span>{projectName}</span> : null}
-      </span>
-      {monitor.tags.length > 0 ? (
-        <span className="mt-2 flex flex-wrap gap-1">
-          {monitor.tags.map((tag) => (
-            <Badge key={tag}>{tag}</Badge>
-          ))}
-        </span>
-      ) : null}
-    </Link>
+      </TableCell>
+      <TableCell className={`${cellClass} text-sm text-text-muted`}>
+        {scheduleInWords(monitor.schedule)}
+      </TableCell>
+      <TableCell className={`${cellClass} text-sm text-text-muted`}>
+        {monitor.last_ping_at ? <Timestamp value={monitor.last_ping_at} /> : "No pings yet"}
+      </TableCell>
+    </TableRow>
   );
 }
