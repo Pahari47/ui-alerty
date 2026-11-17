@@ -30,7 +30,7 @@ function StopsUnderline() {
 export function HeroIntro() {
   return (
     <div className="max-w-xl min-w-0">
-      <p className="inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1.5 text-sm font-medium text-text">
+      <p className="inline-flex items-center gap-2 rounded-md bg-accent-soft px-3 py-1.5 text-sm font-medium text-text">
         <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
         Monitoring for Developers
       </p>

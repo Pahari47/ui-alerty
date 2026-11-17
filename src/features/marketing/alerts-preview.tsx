@@ -89,7 +89,7 @@ export function AlertsPreview() {
           {CHANNELS.map((channel) => (
             <li
               key={channel.name}
-              className="flex min-h-11 items-center gap-2 border-border py-3 sm:border-l sm:px-4 sm:first:border-l-0"
+              className="flex min-h-11 items-center gap-2 border-border py-3 [&:nth-child(n+3)]:border-t sm:border-l sm:px-4 sm:[&:nth-child(n+3)]:border-t-0 sm:first:border-l-0"
             >
               <channel.icon aria-hidden="true" className="size-4 text-text-muted" strokeWidth={1.75} />
               <span className="text-sm font-medium text-text">{channel.name}</span>

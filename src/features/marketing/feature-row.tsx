@@ -26,7 +26,7 @@ const FEATURES: { title: string; body: string; icon: LucideIcon }[] = [
 export function FeatureRow() {
   return (
     <section aria-label="How monitoring works" className="border-t border-border">
-      <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:py-16">
+      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
         <ul className="grid sm:grid-cols-2">
           {FEATURES.map((feature, index) => {
             const Icon = feature.icon;

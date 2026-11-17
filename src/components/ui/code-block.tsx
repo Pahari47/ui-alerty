@@ -11,12 +11,14 @@ export function CodeBlock({
   code,
   note,
   compact = false,
+  wrap = false,
   onCopied,
 }: {
   label: string;
   code: string;
   note?: string;
   compact?: boolean;
+  wrap?: boolean;
   onCopied?: () => void;
 }) {
   const [copied, setCopied] = useState(false);
@@ -67,7 +69,8 @@ export function CodeBlock({
       </figcaption>
       <pre
         className={cx(
-          "max-w-full overflow-x-auto rounded-lg bg-code-bg font-mono text-[13px] leading-6 text-code-text",
+          "max-w-full rounded-lg bg-code-bg font-mono text-[13px] leading-6 text-code-text",
+          wrap ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "overflow-x-auto",
           compact ? "px-3 py-2" : "px-4 py-3",
         )}
       >

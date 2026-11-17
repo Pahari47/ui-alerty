@@ -63,6 +63,7 @@ export function SetupTabs({
           label={current.label}
           code={current.code}
           note="Send a POST when the job finishes."
+          wrap
         />
       </div>
     </div>
