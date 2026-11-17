@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { DataCard } from "@/components/ui/data-card";
+import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CheckboxField } from "@/components/ui/field";
-import { SectionHeader } from "@/components/ui/page";
 import { messageOf } from "@/lib/use-client-resource";
 import { channelTypeLabel } from "@/features/channels/validation";
 import type { Channel } from "@/features/channels/types";
@@ -98,22 +97,21 @@ export function MonitorChannels({
   }
 
   return (
-    <section aria-labelledby={titleId} aria-busy={pending || undefined}>
-      <SectionHeader id={titleId} title="Alert channels" />
+    <Panel aria-labelledby={titleId} aria-busy={pending || undefined}>
+      <PanelHeader id={titleId} title="Alert channels" description="Choose where a down alert and a recovery alert go." />
+      <PanelBody>
       {channels.length === 0 ? (
-        <div className="mt-4">
           <EmptyState
             title="No channels yet"
-            description="Create a channel to choose where this monitor sends alerts."
+            description="Create an email, Slack, Telegram, or webhook channel, then select it here."
             action={
               <Link href="/channels" className={buttonClass()}>
                 Create a channel
               </Link>
             }
           />
-        </div>
       ) : (
-        <DataCard className="mt-4 flex flex-col gap-4 px-4 py-4 sm:px-5">
+        <div className="flex flex-col gap-4">
           <ul className="flex flex-col gap-1">
             {channels.map((channel) => (
               <li key={channel.id}>
@@ -138,8 +136,9 @@ export function MonitorChannels({
               {error}
             </p>
           ) : null}
-        </DataCard>
+        </div>
       )}
-    </section>
+      </PanelBody>
+    </Panel>
   );
 }

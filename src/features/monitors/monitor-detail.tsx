@@ -9,9 +9,10 @@ import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CheckboxField } from "@/components/ui/field";
-import { Page, PageHeader, SectionHeader } from "@/components/ui/page";
+import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
+import { Page, PageHeader } from "@/components/ui/page";
+import { StatBlock } from "@/components/ui/stat-block";
 import { StatusIndicator } from "@/components/ui/status-indicator";
-import { Separator } from "@/components/ui/separator";
 import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
 import { Timestamp } from "@/components/ui/timestamp";
 import { ApiError, isAbortError } from "@/lib/api";
@@ -180,18 +181,33 @@ function MonitorReady({
           </>
         }
       />
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
-        <Stat term="Status">
-          <StatusIndicator tone={monitor.status}>{statusText}</StatusIndicator>
-        </Stat>
-        <Stat term="Last ping">
-          {monitor.last_ping_at ? <Timestamp value={monitor.last_ping_at} /> : "No pings yet"}
-        </Stat>
-        <Stat term="Next expected">
-          {monitor.next_expected_at ? <Timestamp value={monitor.next_expected_at} /> : "Not scheduled yet"}
-        </Stat>
-        <Stat term="Schedule">{scheduleInWords(monitor.schedule)}</Stat>
-      </dl>
+      <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
+        <StatBlock
+          label="Status"
+          value={<StatusIndicator tone={monitor.status}>{statusText}</StatusIndicator>}
+        />
+        <StatBlock
+          label="Last ping"
+          value={
+            monitor.last_ping_at ? (
+              <Timestamp value={monitor.last_ping_at} />
+            ) : (
+              <span aria-label="No last ping">—</span>
+            )
+          }
+        />
+        <StatBlock
+          label="Next expected"
+          value={
+            monitor.next_expected_at ? (
+              <Timestamp value={monitor.next_expected_at} />
+            ) : (
+              <span className="text-base font-medium text-text-muted">Not scheduled yet</span>
+            )
+          }
+        />
+        <StatBlock label="Schedule" value={scheduleInWords(monitor.schedule)} />
+      </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
         <span>{projectLabel(projects, monitor.project_id)}</span>
         <span>Grace {graceInWords(monitor.grace_period_seconds)}</span>
@@ -204,9 +220,12 @@ function MonitorReady({
         ) : null}
       </div>
       <HistoryBar pings={pings} />
-      <section className="min-w-0">
-        <SectionHeader title="Badge" />
-        <div className="mt-4 flex flex-col gap-5">
+      <Panel>
+        <PanelHeader
+          title="Badge"
+          description="The image is up unless this monitor is down."
+        />
+        <PanelBody className="flex flex-col gap-5">
           <CopySnippet
             label="Badge"
             code={monitor.badge_url}
@@ -217,12 +236,12 @@ function MonitorReady({
             if (!badgeUrl) return null;
             return <CopySnippet key={tag} label={`Badge for ${tag}`} code={badgeUrl} compact />;
           })}
-        </div>
-      </section>
+        </PanelBody>
+      </Panel>
       <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
-      <section className="min-w-0">
-        <SectionHeader title="Ping commands" />
-        <div className="mt-4 flex flex-col gap-5">
+      <Panel>
+        <PanelHeader title="Ping commands" description="Send a POST when the job finishes." />
+        <PanelBody className="flex flex-col gap-5">
           <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
           <CopySnippet label="curl" code={curl} />
           <CopySnippet label="Python" code={pythonCommand(monitor.ping_url)} />
@@ -231,24 +250,24 @@ function MonitorReady({
             code={cron.command}
             note={cron.expressible ? undefined : "Cron cannot express that interval."}
           />
-        </div>
-        <div className="mt-6 flex flex-col gap-4">
+        <div className="flex flex-col gap-4 border-t border-border pt-5">
           <h3 className="text-sm font-semibold text-text">Start, fail, and log</h3>
           <CopySnippet label="Start" code={endpointCommand(monitor.ping_url, "/start")} compact />
           <CopySnippet label="Fail" code={endpointCommand(monitor.ping_url, "/fail")} compact />
           <CopySnippet label="Log" code={endpointCommand(monitor.ping_url, "/log")} compact />
         </div>
-      </section>
-      <section className="min-w-0">
-        <SectionHeader title="Ping history" />
+        </PanelBody>
+      </Panel>
+      <Panel>
+        <PanelHeader title="Ping history" />
+        <PanelBody>
         {pings.length === 0 ? (
-          <p className="mt-3 text-sm text-text">No pings yet</p>
+          <p className="text-sm text-text">No pings yet.</p>
         ) : (
-          <ul className="mt-4 overflow-hidden rounded-lg border border-border bg-surface">
+          <ul>
             {pings.map((ping, index) => (
-              <li key={ping.id} className="min-w-0">
-                {index > 0 ? <Separator /> : null}
-                <div className="px-4 py-3">
+              <li key={ping.id} className={index > 0 ? "border-t border-border" : undefined}>
+                <div className="py-3">
                   <p className="text-sm font-medium text-text">
                     {pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)}
                   </p>
@@ -261,15 +280,18 @@ function MonitorReady({
             ))}
           </ul>
         )}
-      </section>
-      <section>
-        <SectionHeader title="Incidents" description="Each row is a period this monitor was down." />
+        </PanelBody>
+      </Panel>
+      <Panel>
+        <PanelHeader title="Incidents" description="Each row is a period this monitor was down." />
+        <PanelBody>
         {incidents.length === 0 ? (
-          <p className="mt-3 text-sm text-text">No incidents. A missed ping will show up here.</p>
+          <p className="text-sm text-text">No incidents. A missed ping will show up here.</p>
         ) : (
           <IncidentTimeline incidents={incidents} />
         )}
-      </section>
+        </PanelBody>
+      </Panel>
     </div>
   );
 }
@@ -478,15 +500,6 @@ function StatusLine({ monitor }: { monitor: Monitor }): ReactNode {
     );
   }
   return "Paused.";
-}
-
-function Stat({ term, children }: { term: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs font-medium tracking-wide text-text-muted uppercase">{term}</dt>
-      <dd className="mt-1 text-xl font-semibold break-words text-text tabular-nums">{children}</dd>
-    </div>
-  );
 }
 
 function MonitorActions({
