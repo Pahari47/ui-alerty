@@ -3,7 +3,6 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
-import { DataCard } from "@/components/ui/data-card";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FilterField, TextField } from "@/components/ui/field";
@@ -138,7 +137,7 @@ function ProjectListReady({
         />
       ) : (
         <>
-          <p className="text-sm leading-6 text-ink">
+          <p className="text-sm leading-6 text-text">
             The project badge is down when any monitor in the project is down.
           </p>
           {showSearch ? (
@@ -151,13 +150,14 @@ function ProjectListReady({
             />
           ) : null}
           {visible.length === 0 ? (
-            <p className="text-sm text-ink">No projects match &ldquo;{query.trim()}&rdquo;.</p>
+            <p className="text-sm text-text">No projects match &ldquo;{query.trim()}&rdquo;.</p>
           ) : (
-            <ul className="flex flex-col gap-2">
-              {visible.map((project) => (
+            <ul className="overflow-hidden rounded-lg border border-border bg-surface">
+              {visible.map((project, index) => (
                 <ProjectRow
                   key={project.id}
                   project={project}
+                  divided={index > 0}
                   monitorCount={monitors.filter((monitor) => monitor.project_id === project.id).length}
                   onSave={onSave}
                   onDelete={onDelete}
@@ -278,11 +278,13 @@ function CreateProjectForm({ onCreated }: { onCreated: (project: Project) => voi
 
 function ProjectRow({
   project,
+  divided,
   monitorCount,
   onSave,
   onDelete,
 }: {
   project: Project;
+  divided: boolean;
   monitorCount: number;
   onSave: (project: Project) => void;
   onDelete: (id: string) => void;
@@ -368,12 +370,12 @@ function ProjectRow({
   const busy = pending !== null;
 
   return (
-    <li>
-      <DataCard className="flex flex-col gap-4 p-4">
+    <li className={divided ? "border-t border-border" : undefined}>
+      <div className="flex flex-col gap-4 p-4">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h2 className="text-sm font-semibold break-words text-ink">{project.name}</h2>
-            <p className="mt-1 text-xs text-muted">{countLabel}</p>
+            <h2 className="text-sm font-medium break-words text-text">{project.name}</h2>
+            <p className="mt-1 text-xs text-text-muted tabular-nums">{countLabel}</p>
           </div>
           <div className="flex flex-col gap-2">
             {error && !renameOpen ? <FormAlert message={error} /> : null}
@@ -396,7 +398,7 @@ function ProjectRow({
           </div>
         </div>
         <CopySnippet label="Badge" code={project.badge_url} compact />
-      </DataCard>
+      </div>
       <Dialog
         open={renameOpen}
         title={`Rename ${project.name}`}
