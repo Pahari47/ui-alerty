@@ -18,7 +18,7 @@ export function DashboardFrame({
         userName={session.user.name}
         email={session.user.email}
       />
-      <main className="min-w-0 flex-1">{children}</main>
+      <main className="min-w-0 flex-1 bg-bg">{children}</main>
     </DashboardProviders>
   );
 }

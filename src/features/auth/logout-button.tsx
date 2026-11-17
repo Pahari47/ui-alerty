@@ -48,7 +48,7 @@ export function LogoutButton() {
         aria-busy={pending}
       >
         <LogOut aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
-        {pending ? "Logging out" : "Log out"}
+        {pending ? "Signing out" : "Sign out"}
       </button>
       {error ? (
         <p role="alert" className="px-3 text-sm font-medium text-text">

@@ -105,8 +105,8 @@ export function DashboardSidebar({
 
   const asideClass = cx(
     "group/sidebar fixed top-0 left-0 z-50 flex h-dvh w-60 shrink-0 flex-col border-r border-border bg-surface-muted",
-    "motion-safe:transition-[transform,width] motion-safe:duration-200 motion-safe:ease-out",
-    "md:sticky md:top-0 md:z-30 md:h-screen md:translate-x-0 md:visible md:self-start",
+    "motion-safe:transition-[transform,width] motion-safe:duration-150 motion-safe:ease-out",
+    "md:sticky md:top-0 md:z-30 md:h-dvh md:translate-x-0 md:visible md:self-start",
     "md:data-[collapsed=true]:w-[4.25rem]",
     open ? "visible translate-x-0" : "invisible -translate-x-full",
   );

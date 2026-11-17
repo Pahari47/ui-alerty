@@ -26,7 +26,12 @@ export function Timestamp({ value }: { value: string }) {
   }, []);
 
   if (!ready || now === null) {
-    return <time dateTime={value}>{value}</time>;
+    return (
+      <time dateTime={value} className="inline-block min-w-[6.5rem] align-middle tabular-nums">
+        <span className="sr-only">{value}</span>
+        <span aria-hidden="true" className="inline-block h-3 w-16 rounded-sm bg-surface-muted" />
+      </time>
+    );
   }
 
   const exact = formatExact(value);

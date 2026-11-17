@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import { cx } from "@/components/ui/cx";
 
 export const pageClass =
-  "mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-8 px-4 py-8 sm:px-6";
+  "mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-8 px-4 py-6 sm:px-6 sm:py-8";
 
 export function Page({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cx(pageClass, className)}>{children}</div>;

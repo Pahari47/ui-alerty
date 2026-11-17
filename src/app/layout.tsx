@@ -12,8 +12,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={dashboardFont.variable}>
-      <body className="min-h-screen bg-bg font-sans text-base text-text antialiased">
+    <html lang="en" className={dashboardFont.variable} suppressHydrationWarning>
+      <body
+        className="min-h-screen bg-bg font-sans text-base text-text antialiased"
+        suppressHydrationWarning
+      >
         {children}
       </body>
     </html>

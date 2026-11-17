@@ -79,7 +79,7 @@ export function PageSection({
   children: ReactNode;
 }) {
   return (
-    <section className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-1 flex-col gap-8 px-4 py-8 sm:px-6">
+    <section className="mx-auto flex w-full min-w-0 max-w-[1200px] flex-col gap-8 px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex min-w-0 flex-col gap-1">
         {eyebrow}
         <h1 className="text-page font-semibold tracking-tight break-words text-text">{title}</h1>

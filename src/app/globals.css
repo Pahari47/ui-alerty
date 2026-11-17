@@ -15,10 +15,10 @@
   --color-text-muted: #57534e;
   --color-text-subtle: #78716c;
 
-  /* accent */
-  --color-accent: #4f46e5;
-  --color-accent-hover: #4338ca;
-  --color-accent-soft: #eef2ff;
+  /* accent: forest green */
+  --color-accent: #14532d;
+  --color-accent-hover: #166534;
+  --color-accent-soft: #dcfce7;
 
   /* status */
   --color-up: #15803d;
@@ -38,7 +38,7 @@
   --color-paper: #fcfaf8;
   --color-sidebar: #f5f2ee;
   --color-ink: #1c1917;
-  --color-blaze: #4f46e5;
+  --color-blaze: #14532d;
   --color-card: #ffffff;
   --color-muted: #57534e;
   --color-line: #e7e2dc;
@@ -48,7 +48,7 @@
   /* shadcn semantic utilities that do not reuse the names above */
   --color-background: #fcfaf8;
   --color-foreground: #1c1917;
-  --color-primary: #4f46e5;
+  --color-primary: #14532d;
   --color-primary-foreground: #ffffff;
   --color-secondary: #f5f2ee;
   --color-secondary-foreground: #1c1917;
@@ -56,7 +56,7 @@
   --color-popover-foreground: #1c1917;
   --color-card-foreground: #1c1917;
   --color-destructive: #b91c1c;
-  --color-ring: #4f46e5;
+  --color-ring: #14532d;
   --color-input: #e7e2dc;
   --color-muted-foreground: #57534e;
 
