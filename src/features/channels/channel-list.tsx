@@ -25,6 +25,7 @@ import { ChannelMark } from "@/features/channels/channel-icons";
 import type { Channel, ChannelType } from "@/features/channels/types";
 import {
   CHANNEL_FIELDS,
+  alertModeLabel,
   channelDraftForType,
   channelTypeLabel,
   draftFromChannel,
@@ -33,6 +34,9 @@ import {
   type ChannelField,
   type ChannelFieldErrors,
 } from "@/features/channels/validation";
+
+const CHANNELS_INTRO =
+  "Each channel alerts on down, and on recovery unless it is set to down only.";
 
 const CHANNEL_TYPES: readonly ChannelType[] = ["email", "slack", "telegram", "webhook"];
 
@@ -45,6 +49,7 @@ const FIELD_ORDER: ChannelField[] = [
   "chat_id",
   "url",
   "secret",
+  "alert_mode",
 ];
 
 const EMPTY_CHANNELS: Channel[] = [];
@@ -109,10 +114,7 @@ export function ChannelList() {
 
   return (
     <Page>
-      <PageHeader
-        title="Channels"
-        description="Every enabled channel receives a down alert and a recovery alert."
-      />
+      <PageHeader title="Channels" description={CHANNELS_INTRO} />
       {state.status === "loading" ? <ChannelGridSkeleton /> : null}
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
       {ready ? (
@@ -168,7 +170,7 @@ export function ChannelList() {
           <Dialog
             open={createType !== null}
             title="Create a channel"
-            description="Every enabled channel receives a down alert and a recovery alert."
+            description={CHANNELS_INTRO}
             onClose={() => setCreateType(null)}
             initialFocus="field"
           >
@@ -214,6 +216,7 @@ function firstField(prefix: string, errors: ChannelFieldErrors): string | null {
   if (field === "webhook_url") return `${prefix}-webhook`;
   if (field === "bot_token") return `${prefix}-token`;
   if (field === "chat_id") return `${prefix}-chat`;
+  if (field === "alert_mode") return `${prefix}-alert-mode`;
   return `${prefix}-${field}`;
 }
 
@@ -253,6 +256,7 @@ function CreateChannelForm({
       if (keys.includes("chatId")) delete cleared.chat_id;
       if (keys.includes("url")) delete cleared.url;
       if (keys.includes("secret")) delete cleared.secret;
+      if (keys.includes("alertMode")) delete cleared.alert_mode;
       return cleared;
     });
   }
@@ -264,7 +268,7 @@ function CreateChannelForm({
     setErrors(result.errors);
     setFormError(null);
     const invalid = firstField(baseId, result.errors);
-    if (!result.name || !result.config || invalid) {
+    if (!result.name || !result.config || !result.alertMode || invalid) {
       if (invalid) focusField(invalid);
       return;
     }
@@ -279,6 +283,7 @@ function CreateChannelForm({
         type: draft.type,
         config: result.config,
         enabled: draft.enabled,
+        alert_mode: result.alertMode,
       });
       if (request !== requestRef.current) return;
       notify?.("Channel created");
@@ -571,7 +576,7 @@ function ChannelEditor({
     setErrors(result.errors);
     setFormError(null);
     const invalid = firstField(baseId, result.errors);
-    if (!result.name || !result.config || invalid) {
+    if (!result.name || !result.config || !result.alertMode || invalid) {
       if (invalid) focusField(invalid);
       return;
     }
@@ -584,6 +589,7 @@ function ChannelEditor({
         name: result.name,
         config: result.config,
         enabled: draft.enabled,
+        alert_mode: result.alertMode,
       });
       if (request !== requestRef.current) return;
       onSave(updated);
@@ -672,6 +678,7 @@ function TypeIdentity({
   title,
   detail,
   detailMono = false,
+  mode,
   onEdit,
   editLabel,
   editDisabled,
@@ -681,6 +688,7 @@ function TypeIdentity({
   title: string;
   detail: string | null;
   detailMono?: boolean;
+  mode?: string;
   onEdit?: () => void;
   editLabel?: string;
   editDisabled?: boolean;
@@ -713,6 +721,7 @@ function TypeIdentity({
             {detail}
           </p>
         ) : null}
+        {mode ? <p className="mt-0.5 text-sm text-text-muted">{mode}</p> : null}
       </div>
     </div>
   );
@@ -766,6 +775,7 @@ function SingleChannelBox({
           title={label}
           detail={destination}
           detailMono
+          mode={alertModeLabel(channel.alert_mode)}
           editLabel={`Edit ${channel.name}`}
           editDisabled={busy}
           onEdit={onEdit}
@@ -939,6 +949,7 @@ function ChannelGroupRow({
         <p className="mt-0.5 truncate font-mono text-sm text-text-muted" title={destination}>
           {destination}
         </p>
+        <p className="mt-0.5 text-sm text-text-muted">{alertModeLabel(channel.alert_mode)}</p>
       </div>
       <ChannelActionBar
         channel={channel}

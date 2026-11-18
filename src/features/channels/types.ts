@@ -8,10 +8,15 @@ import {
 
 export type ChannelType = "email" | "slack" | "telegram" | "webhook";
 
+export type AlertMode = "down_and_recovery" | "down_only";
+
+const ALERT_MODES = new Set<AlertMode>(["down_and_recovery", "down_only"]);
+
 type ChannelBase = {
   id: string;
   name: string;
   enabled: boolean;
+  alert_mode: AlertMode;
   created_at: string;
   updated_at: string;
 };
@@ -51,6 +56,12 @@ function requireConfig(value: unknown): Record<string, unknown> {
   return value;
 }
 
+function requireAlertMode(record: Record<string, unknown>): AlertMode {
+  const value = requireString(record, "alert_mode");
+  if (!ALERT_MODES.has(value as AlertMode)) missing("alert_mode");
+  return value as AlertMode;
+}
+
 function optionalSecret(config: Record<string, unknown>): string | undefined {
   if (!("secret" in config) || config.secret === null || config.secret === "") {
     return undefined;
@@ -67,6 +78,7 @@ function parseChannel(value: unknown): Channel {
     id: requireString(value, "id"),
     name: requireString(value, "name"),
     enabled: requireBoolean(value, "enabled"),
+    alert_mode: requireAlertMode(value),
     created_at: requireString(value, "created_at"),
     updated_at: requireString(value, "updated_at"),
   };

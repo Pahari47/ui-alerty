@@ -1,10 +1,18 @@
 import { CheckboxField, SelectField, TextField } from "@/components/ui/field";
 import type { ChannelType } from "@/features/channels/types";
+import type { AlertMode } from "@/features/channels/types";
 import {
   channelTypeLabel,
   type ChannelDraft,
   type ChannelFieldErrors,
 } from "@/features/channels/validation";
+
+const ALERT_MODE_OPTIONS: { value: AlertMode; label: string }[] = [
+  { value: "down_and_recovery", label: "Down and recovery" },
+  { value: "down_only", label: "Down only" },
+];
+
+const ALERT_MODE_HINT = "Down only skips the recovery alert. The test button still sends.";
 
 const TYPE_OPTIONS: { value: ChannelType; label: string }[] = [
   { value: "email", label: "Email" },
@@ -165,13 +173,28 @@ export function ChannelFields({
           />
         </>
       ) : null}
+      <SelectField
+        id={`${idPrefix}-alert-mode`}
+        label="Alert mode"
+        name="alert_mode"
+        value={draft.alertMode}
+        disabled={disabled}
+        error={errors.alert_mode}
+        hint={ALERT_MODE_HINT}
+        options={ALERT_MODE_OPTIONS}
+        onChange={(value) => {
+          if (value === "down_and_recovery" || value === "down_only") {
+            onChange({ alertMode: value });
+          }
+        }}
+      />
       {showEnabled ? (
         <CheckboxField
           id={`${idPrefix}-enabled`}
           label="Enabled"
           checked={draft.enabled}
           disabled={disabled}
-          hint="Enabled channels receive down alerts and recovery alerts."
+          hint="Enabled channels send alerts."
           onChange={(enabled) => onChange({ enabled })}
         />
       ) : null}

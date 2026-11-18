@@ -4,6 +4,7 @@ import {
   parseChannelGroup,
   parseChannelGroups,
   parseChannels,
+  type AlertMode,
   type Channel,
   type ChannelConfig,
   type ChannelGroup,
@@ -19,6 +20,7 @@ export async function createChannel(input: {
   type: ChannelType;
   config: ChannelConfig;
   enabled: boolean;
+  alert_mode: AlertMode;
 }): Promise<Channel> {
   return parseChannel(
     await api("/v1/channels", {
@@ -30,7 +32,12 @@ export async function createChannel(input: {
 
 export async function updateChannel(
   id: string,
-  input: { name: string; config: ChannelConfig; enabled: boolean },
+  input: {
+    name?: string;
+    config?: ChannelConfig;
+    enabled?: boolean;
+    alert_mode?: AlertMode;
+  },
 ): Promise<Channel> {
   return parseChannel(
     await api(`/v1/channels/${encodeURIComponent(id)}`, {

@@ -1,4 +1,4 @@
-import type { Channel, ChannelConfig, ChannelType } from "@/features/channels/types";
+import type { AlertMode, Channel, ChannelConfig, ChannelType } from "@/features/channels/types";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -11,7 +11,8 @@ export type ChannelField =
   | "chat_id"
   | "url"
   | "secret"
-  | "enabled";
+  | "enabled"
+  | "alert_mode";
 
 export type ChannelFieldErrors = Partial<Record<ChannelField, string>>;
 
@@ -25,12 +26,14 @@ export const CHANNEL_FIELDS: readonly ChannelField[] = [
   "url",
   "secret",
   "enabled",
+  "alert_mode",
 ];
 
 export type ChannelDraft = {
   name: string;
   type: ChannelType;
   enabled: boolean;
+  alertMode: AlertMode;
   to: string;
   webhookUrl: string;
   botToken: string;
@@ -44,6 +47,7 @@ export function emptyChannelDraft(): ChannelDraft {
     name: "",
     type: "email",
     enabled: true,
+    alertMode: "down_and_recovery",
     to: "",
     webhookUrl: "",
     botToken: "",
@@ -58,6 +62,7 @@ export function draftFromChannel(channel: Channel): ChannelDraft {
   draft.name = channel.name;
   draft.type = channel.type;
   draft.enabled = channel.enabled;
+  draft.alertMode = channel.alert_mode;
   if (channel.type === "email") draft.to = channel.config.to;
   if (channel.type === "slack") draft.webhookUrl = channel.config.webhook_url;
   if (channel.type === "telegram") {
@@ -84,6 +89,7 @@ export function validateChannelDraft(draft: ChannelDraft): {
   errors: ChannelFieldErrors;
   name: string | null;
   config: ChannelConfig | null;
+  alertMode: AlertMode | null;
 } {
   const errors: ChannelFieldErrors = {};
   const name = draft.name.trim();
@@ -122,9 +128,14 @@ export function validateChannelDraft(draft: ChannelDraft): {
   }
 
   if (Object.keys(errors).length > 0 || !config) {
-    return { errors, name: null, config: null };
+    return { errors, name: null, config: null, alertMode: null };
   }
-  return { errors, name, config };
+  return { errors, name, config, alertMode: draft.alertMode };
+}
+
+export function alertModeLabel(mode: AlertMode): string {
+  if (mode === "down_and_recovery") return "Down and recovery";
+  return "Down only";
 }
 
 export function channelTypeLabel(type: ChannelType): string {
