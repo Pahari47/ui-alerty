@@ -36,7 +36,7 @@ function httpsPicture(value: unknown): string | null {
 
 export function parseSession(value: unknown): AuthSession {
   if (!isRecord(value) || !isRecord(value.user) || !isRecord(value.workspace)) {
-    throw new ApiError(0, "Alertify returned an unexpected response.");
+    throw new ApiError(0, "Alerty returned an unexpected response.");
   }
 
   const { user, workspace } = value;
@@ -50,7 +50,7 @@ export function parseSession(value: unknown): AuthSession {
     typeof workspace.plan_name !== "string" ||
     (role !== "owner" && role !== "member")
   ) {
-    throw new ApiError(0, "Alertify returned an unexpected response.");
+    throw new ApiError(0, "Alerty returned an unexpected response.");
   }
 
   return {

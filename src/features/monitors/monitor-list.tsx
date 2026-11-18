@@ -103,7 +103,7 @@ export function MonitorList() {
     <Page>
       <PageHeader
         title="Monitors"
-        description="Heartbeats Alertify is watching. A missed ping marks the monitor down."
+        description="Heartbeats Alerty is watching. A missed ping marks the monitor down."
         actions={
           ready ? (
             <Button type="button" onClick={() => setCreateOpen(true)}>

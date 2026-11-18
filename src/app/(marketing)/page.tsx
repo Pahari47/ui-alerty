@@ -9,10 +9,10 @@ import { SessionRedirect } from "@/features/marketing/session-redirect";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Alertify",
+    absolute: "Alerty",
   },
   description:
-    "A cron, backup, or script pings Alertify when it finishes. If that ping is late, you get an alert.",
+    "A cron, backup, or script pings Alerty when it finishes. If that ping is late, you get an alert.",
 };
 
 export default function MarketingPage() {

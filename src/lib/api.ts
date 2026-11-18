@@ -40,7 +40,7 @@ function fieldName(loc: unknown): string | undefined {
 
 function fallbackMessage(status: number): string {
   if (status === 0) {
-    return "Could not reach Alertify. Check your connection and try again.";
+    return "Could not reach Alerty. Check your connection and try again.";
   }
   if (status === 401) return "Sign-in failed. Try again.";
   return "Something went wrong. Try again.";

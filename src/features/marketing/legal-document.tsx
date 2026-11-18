@@ -60,7 +60,7 @@ export function LegalDocument({
       <header className="border-b border-border">
         <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-2 sm:px-6">
           <Link href="/" className={wordmarkClass}>
-            Alertify
+            Alerty
           </Link>
         </div>
       </header>

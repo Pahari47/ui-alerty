@@ -53,7 +53,7 @@ export function Landing() {
         <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <Link href="/" className={wordmarkClass}>
-              Alertify
+              Alerty
             </Link>
             <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-1">
               <a href="#how-it-works" className={navLinkClass}>
@@ -76,7 +76,7 @@ export function Landing() {
               </Link>
             </nav>
           </div>
-          <p className="text-sm text-text-muted">© 2026 Alertify</p>
+          <p className="text-sm text-text-muted">© 2026 Alerty</p>
         </div>
       </footer>
     </div>

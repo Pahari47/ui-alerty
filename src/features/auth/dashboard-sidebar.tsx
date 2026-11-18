@@ -187,7 +187,7 @@ export function DashboardSidebar({
         </button>
         <Link
           href="/monitors"
-          aria-label="Alertify"
+          aria-label="Alerty"
           className="flex shrink-0 items-center gap-2 rounded-md"
         >
           <span
@@ -196,7 +196,7 @@ export function DashboardSidebar({
           >
             A
           </span>
-          <span className="text-sm font-semibold tracking-tight text-text">Alertify</span>
+          <span className="text-sm font-semibold tracking-tight text-text">Alerty</span>
         </Link>
         <AccountMenu
           label="Account"

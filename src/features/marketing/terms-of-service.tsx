@@ -5,7 +5,7 @@ export function TermsOfService() {
     <LegalDocument title="Terms of service" current="/terms">
       <LegalSection id="agreement" title="Agreement">
         <p>
-          Using Alertify (the website at alerty.in, the dashboard, the ping URLs, and the alerts)
+          Using Alerty (the website at alerty.in, the dashboard, the ping URLs, and the alerts)
           means you agree to these terms and to the{" "}
           <LegalLink href="/privacy">Privacy policy</LegalLink>.
         </p>
@@ -13,7 +13,7 @@ export function TermsOfService() {
 
       <LegalSection id="the-service" title="The service">
         <p>
-          Alertify watches for a ping from a job you run. If the ping is late, it sends an alert to
+          Alerty watches for a ping from a job you run. If the ping is late, it sends an alert to
           destinations you chose. You are responsible for the jobs, the schedules, and the
           destinations.
         </p>
@@ -29,7 +29,7 @@ export function TermsOfService() {
 
       <LegalSection id="acceptable-use" title="Acceptable use">
         <p>
-          Do not use Alertify to break the law, to probe or disrupt someone else&apos;s systems, to
+          Do not use Alerty to break the law, to probe or disrupt someone else&apos;s systems, to
           send malware, or to store ping bodies or channel configs that you have no right to send.
           Do not overload the service or share ping tokens publicly. We may suspend an account that
           does this.
@@ -39,15 +39,15 @@ export function TermsOfService() {
       <LegalSection id="your-content" title="Your content">
         <p>
           You keep ownership of monitor names, ping payloads, and channel configuration. You give
-          Alertify permission to store that content and to transmit it to the destinations you
+          Alerty permission to store that content and to transmit it to the destinations you
           configured, only to provide the service.
         </p>
       </LegalSection>
 
       <LegalSection id="alerts-can-be-missed" title="Alerts can be missed">
         <p>
-          Delivery depends on your job reaching Alertify and on email, Slack, Telegram, or your
-          webhook accepting the message. Alertify is a signal that a ping was late. It is not a
+          Delivery depends on your job reaching Alerty and on email, Slack, Telegram, or your
+          webhook accepting the message. Alerty is a signal that a ping was late. It is not a
           guarantee that you will see every failure, and it is not a substitute for your own
           backups or on-call process.
         </p>
@@ -62,7 +62,7 @@ export function TermsOfService() {
 
       <LegalSection id="stopping" title="Stopping">
         <p>
-          You may stop using Alertify at any time and may email{" "}
+          You may stop using Alerty at any time and may email{" "}
           <LegalLink href="mailto:hello@alerty.in">hello@alerty.in</LegalLink> to delete the
           account. We may suspend or end access if you break these terms or if we have to shut the
           service down. We will email the account address when ending the service for everyone,
@@ -72,7 +72,7 @@ export function TermsOfService() {
 
       <LegalSection id="disclaimer" title="Disclaimer and limit">
         <p>
-          The service is provided as available. To the extent the law allows, Alertify is not
+          The service is provided as available. To the extent the law allows, Alerty is not
           liable for lost jobs, missed alerts, lost profits, or indirect damages, and total
           liability related to the service is limited to zero while the service is free. Nothing in
           these terms limits liability that the law does not allow to be limited.

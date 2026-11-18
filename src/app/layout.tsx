@@ -4,10 +4,10 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Alertify",
-    template: "%s · Alertify",
+    default: "Alerty",
+    template: "%s · Alerty",
   },
-  description: "Alertify tells you when a heartbeat stops.",
+  description: "Alerty tells you when a heartbeat stops.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

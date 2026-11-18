@@ -40,7 +40,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
   return (
     <>
-      <p className="text-sm font-semibold text-text">Alertify</p>
+      <p className="text-sm font-semibold text-text">Alerty</p>
       <h1 id={titleId} className="mt-3 text-page font-semibold text-text">
         {copy.title}
       </h1>

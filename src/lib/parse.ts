@@ -5,7 +5,7 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function missing(field: string): never {
-  throw new ApiError(0, `Alertify response is missing ${field}.`);
+  throw new ApiError(0, `Alerty response is missing ${field}.`);
 }
 
 export function requireString(record: Record<string, unknown>, field: string): string {

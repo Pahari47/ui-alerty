@@ -1,7 +1,7 @@
 import { SetupTabs } from "@/features/marketing/setup-tabs";
 import { cronCommand, curlCommand, pythonCommand } from "@/features/monitors/snippets";
 
-const PING_URL = "https://ping.alertify.dev/ping/my-job";
+const PING_URL = "https://alerty.in/ping/my-job";
 
 const STEPS = [
   {

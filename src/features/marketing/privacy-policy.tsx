@@ -3,10 +3,10 @@ import { LegalDocument, LegalLink, LegalSection } from "@/features/marketing/leg
 export function PrivacyPolicy() {
   return (
     <LegalDocument title="Privacy policy" current="/privacy">
-      <LegalSection id="what-alertify-is" title="What Alertify is">
+      <LegalSection id="what-alertify-is" title="What Alerty is">
         <p>
-          Alertify is a heartbeat monitor. A cron job, a backup, or a script pings Alertify when it
-          finishes. If that ping is late, Alertify sends an alert to the destinations you configured.
+          Alerty is a heartbeat monitor. A cron job, a backup, or a script pings Alerty when it
+          finishes. If that ping is late, Alerty sends an alert to the destinations you configured.
           The public site is{" "}
           <LegalLink href="https://alerty.in">https://alerty.in</LegalLink>.
         </p>
@@ -24,7 +24,7 @@ export function PrivacyPolicy() {
             Google Identity Services. From the Google ID token we receive and store only the Google
             account subject identifier (<code className="font-mono text-[0.9375em]">sub</code>),
             email address, name, and profile picture URL when Google provides one. A verified Google
-            email is linked to an existing Alertify account with that email instead of creating a
+            email is linked to an existing Alerty account with that email instead of creating a
             second account. A Google-only account has no password.
           </li>
           <li>
@@ -73,21 +73,21 @@ export function PrivacyPolicy() {
           </div>
           <div className="flex flex-col gap-1">
             <dt className="font-medium">Stored</dt>
-            <dd>On Alertify&apos;s servers for as long as the account exists.</dd>
+            <dd>On Alerty&apos;s servers for as long as the account exists.</dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="font-medium">Shared</dt>
             <dd>
-              Only with the infrastructure and email providers that run Alertify, and only to
+              Only with the infrastructure and email providers that run Alerty, and only to
               operate the service. Workspace contents are not sent to Google.
             </dd>
           </div>
           <div className="flex flex-col gap-1">
             <dt className="font-medium">Revoking access</dt>
             <dd>
-              You can revoke Alertify&apos;s Google access from your Google Account (Security →
+              You can revoke Alerty&apos;s Google access from your Google Account (Security →
               Third-party access). Revoking that stops future Google sign-in. It does not by itself
-              delete the Alertify account. To delete the account, email{" "}
+              delete the Alerty account. To delete the account, email{" "}
               <LegalLink href="mailto:hello@alerty.in">hello@alerty.in</LegalLink>.
             </dd>
           </div>
@@ -106,7 +106,7 @@ export function PrivacyPolicy() {
       <LegalSection id="who-else-receives-data" title="Who else receives data">
         <p>
           We do not sell personal information. Hosting and email-delivery providers process it to
-          run Alertify. Slack, Telegram, or a webhook receives an alert only when you added that
+          run Alerty. Slack, Telegram, or a webhook receives an alert only when you added that
           destination and an alert is due. Those payloads can include the monitor name and, when
           present, the latest ping body.
         </p>
@@ -133,7 +133,7 @@ export function PrivacyPolicy() {
 
       <LegalSection id="children" title="Children">
         <p>
-          Alertify is not for anyone under 16. We do not knowingly create accounts for children.
+          Alerty is not for anyone under 16. We do not knowingly create accounts for children.
         </p>
       </LegalSection>
 

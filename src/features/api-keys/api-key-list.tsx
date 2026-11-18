@@ -81,7 +81,7 @@ export function ApiKeyList() {
         description={
           session
             ? "Account, workspace, and API keys for this session."
-            : "API keys let scripts call Alertify. A new key is shown once."
+            : "API keys let scripts call Alerty. A new key is shown once."
         }
       />
       <div className="@container flex max-w-[640px] min-w-0 flex-col gap-8">
@@ -125,7 +125,7 @@ export function ApiKeyList() {
                 <div className={flushCard}>
                   <EmptyState
                     title="No API keys yet"
-                    description="Create an API key, then copy the secret into the client that should call Alertify."
+                    description="Create an API key, then copy the secret into the client that should call Alerty."
                     action={
                       <Button
                         type="button"

@@ -46,7 +46,7 @@ export function HeroIntro() {
         </span>
       </h1>
       <p className="mt-4 max-w-md min-w-0 text-base leading-7 text-text-muted">
-        A cron, backup, or script pings Alertify when it finishes. If that ping is late, you get an
+        A cron, backup, or script pings Alerty when it finishes. If that ping is late, you get an
         alert. When it runs again, you get the recovery.
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">

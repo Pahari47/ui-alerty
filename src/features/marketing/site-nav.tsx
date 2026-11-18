@@ -42,7 +42,7 @@ export function SiteNav() {
     >
       <div className="mx-auto flex w-full min-w-0 max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:gap-3 sm:px-6">
         <Link href="/" className={`${wordmarkClass} truncate`}>
-          Alertify
+          Alerty
         </Link>
         <nav aria-label="Site" className="flex shrink-0 items-center gap-1 sm:gap-2">
           <div className="hidden items-center md:flex">

@@ -3,7 +3,7 @@ import { TermsOfService } from "@/features/marketing/terms-of-service";
 
 export const metadata: Metadata = {
   title: "Terms of service",
-  description: "The terms for using Alertify: accounts, acceptable use, alerts, and liability.",
+  description: "The terms for using Alerty: accounts, acceptable use, alerts, and liability.",
 };
 
 export default function TermsPage() {

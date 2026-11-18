@@ -1,6 +1,6 @@
-# Alertify
+# Alerty
 
-Next.js starter for Alertify, with TypeScript, Tailwind CSS, and the App Router.
+Next.js starter for Alerty, with TypeScript, Tailwind CSS, and the App Router.
 
 ## Setup
 
