@@ -1,6 +1,8 @@
-import type { Channel, ChannelConfig, ChannelType } from "@/features/channels/types";
+import type { AlertMode, Channel, ChannelConfig, ChannelType } from "@/features/channels/types";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NTFY_TOPIC_PATTERN = /^[-_A-Za-z0-9]{1,64}$/;
+const NTFY_SERVER_DEFAULT = "https://ntfy.sh";
 
 export type ChannelField =
   | "name"
@@ -9,9 +11,14 @@ export type ChannelField =
   | "webhook_url"
   | "bot_token"
   | "chat_id"
+  | "server_url"
+  | "topic"
+  | "token"
+  | "integration_key"
   | "url"
   | "secret"
-  | "enabled";
+  | "enabled"
+  | "alert_mode";
 
 export type ChannelFieldErrors = Partial<Record<ChannelField, string>>;
 
@@ -22,19 +29,29 @@ export const CHANNEL_FIELDS: readonly ChannelField[] = [
   "webhook_url",
   "bot_token",
   "chat_id",
+  "server_url",
+  "topic",
+  "token",
+  "integration_key",
   "url",
   "secret",
   "enabled",
+  "alert_mode",
 ];
 
 export type ChannelDraft = {
   name: string;
   type: ChannelType;
   enabled: boolean;
+  alertMode: AlertMode;
   to: string;
   webhookUrl: string;
   botToken: string;
   chatId: string;
+  serverUrl: string;
+  topic: string;
+  token: string;
+  integrationKey: string;
   url: string;
   secret: string;
 };
@@ -44,10 +61,15 @@ export function emptyChannelDraft(): ChannelDraft {
     name: "",
     type: "email",
     enabled: true,
+    alertMode: "down_and_recovery",
     to: "",
     webhookUrl: "",
     botToken: "",
     chatId: "",
+    serverUrl: "",
+    topic: "",
+    token: "",
+    integrationKey: "",
     url: "",
     secret: "",
   };
@@ -58,11 +80,25 @@ export function draftFromChannel(channel: Channel): ChannelDraft {
   draft.name = channel.name;
   draft.type = channel.type;
   draft.enabled = channel.enabled;
+  draft.alertMode = channel.alert_mode;
   if (channel.type === "email") draft.to = channel.config.to;
-  if (channel.type === "slack") draft.webhookUrl = channel.config.webhook_url;
+  if (channel.type === "slack" || channel.type === "discord" || channel.type === "msteams") {
+    draft.webhookUrl = channel.config.webhook_url;
+  }
   if (channel.type === "telegram") {
     draft.botToken = channel.config.bot_token;
     draft.chatId = channel.config.chat_id;
+  }
+  if (channel.type === "ntfy") {
+    draft.serverUrl = channel.config.server_url;
+    draft.topic = channel.config.topic;
+    draft.token = channel.config.token ?? "";
+  }
+  if (channel.type === "pagerduty") {
+    draft.integrationKey = channel.config.integration_key;
+  }
+  if (channel.type === "apprise") {
+    draft.url = channel.config.url;
   }
   if (channel.type === "webhook") {
     draft.url = channel.config.url;
@@ -80,10 +116,33 @@ function isUrl(value: string, protocols: string[]): boolean {
   }
 }
 
+function ntfyServerUrl(value: string): { serverUrl: string } | { error: string } {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return { error: "Enter an http or https URL." };
+  }
+  if ((url.protocol !== "http:" && url.protocol !== "https:") || url.hostname.length === 0) {
+    return { error: "Enter an http or https URL." };
+  }
+  if (url.username || url.password) {
+    return { error: "Enter a server URL without a username or password." };
+  }
+  if (url.search || url.hash) {
+    return { error: "Enter a server URL without a query." };
+  }
+  if (url.pathname !== "/" && url.pathname !== "") {
+    return { error: "Enter a server URL without a path." };
+  }
+  return { serverUrl: value.replace(/\/+$/, "") };
+}
+
 export function validateChannelDraft(draft: ChannelDraft): {
   errors: ChannelFieldErrors;
   name: string | null;
   config: ChannelConfig | null;
+  alertMode: AlertMode | null;
 } {
   const errors: ChannelFieldErrors = {};
   const name = draft.name.trim();
@@ -96,7 +155,7 @@ export function validateChannelDraft(draft: ChannelDraft): {
     if (!to) errors.to = "Enter an email address.";
     else if (!EMAIL_PATTERN.test(to)) errors.to = "Enter a valid email address.";
     else config = { to };
-  } else if (draft.type === "slack") {
+  } else if (draft.type === "slack" || draft.type === "discord" || draft.type === "msteams") {
     const webhookUrl = draft.webhookUrl.trim();
     if (!isUrl(webhookUrl, ["https:"])) {
       errors.webhook_url = "Enter an https URL.";
@@ -109,6 +168,34 @@ export function validateChannelDraft(draft: ChannelDraft): {
     if (!botToken) errors.bot_token = "Enter a bot token.";
     if (!chatId) errors.chat_id = "Enter a chat id.";
     if (botToken && chatId) config = { bot_token: botToken, chat_id: chatId };
+  } else if (draft.type === "ntfy") {
+    const topic = draft.topic.trim();
+    const server = ntfyServerUrl(draft.serverUrl.trim());
+    if (!topic) errors.topic = "Enter a topic.";
+    else if (!NTFY_TOPIC_PATTERN.test(topic)) {
+      errors.topic = "Use 1 to 64 letters, numbers, hyphens, or underscores.";
+    }
+    if ("error" in server) errors.server_url = server.error;
+    if (!errors.topic && !errors.server_url && "serverUrl" in server) {
+      const token = draft.token.trim();
+      config = token
+        ? { server_url: server.serverUrl, topic, token }
+        : { server_url: server.serverUrl, topic };
+    }
+  } else if (draft.type === "pagerduty") {
+    const integrationKey = draft.integrationKey;
+    if (!integrationKey) errors.integration_key = "Enter an integration key.";
+    else if (/\s/.test(integrationKey)) {
+      errors.integration_key = "Enter an integration key with no whitespace.";
+    } else if (integrationKey.length > 64) {
+      errors.integration_key = "Use 1 to 64 characters.";
+    } else {
+      config = { integration_key: integrationKey };
+    }
+  } else if (draft.type === "apprise") {
+    const url = draft.url.trim();
+    if (!url) errors.url = "Enter an Apprise URL.";
+    else config = { url };
   } else {
     const url = draft.url.trim();
     const secret = draft.secret.trim();
@@ -122,9 +209,14 @@ export function validateChannelDraft(draft: ChannelDraft): {
   }
 
   if (Object.keys(errors).length > 0 || !config) {
-    return { errors, name: null, config: null };
+    return { errors, name: null, config: null, alertMode: null };
   }
-  return { errors, name, config };
+  return { errors, name, config, alertMode: draft.alertMode };
+}
+
+export function alertModeLabel(mode: AlertMode): string {
+  if (mode === "down_and_recovery") return "Down and recovery";
+  return "Down only";
 }
 
 export function channelTypeLabel(type: ChannelType): string {
@@ -133,17 +225,29 @@ export function channelTypeLabel(type: ChannelType): string {
       return "Email";
     case "slack":
       return "Slack";
+    case "discord":
+      return "Discord";
+    case "msteams":
+      return "Microsoft Teams";
     case "telegram":
       return "Telegram";
+    case "ntfy":
+      return "ntfy";
+    case "pagerduty":
+      return "PagerDuty";
+    case "apprise":
+      return "Apprise";
     case "webhook":
       return "Webhook";
   }
 }
 
 export function channelDraftForType(type: ChannelType): ChannelDraft {
-  return {
+  const draft: ChannelDraft = {
     ...emptyChannelDraft(),
     name: channelTypeLabel(type),
     type,
   };
+  if (type === "ntfy") draft.serverUrl = NTFY_SERVER_DEFAULT;
+  return draft;
 }

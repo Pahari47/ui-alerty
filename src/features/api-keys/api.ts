@@ -5,6 +5,7 @@ import {
   parseApiKeys,
   parseCreatedApiKey,
   type ApiKey,
+  type ApiKeyAccess,
   type CreatedApiKey,
 } from "@/features/api-keys/types";
 
@@ -12,9 +13,9 @@ export async function listApiKeys(signal?: AbortSignal): Promise<ApiKey[]> {
   return parseApiKeys(await api("/v1/api-keys", { signal }));
 }
 
-export async function createApiKey(name: string): Promise<CreatedApiKey> {
+export async function createApiKey(name: string, access: ApiKeyAccess): Promise<CreatedApiKey> {
   return parseCreatedApiKey(
-    await api("/v1/api-keys", { method: "POST", json: { name } }),
+    await api("/v1/api-keys", { method: "POST", json: { name, access } }),
   );
 }
 

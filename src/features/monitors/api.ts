@@ -9,9 +9,10 @@ import {
   parseMonitors,
   parsePings,
   type CreateMonitorBody,
-  type Incident,
   type Monitor,
+  type MonitorIncidents,
   type Ping,
+  type UpdateMonitorBody,
 } from "@/features/monitors/types";
 
 function monitorPath(id: string, suffix = ""): string {
@@ -42,13 +43,20 @@ export async function resumeMonitor(id: string): Promise<Monitor> {
   return parseMonitor(await api(monitorPath(id, "/resume"), { method: "POST" }));
 }
 
-export async function updateMonitor(
-  id: string,
-  body: { only_post?: boolean; project_id?: string | null },
-): Promise<Monitor> {
-  const json: { only_post?: boolean; project_id?: string | null } = {};
+export async function cloneMonitor(id: string): Promise<Monitor> {
+  return parseMonitor(await api(monitorPath(id, "/clone"), { method: "POST" }));
+}
+
+export async function updateMonitor(id: string, body: UpdateMonitorBody): Promise<Monitor> {
+  const json: UpdateMonitorBody = {};
   if (body.only_post !== undefined) json.only_post = body.only_post;
   if (body.project_id !== undefined) json.project_id = body.project_id;
+  if (body.description !== undefined) json.description = body.description;
+  if (body.keyword_filtering !== undefined) json.keyword_filtering = body.keyword_filtering;
+  if (body.failure_keywords !== undefined) json.failure_keywords = body.failure_keywords;
+  if (body.success_keywords !== undefined) json.success_keywords = body.success_keywords;
+  if (body.start_keywords !== undefined) json.start_keywords = body.start_keywords;
+  if (body.keyword_no_match !== undefined) json.keyword_no_match = body.keyword_no_match;
   return parseMonitor(await api(monitorPath(id), { method: "PATCH", json }));
 }
 
@@ -61,11 +69,20 @@ export async function updateMonitorChannels(id: string, channelIds: string[]): P
   );
 }
 
+export async function updateMonitorGroups(id: string, groupIds: string[]): Promise<Monitor> {
+  return parseMonitor(
+    await api(monitorPath(id, "/groups"), {
+      method: "PUT",
+      json: { group_ids: groupIds },
+    }),
+  );
+}
+
 export async function listPings(id: string, signal?: AbortSignal): Promise<Ping[]> {
   return parsePings(await api(monitorPath(id, "/pings"), { signal }));
 }
 
-export async function listIncidents(id: string, signal?: AbortSignal): Promise<Incident[]> {
+export async function listIncidents(id: string, signal?: AbortSignal): Promise<MonitorIncidents> {
   return parseIncidents(await api(monitorPath(id, "/incidents"), { signal }));
 }
 
@@ -75,7 +92,7 @@ export type MonitorView =
       found: true;
       monitor: Monitor;
       pings: Ping[];
-      incidents: Incident[];
+      incidents: MonitorIncidents;
       projects: Project[];
       channels: Channel[];
     };

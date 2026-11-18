@@ -19,11 +19,13 @@ import {
   testChannel,
   updateChannel,
 } from "@/features/channels/api";
+import { ChannelGroups } from "@/features/channels/channel-groups";
 import { ChannelFields } from "@/features/channels/channel-fields";
 import { ChannelMark } from "@/features/channels/channel-icons";
 import type { Channel, ChannelType } from "@/features/channels/types";
 import {
   CHANNEL_FIELDS,
+  alertModeLabel,
   channelDraftForType,
   channelTypeLabel,
   draftFromChannel,
@@ -33,7 +35,20 @@ import {
   type ChannelFieldErrors,
 } from "@/features/channels/validation";
 
-const CHANNEL_TYPES: readonly ChannelType[] = ["email", "slack", "telegram", "webhook"];
+const CHANNELS_INTRO =
+  "Each channel alerts on down, and on recovery unless it is set to down only.";
+
+const CHANNEL_TYPES: readonly ChannelType[] = [
+  "email",
+  "slack",
+  "discord",
+  "msteams",
+  "telegram",
+  "ntfy",
+  "pagerduty",
+  "apprise",
+  "webhook",
+];
 
 const FIELD_ORDER: ChannelField[] = [
   "name",
@@ -42,8 +57,13 @@ const FIELD_ORDER: ChannelField[] = [
   "webhook_url",
   "bot_token",
   "chat_id",
+  "server_url",
+  "topic",
+  "token",
+  "integration_key",
   "url",
   "secret",
+  "alert_mode",
 ];
 
 const EMPTY_CHANNELS: Channel[] = [];
@@ -108,10 +128,7 @@ export function ChannelList() {
 
   return (
     <Page>
-      <PageHeader
-        title="Channels"
-        description="Every enabled channel receives a down alert and a recovery alert."
-      />
+      <PageHeader title="Channels" description={CHANNELS_INTRO} />
       {state.status === "loading" ? <ChannelGridSkeleton /> : null}
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
       {ready ? (
@@ -132,6 +149,7 @@ export function ChannelList() {
               ))}
             </ul>
           </div>
+          <ChannelGroups channels={channels} />
           <Dialog
             open={groupType !== null && grouped.length > 0}
             title={groupType ? `${channelTypeLabel(groupType)} channels` : "Channels"}
@@ -166,7 +184,7 @@ export function ChannelList() {
           <Dialog
             open={createType !== null}
             title="Create a channel"
-            description="Every enabled channel receives a down alert and a recovery alert."
+            description={CHANNELS_INTRO}
             onClose={() => setCreateType(null)}
             initialFocus="field"
           >
@@ -195,10 +213,17 @@ function ChannelGridSkeleton() {
   );
 }
 
-function destinationOf(channel: Channel): string {
+function destinationOf(channel: Channel): string | null {
   if (channel.type === "email") return channel.config.to;
-  if (channel.type === "slack") return channel.config.webhook_url;
+  if (channel.type === "slack" || channel.type === "discord" || channel.type === "msteams") {
+    return channel.config.webhook_url;
+  }
   if (channel.type === "telegram") return channel.config.chat_id;
+  if (channel.type === "ntfy") {
+    const server = channel.config.server_url.replace(/\/+$/, "");
+    return `${server}/${channel.config.topic}`;
+  }
+  if (channel.type === "pagerduty" || channel.type === "apprise") return null;
   return channel.config.url;
 }
 
@@ -212,6 +237,11 @@ function firstField(prefix: string, errors: ChannelFieldErrors): string | null {
   if (field === "webhook_url") return `${prefix}-webhook`;
   if (field === "bot_token") return `${prefix}-token`;
   if (field === "chat_id") return `${prefix}-chat`;
+  if (field === "server_url") return `${prefix}-server`;
+  if (field === "topic") return `${prefix}-topic`;
+  if (field === "token") return `${prefix}-access-token`;
+  if (field === "integration_key") return `${prefix}-integration-key`;
+  if (field === "alert_mode") return `${prefix}-alert-mode`;
   return `${prefix}-${field}`;
 }
 
@@ -249,8 +279,13 @@ function CreateChannelForm({
       if (keys.includes("webhookUrl")) delete cleared.webhook_url;
       if (keys.includes("botToken")) delete cleared.bot_token;
       if (keys.includes("chatId")) delete cleared.chat_id;
+      if (keys.includes("serverUrl")) delete cleared.server_url;
+      if (keys.includes("topic")) delete cleared.topic;
+      if (keys.includes("token")) delete cleared.token;
+      if (keys.includes("integrationKey")) delete cleared.integration_key;
       if (keys.includes("url")) delete cleared.url;
       if (keys.includes("secret")) delete cleared.secret;
+      if (keys.includes("alertMode")) delete cleared.alert_mode;
       return cleared;
     });
   }
@@ -262,7 +297,7 @@ function CreateChannelForm({
     setErrors(result.errors);
     setFormError(null);
     const invalid = firstField(baseId, result.errors);
-    if (!result.name || !result.config || invalid) {
+    if (!result.name || !result.config || !result.alertMode || invalid) {
       if (invalid) focusField(invalid);
       return;
     }
@@ -277,6 +312,7 @@ function CreateChannelForm({
         type: draft.type,
         config: result.config,
         enabled: draft.enabled,
+        alert_mode: result.alertMode,
       });
       if (request !== requestRef.current) return;
       notify?.("Channel created");
@@ -569,7 +605,7 @@ function ChannelEditor({
     setErrors(result.errors);
     setFormError(null);
     const invalid = firstField(baseId, result.errors);
-    if (!result.name || !result.config || invalid) {
+    if (!result.name || !result.config || !result.alertMode || invalid) {
       if (invalid) focusField(invalid);
       return;
     }
@@ -582,6 +618,7 @@ function ChannelEditor({
         name: result.name,
         config: result.config,
         enabled: draft.enabled,
+        alert_mode: result.alertMode,
       });
       if (request !== requestRef.current) return;
       onSave(updated);
@@ -670,6 +707,7 @@ function TypeIdentity({
   title,
   detail,
   detailMono = false,
+  mode,
   onEdit,
   editLabel,
   editDisabled,
@@ -679,6 +717,7 @@ function TypeIdentity({
   title: string;
   detail: string | null;
   detailMono?: boolean;
+  mode?: string;
   onEdit?: () => void;
   editLabel?: string;
   editDisabled?: boolean;
@@ -711,6 +750,7 @@ function TypeIdentity({
             {detail}
           </p>
         ) : null}
+        {mode ? <p className="mt-0.5 text-sm text-text-muted">{mode}</p> : null}
       </div>
     </div>
   );
@@ -764,6 +804,7 @@ function SingleChannelBox({
           title={label}
           detail={destination}
           detailMono
+          mode={alertModeLabel(channel.alert_mode)}
           editLabel={`Edit ${channel.name}`}
           editDisabled={busy}
           onEdit={onEdit}
@@ -934,9 +975,12 @@ function ChannelGroupRow({
     <li className="flex flex-col gap-3 py-4 first:pt-0">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-text">{channel.name}</p>
-        <p className="mt-0.5 truncate font-mono text-sm text-text-muted" title={destination}>
-          {destination}
-        </p>
+        {destination ? (
+          <p className="mt-0.5 truncate font-mono text-sm text-text-muted" title={destination}>
+            {destination}
+          </p>
+        ) : null}
+        <p className="mt-0.5 text-sm text-text-muted">{alertModeLabel(channel.alert_mode)}</p>
       </div>
       <ChannelActionBar
         channel={channel}

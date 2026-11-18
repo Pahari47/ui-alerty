@@ -42,6 +42,8 @@ export type Monitor = {
   schedule: Schedule;
   ping_token: string;
   ping_url: string;
+  slug: string | null;
+  slug_ping_url: string | null;
   badge_token: string;
   badge_url: string;
   next_expected_at: string | null;
@@ -50,10 +52,27 @@ export type Monitor = {
   updated_at: string;
   channels_customized: boolean;
   channel_ids: string[];
+  group_ids: string[];
   only_post: boolean;
+  description: string | null;
+  keyword_filtering: boolean;
+  failure_keywords: string;
+  success_keywords: string;
+  start_keywords: string;
+  keyword_no_match: KeywordNoMatch;
 };
 
-export type PingKind = "success" | "start" | "fail" | "log";
+export type KeywordNoMatch = "failure" | "ignore";
+
+export type KeywordFilterBody = {
+  keyword_filtering: boolean;
+  failure_keywords: string;
+  success_keywords: string;
+  start_keywords: string;
+  keyword_no_match: KeywordNoMatch;
+};
+
+export type PingKind = "success" | "start" | "fail" | "log" | "ignored";
 
 export type Ping = {
   id: string;
@@ -70,16 +89,37 @@ export type Incident = {
   resolved_at: string | null;
 };
 
+export type MonthDowntime = {
+  starts_at: string;
+  incident_count: number;
+  downtime_seconds: number;
+  uptime_percent: number;
+};
+
+export type MonitorIncidents = {
+  current_month: MonthDowntime;
+  previous_month: MonthDowntime;
+  incidents: Incident[];
+};
+
 export type CreateMonitorBody = {
   name: string;
   grace_period_seconds: number;
   project_id: string | null;
   tags: string[];
   schedule: Schedule;
+  description?: string;
 };
 
+export type UpdateMonitorBody = {
+  only_post?: boolean;
+  project_id?: string | null;
+  description?: string | null;
+} & Partial<KeywordFilterBody>;
+
 const STATUSES = new Set<MonitorStatus>(["new", "up", "down", "paused"]);
-const PING_KINDS = new Set<PingKind>(["success", "start", "fail", "log"]);
+const PING_KINDS = new Set<PingKind>(["success", "start", "fail", "log", "ignored"]);
+const KEYWORD_NO_MATCH = new Set<KeywordNoMatch>(["failure", "ignore"]);
 
 function parseTagBadges(value: unknown): TagBadge[] {
   if (!Array.isArray(value)) missing("tag_badges");
@@ -125,6 +165,8 @@ export function parseMonitor(value: unknown): Monitor {
     schedule: parseSchedule(value.schedule),
     ping_token: requireString(value, "ping_token"),
     ping_url: requireString(value, "ping_url"),
+    slug: requireNullableString(value, "slug"),
+    slug_ping_url: requireNullableString(value, "slug_ping_url"),
     badge_token: requireString(value, "badge_token"),
     badge_url: requireString(value, "badge_url"),
     next_expected_at: requireNullableString(value, "next_expected_at"),
@@ -133,8 +175,21 @@ export function parseMonitor(value: unknown): Monitor {
     updated_at: requireString(value, "updated_at"),
     channels_customized: requireBoolean(value, "channels_customized"),
     channel_ids: requireStringList(value, "channel_ids"),
+    group_ids: requireStringList(value, "group_ids"),
     only_post: requireBoolean(value, "only_post"),
+    description: requireNullableString(value, "description"),
+    keyword_filtering: requireBoolean(value, "keyword_filtering"),
+    failure_keywords: requireString(value, "failure_keywords"),
+    success_keywords: requireString(value, "success_keywords"),
+    start_keywords: requireString(value, "start_keywords"),
+    keyword_no_match: parseKeywordNoMatch(value),
   };
+}
+
+function parseKeywordNoMatch(value: Record<string, unknown>): KeywordNoMatch {
+  const match = requireString(value, "keyword_no_match");
+  if (!KEYWORD_NO_MATCH.has(match as KeywordNoMatch)) missing("keyword_no_match");
+  return match as KeywordNoMatch;
 }
 
 export function parseMonitors(value: unknown): Monitor[] {
@@ -159,7 +214,23 @@ export function parsePings(value: unknown): Ping[] {
   });
 }
 
-export function parseIncidents(value: unknown): Incident[] {
+function requireFiniteNumber(record: Record<string, unknown>, field: string): number {
+  const value = record[field];
+  if (typeof value !== "number" || !Number.isFinite(value)) missing(field);
+  return value;
+}
+
+function parseMonthDowntime(value: unknown, field: string): MonthDowntime {
+  if (!isRecord(value)) missing(field);
+  return {
+    starts_at: requireString(value, "starts_at"),
+    incident_count: requireInteger(value, "incident_count"),
+    downtime_seconds: requireFiniteNumber(value, "downtime_seconds"),
+    uptime_percent: requireFiniteNumber(value, "uptime_percent"),
+  };
+}
+
+function parseIncidentRows(value: unknown): Incident[] {
   if (!Array.isArray(value)) missing("incidents");
   return value.map((item) => {
     if (!isRecord(item)) missing("incident");
@@ -169,4 +240,13 @@ export function parseIncidents(value: unknown): Incident[] {
       resolved_at: requireNullableString(item, "resolved_at"),
     };
   });
+}
+
+export function parseIncidents(value: unknown): MonitorIncidents {
+  if (!isRecord(value)) missing("incidents");
+  return {
+    current_month: parseMonthDowntime(value.current_month, "current_month"),
+    previous_month: parseMonthDowntime(value.previous_month, "previous_month"),
+    incidents: parseIncidentRows(value.incidents),
+  };
 }

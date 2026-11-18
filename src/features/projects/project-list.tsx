@@ -502,6 +502,12 @@ function ProjectRow({
         </div>
         {error && !renameOpen ? <FormAlert message={error} /> : null}
         <CodeRow label="Badge" code={project.badge_url} appearance="light" />
+        <div className="flex min-w-0 flex-col gap-2">
+          <CodeRow label="Ping key" code={project.ping_key} appearance="light" />
+          <p className="text-sm leading-6 text-text-muted">
+            A job can ping /ping/{"{ping key}"}/{"{slug}"}.
+          </p>
+        </div>
       </div>
       <div
         id={monitorsId}

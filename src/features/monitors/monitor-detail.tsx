@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CheckboxField } from "@/components/ui/field";
+import { CheckboxField, SelectField } from "@/components/ui/field";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
 import { Page, PageHeader } from "@/components/ui/page";
 import { StatBlock } from "@/components/ui/stat-block";
@@ -19,6 +19,7 @@ import { ApiError, isAbortError } from "@/lib/api";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import {
+  cloneMonitor,
   deleteMonitor,
   loadMonitorView,
   pauseMonitor,
@@ -27,17 +28,34 @@ import {
 } from "@/features/monitors/api";
 import type { Channel } from "@/features/channels/types";
 import { CopySnippet } from "@/features/monitors/copy-snippet";
+import { MonitorDescriptionForm } from "@/features/monitors/description-form";
+import { KeywordFilteringForm } from "@/features/monitors/keyword-filtering-form";
 import {
+  formatDowntimeSeconds,
+  formatUptimePercent,
   graceInWords,
   pingHistoryLabel,
   formatDuration,
   runningStatusLabel,
   scheduleInWords,
+  utcMonthLabel,
 } from "@/features/monitors/format";
 import { projectLabel } from "@/features/monitors/group";
 import { MonitorChannels } from "@/features/monitors/monitor-channels";
-import { cronCommand, curlCommand, endpointCommand, pythonCommand } from "@/features/monitors/snippets";
-import type { Incident, Monitor, Ping } from "@/features/monitors/types";
+import {
+  cronCommand,
+  curlCommand,
+  endpointCommand,
+  goCommand,
+  nodeCommand,
+  phpCommand,
+  powershellCommand,
+  pythonCommand,
+  rubyCommand,
+  shellCommand,
+  shellWithStartCommand,
+} from "@/features/monitors/snippets";
+import type { Incident, Monitor, MonitorIncidents, MonthDowntime, Ping } from "@/features/monitors/types";
 import type { Project } from "@/features/projects/types";
 
 export function MonitorDetail({ id }: { id: string }) {
@@ -159,7 +177,7 @@ function MonitorReady({
   id: string;
   monitor: Monitor;
   pings: Ping[];
-  incidents: Incident[];
+  incidents: MonitorIncidents;
   projects: Project[];
   channels: Channel[];
   onMonitor: (monitor: Monitor) => void;
@@ -208,16 +226,18 @@ function MonitorReady({
         />
         <StatBlock label="Schedule" value={scheduleInWords(monitor.schedule)} />
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
-        <span>{projectLabel(projects, monitor.project_id)}</span>
-        <span>Grace {graceInWords(monitor.grace_period_seconds)}</span>
-        {monitor.tags.length > 0 ? (
-          <span className="flex flex-wrap gap-1">
-            {monitor.tags.map((tag) => (
-              <Badge key={tag}>{tag}</Badge>
-            ))}
-          </span>
-        ) : null}
+      <div className="flex flex-col gap-4">
+        <ProjectControl id={id} monitor={monitor} projects={projects} onMonitor={onMonitor} />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
+          <span>Grace {graceInWords(monitor.grace_period_seconds)}</span>
+          {monitor.tags.length > 0 ? (
+            <span className="flex flex-wrap gap-1">
+              {monitor.tags.map((tag) => (
+                <Badge key={tag}>{tag}</Badge>
+              ))}
+            </span>
+          ) : null}
+        </div>
       </div>
       <HistoryBar pings={pings} />
       <Panel>
@@ -243,13 +263,26 @@ function MonitorReady({
         <PanelHeader title="Ping commands" description="Send a POST when the job finishes." />
         <PanelBody className="flex flex-col gap-5">
           <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
+          {monitor.slug_ping_url ? (
+            <div className="flex min-w-0 flex-col gap-4">
+              <CopySnippet label="Token URL" code={monitor.ping_url} compact />
+              <CopySnippet label="Slug URL" code={monitor.slug_ping_url} compact />
+            </div>
+          ) : null}
           <CopySnippet label="curl" code={curl} />
           <CopySnippet label="Python" code={pythonCommand(monitor.ping_url)} />
+          <CopySnippet label="Ruby" code={rubyCommand(monitor.ping_url)} />
+          <CopySnippet label="PHP" code={phpCommand(monitor.ping_url)} />
+          <CopySnippet label="Go" code={goCommand(monitor.ping_url)} />
+          <CopySnippet label="Node" code={nodeCommand(monitor.ping_url)} />
+          <CopySnippet label="PowerShell" code={powershellCommand(monitor.ping_url)} />
           <CopySnippet
             label="cron"
             code={cron.command}
             note={cron.expressible ? undefined : "Cron cannot express that interval."}
           />
+          <CopySnippet label="Shell" code={shellCommand(monitor.ping_url)} />
+          <CopySnippet label="Shell with start" code={shellWithStartCommand(monitor.ping_url)} />
         <div className="flex flex-col gap-4 border-t border-border pt-5">
           <h3 className="text-sm font-semibold text-text">Start, fail, and log</h3>
           <CopySnippet label="Start" code={endpointCommand(monitor.ping_url, "/start")} compact />
@@ -258,6 +291,9 @@ function MonitorReady({
         </div>
         </PanelBody>
       </Panel>
+      <KeywordFilteringForm id={id} monitor={monitor} onMonitor={onMonitor} />
+      <MonitorDescriptionForm id={id} monitor={monitor} onMonitor={onMonitor} />
+      <Runbook description={monitor.description} />
       <Panel>
         <PanelHeader title="Ping history" />
         <PanelBody>
@@ -284,15 +320,47 @@ function MonitorReady({
       </Panel>
       <Panel>
         <PanelHeader title="Incidents" description="Each row is a period this monitor was down." />
-        <PanelBody>
-        {incidents.length === 0 ? (
-          <p className="text-sm text-text">No incidents. A missed ping will show up here.</p>
-        ) : (
-          <IncidentTimeline incidents={incidents} />
-        )}
+        <PanelBody className="flex flex-col gap-6">
+          <DowntimeSummary current={incidents.current_month} previous={incidents.previous_month} />
+          <div className="border-t border-border pt-5">
+            {incidents.incidents.length === 0 ? (
+              <p className="text-sm text-text">No incidents. A missed ping will show up here.</p>
+            ) : (
+              <IncidentTimeline incidents={incidents.incidents} />
+            )}
+          </div>
         </PanelBody>
       </Panel>
     </div>
+  );
+}
+
+function DowntimeSummary({
+  current,
+  previous,
+}: {
+  current: MonthDowntime;
+  previous: MonthDowntime;
+}) {
+  return (
+    <div className="flex flex-col">
+      <MonthSummary month={current} />
+      <MonthSummary month={previous} className="mt-6 border-t border-border pt-6" />
+    </div>
+  );
+}
+
+function MonthSummary({ month, className }: { month: MonthDowntime; className?: string }) {
+  const label = utcMonthLabel(month.starts_at);
+  return (
+    <section aria-label={label} className={className}>
+      <h3 className="text-sm font-semibold text-text">{label}</h3>
+      <div className="mt-3 grid grid-cols-3 gap-x-4">
+        <StatBlock label="Incidents" value={month.incident_count} />
+        <StatBlock label="Downtime" value={formatDowntimeSeconds(month.downtime_seconds)} />
+        <StatBlock label="Uptime" value={formatUptimePercent(month.uptime_percent)} />
+      </div>
+    </section>
   );
 }
 
@@ -310,7 +378,7 @@ function IncidentTimeline({ incidents }: { incidents: Incident[] }) {
   }, []);
 
   return (
-    <ol className="mt-4">
+    <ol>
       {incidents.map((incident, index) => {
         const open = incident.resolved_at === null;
         const Icon = open ? CircleAlert : CircleCheck;
@@ -355,6 +423,21 @@ function incidentDuration(incident: Incident, now: number | null): string | null
   const end = incident.resolved_at ? Date.parse(incident.resolved_at) : now;
   if (end === null || Number.isNaN(end)) return null;
   return formatDuration(Math.max(0, end - start));
+}
+
+function Runbook({ description }: { description: string | null }) {
+  const titleId = useId();
+  const text = description?.trim() ?? "";
+  if (!text) return null;
+
+  return (
+    <Panel aria-labelledby={titleId}>
+      <PanelHeader id={titleId} title="Runbook" />
+      <PanelBody>
+        <p className="max-w-[65ch] text-sm leading-6 whitespace-pre-wrap break-words text-text">{text}</p>
+      </PanelBody>
+    </Panel>
+  );
 }
 
 function HistoryBar({ pings }: { pings: Ping[] }) {
@@ -502,6 +585,91 @@ function StatusLine({ monitor }: { monitor: Monitor }): ReactNode {
   return "Paused.";
 }
 
+type MonitorAction = "pause" | "resume" | "delete" | "clone";
+
+function ProjectControl({
+  id,
+  monitor,
+  projects,
+  onMonitor,
+}: {
+  id: string;
+  monitor: Monitor;
+  projects: Project[];
+  onMonitor: (monitor: Monitor) => void;
+}) {
+  const selectId = useId();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+  const pendingRef = useRef(false);
+  const requestRef = useRef(0);
+  const current = monitor.project_id ?? "";
+  const value = draft ?? current;
+  const options = projectOptions(projects, monitor.project_id);
+
+  useLayoutEffect(() => {
+    return () => {
+      requestRef.current += 1;
+    };
+  }, []);
+
+  async function move(next: string) {
+    if (next === current || pendingRef.current) return;
+    pendingRef.current = true;
+    setDraft(next);
+    setPending(true);
+    setError(null);
+    const request = requestRef.current + 1;
+    requestRef.current = request;
+    try {
+      const updated = await updateMonitor(id, { project_id: next === "" ? null : next });
+      if (request !== requestRef.current) return;
+      onMonitor(updated);
+      setDraft(null);
+      pendingRef.current = false;
+      setPending(false);
+    } catch (caught) {
+      if (request !== requestRef.current) return;
+      setDraft(null);
+      setError(messageOf(caught, "Could not move this monitor."));
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="w-full max-w-xs" aria-busy={pending || undefined}>
+      <SelectField
+        id={selectId}
+        label="Project"
+        name="project_id"
+        value={value}
+        options={options}
+        disabled={pending}
+        error={error ?? undefined}
+        onChange={(next) => {
+          void move(next);
+        }}
+      />
+    </div>
+  );
+}
+
+function projectOptions(
+  projects: Project[],
+  projectId: string | null,
+): Array<{ value: string; label: string }> {
+  const options = [
+    { value: "", label: "No project" },
+    ...projects.map((project) => ({ value: project.id, label: project.name })),
+  ];
+  if (projectId && !options.some((option) => option.value === projectId)) {
+    options.push({ value: projectId, label: projectLabel(projects, projectId) });
+  }
+  return options;
+}
+
 function MonitorActions({
   id,
   monitor,
@@ -512,7 +680,7 @@ function MonitorActions({
   onMonitor: (monitor: Monitor) => void;
 }) {
   const router = useRouter();
-  const [pending, setPending] = useState<"pause" | "resume" | "delete" | null>(null);
+  const [pending, setPending] = useState<MonitorAction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const requestRef = useRef(0);
 
@@ -522,7 +690,7 @@ function MonitorActions({
     };
   }, []);
 
-  async function run(action: "pause" | "resume" | "delete") {
+  async function run(action: MonitorAction) {
     if (pending) return;
     setPending(action);
     setError(null);
@@ -535,13 +703,24 @@ function MonitorActions({
         router.push("/monitors");
         return;
       }
+      if (action === "clone") {
+        const created = await cloneMonitor(id);
+        if (request !== requestRef.current) return;
+        router.push(`/monitors/${created.id}`);
+        return;
+      }
       const updated = action === "pause" ? await pauseMonitor(id) : await resumeMonitor(id);
       if (request !== requestRef.current) return;
       onMonitor(updated);
       setPending(null);
     } catch (caught) {
       if (request !== requestRef.current) return;
-      setError(messageOf(caught, "Could not update this monitor."));
+      setError(
+        messageOf(
+          caught,
+          action === "clone" ? "Could not clone this monitor." : "Could not update this monitor.",
+        ),
+      );
       setPending(null);
     }
   }
@@ -588,6 +767,19 @@ function MonitorActions({
             Resume
           </Button>
         ) : null}
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          aria-busy={pending === "clone"}
+          pending={pending === "clone"}
+          pendingLabel="Cloning"
+          onClick={() => {
+            void run("clone");
+          }}
+        >
+          Clone
+        </Button>
         <ConfirmAction
           label="Delete"
           question="Delete this monitor? Its ping URL will stop working."

@@ -3,12 +3,14 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { SelectField, TextField } from "@/components/ui/field";
+import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
+import { fieldLabelClass } from "@/components/ui/form-field";
 import { FormAlert } from "@/components/ui/states";
 import { cx } from "@/components/ui/cx";
 import { applyApiError } from "@/lib/form-error";
 import { createMonitor } from "@/features/monitors/api";
 import {
+  DESCRIPTION_HINT,
   MONITOR_FIELDS,
   validateMonitorForm,
   type MonitorField,
@@ -24,10 +26,18 @@ const FIELD_ORDER: MonitorField[] = [
   "grace",
   "tags",
   "project_id",
+  "description",
 ];
 
 const TAG_HINT =
   "Optional. Tags are stored lowercased and must match ^[a-z0-9]+(?:-[a-z0-9]+)*$, like nightly-backup. Separate tags with spaces or commas.";
+
+const CRON_EXAMPLES = [
+  { label: "every hour", expression: "0 * * * *" },
+  { label: "every day at 06:00", expression: "0 6 * * *" },
+  { label: "weekdays at 09:00", expression: "0 9 * * 1-5" },
+  { label: "the first day of the month", expression: "0 0 1 * *" },
+] as const;
 
 export function CreateMonitorForm({ projects }: { projects: Project[] }) {
   const router = useRouter();
@@ -43,6 +53,7 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
   const [graceMinutes, setGraceMinutes] = useState("5");
   const [projectId, setProjectId] = useState("");
   const [tags, setTags] = useState("");
+  const [description, setDescription] = useState("");
   const [fieldErrors, setFieldErrors] = useState<MonitorFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -82,6 +93,7 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
       graceMinutes,
       projectId,
       tags,
+      description,
     });
     setFieldErrors(result.errors);
     setFormError(null);
@@ -195,24 +207,33 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
           </div>
         ) : (
           <div className="grid gap-4">
-            <TextField
-              id={fieldId("expression")}
-              label="Expression"
-              name="expression"
-              value={expression}
-              required
-              disabled={pending}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="0 9 * * 1-5"
-              error={fieldErrors.expression}
-              hint="Five cron fields, such as 0 9 * * 1-5."
-              onChange={(value) => {
-                setExpression(value);
-                clearField("expression");
-              }}
-            />
+            <div className="grid gap-3">
+              <TextField
+                id={fieldId("expression")}
+                label="Expression"
+                name="expression"
+                value={expression}
+                required
+                disabled={pending}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="0 9 * * 1-5"
+                error={fieldErrors.expression}
+                hint="Five cron fields, such as 0 9 * * 1-5."
+                onChange={(value) => {
+                  setExpression(value);
+                  clearField("expression");
+                }}
+              />
+              <CronExamples
+                pending={pending}
+                onSelect={(value) => {
+                  setExpression(value);
+                  clearField("expression");
+                }}
+              />
+            </div>
             <TextField
               id={fieldId("timezone")}
               label="Timezone"
@@ -288,11 +309,59 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
             clearField("tags");
           }}
         />
+        <TextAreaField
+          id={fieldId("description")}
+          label="Description"
+          name="description"
+          value={description}
+          disabled={pending}
+          maxLength={2000}
+          rows={4}
+          error={fieldErrors.description}
+          hint={DESCRIPTION_HINT}
+          onChange={(value) => {
+            setDescription(value);
+            clearField("description");
+          }}
+        />
       </div>
       <Button type="submit" className="w-full" pending={pending} pendingLabel="Creating monitor">
         Create monitor
       </Button>
     </form>
+  );
+}
+
+function CronExamples({
+  pending,
+  onSelect,
+}: {
+  pending: boolean;
+  onSelect: (expression: string) => void;
+}) {
+  return (
+    <fieldset className="flex min-w-0 flex-col gap-2 border-0 p-0">
+      <legend className={fieldLabelClass}>Examples</legend>
+      <div className="grid gap-2">
+        {CRON_EXAMPLES.map((example) => (
+          <Button
+            key={example.expression}
+            type="button"
+            variant="secondary"
+            disabled={pending}
+            className="w-full py-2"
+            onClick={() => onSelect(example.expression)}
+          >
+            <span className="flex w-full min-w-0 items-center justify-between gap-3">
+              <span className="min-w-0 text-left">{example.label}</span>
+              <span className="shrink-0 font-mono text-xs font-normal text-text-muted">
+                {example.expression}
+              </span>
+            </span>
+          </Button>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 
