@@ -2,64 +2,218 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Stored choice wins. With no data-theme, the media query follows the OS. */
+:root {
+  color-scheme: light;
+  --bg: #FAF9F7;
+  --surface: #F1EFEC;
+  --card: #FFFFFF;
+  --border: #E7E4DF;
+  --border-strong: #D5D1CB;
+  --text: #1A1A1A;
+  --text-muted: #5F5F5F;
+  --text-subtle: #6B6B6B;
+  --brand: #264F33;
+  --brand-hover: #1E3F29;
+  --brand-text: #264F33;
+  --on-accent: #FFFFFF;
+  --nav-active-bg: #264F33;
+  --nav-active-text: #FFFFFF;
+  --success-tint: #E3F4E8;
+  --up: #217646;
+  --up-soft: #E3F4E8;
+  --danger: #C0392B;
+  --danger-soft: #F8E4E1;
+  --warning: #B7791F;
+  --warning-soft: #F8EED4;
+  --pending: #5F5F5F;
+  --pending-soft: #F1EFEC;
+  --code-bg: #2A2726;
+  --code-text: #F4F1EE;
+
+  --color-bg: var(--bg);
+  --color-paper: var(--bg);
+  --color-background: var(--bg);
+  --color-surface-muted: var(--surface);
+  --color-sidebar: var(--surface);
+  --color-secondary: var(--surface);
+  --color-surface: var(--card);
+  --color-card: var(--card);
+  --color-popover: var(--card);
+  --color-border: var(--border);
+  --color-line: var(--border);
+  --color-input: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-ink: var(--text);
+  --color-foreground: var(--text);
+  --color-card-foreground: var(--text);
+  --color-popover-foreground: var(--text);
+  --color-secondary-foreground: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-muted: var(--text-muted);
+  --color-muted-foreground: var(--text-muted);
+  --color-paused: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+  --color-accent: var(--brand);
+  --color-blaze: var(--brand);
+  --color-primary: var(--brand);
+  --color-ring: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-accent-hover: var(--brand-hover);
+  --color-accent-soft: var(--success-tint);
+  --color-on-accent: var(--on-accent);
+  --color-primary-foreground: var(--on-accent);
+  --color-nav-active: var(--nav-active-bg);
+  --color-nav-active-text: var(--nav-active-text);
+  --color-up: var(--up);
+  --color-up-soft: var(--up-soft);
+  --color-down: var(--danger);
+  --color-destructive: var(--danger);
+  --color-down-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-new: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-pending: var(--pending);
+  --color-pending-soft: var(--pending-soft);
+  --color-code-bg: var(--code-bg);
+  --color-code-text: var(--code-text);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0F1411;
+  --surface: #141A16;
+  --card: #1A211C;
+  --border: #27302A;
+  --border-strong: #354039;
+  --text: #ECEFEA;
+  --text-muted: #9AA59D;
+  --text-subtle: #8E9992;
+  --brand: #3F8F5B;
+  --brand-hover: #4FA46C;
+  --brand-text: #6CC38A;
+  --on-accent: #0F1411;
+  --nav-active-bg: #1F3A28;
+  --nav-active-text: #8FE0AA;
+  --success-tint: #16291D;
+  --up: #6CC38A;
+  --up-soft: #16291D;
+  --danger: #F06B5B;
+  --danger-soft: #2C1816;
+  --warning: #E3B04B;
+  --warning-soft: #2A2416;
+  --pending: #9AA59D;
+  --pending-soft: #141A16;
+  --code-bg: #0A0D0B;
+  --code-text: #ECEFEA;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0F1411;
+    --surface: #141A16;
+    --card: #1A211C;
+    --border: #27302A;
+    --border-strong: #354039;
+    --text: #ECEFEA;
+    --text-muted: #9AA59D;
+    --text-subtle: #8E9992;
+    --brand: #3F8F5B;
+    --brand-hover: #4FA46C;
+    --brand-text: #6CC38A;
+    --on-accent: #0F1411;
+    --nav-active-bg: #1F3A28;
+    --nav-active-text: #8FE0AA;
+    --success-tint: #16291D;
+    --up: #6CC38A;
+    --up-soft: #16291D;
+    --danger: #F06B5B;
+    --danger-soft: #2C1816;
+    --warning: #E3B04B;
+    --warning-soft: #2A2416;
+    --pending: #9AA59D;
+    --pending-soft: #141A16;
+    --code-bg: #0A0D0B;
+    --code-text: #ECEFEA;
+  }
+}
+
+/* `dark:` follows the same choice as the palette, including an OS default. */
+@custom-variant dark {
+  &:where(:root[data-theme="dark"], :root[data-theme="dark"] *) {
+    @slot;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-paper: var(--bg);
+  --color-background: var(--bg);
+
+  --color-surface-muted: var(--surface);
+  --color-sidebar: var(--surface);
+  --color-secondary: var(--surface);
+
+  --color-surface: var(--card);
+  --color-card: var(--card);
+  --color-popover: var(--card);
+
+  --color-border: var(--border);
+  --color-line: var(--border);
+  --color-input: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-text: var(--text);
+  --color-ink: var(--text);
+  --color-foreground: var(--text);
+  --color-card-foreground: var(--text);
+  --color-popover-foreground: var(--text);
+  --color-secondary-foreground: var(--text);
+
+  --color-text-muted: var(--text-muted);
+  --color-muted: var(--text-muted);
+  --color-muted-foreground: var(--text-muted);
+  --color-paused: var(--text-muted);
+  --color-text-subtle: var(--text-subtle);
+
+  --color-accent: var(--brand);
+  --color-blaze: var(--brand);
+  --color-primary: var(--brand);
+  --color-ring: var(--brand);
+  --color-brand-text: var(--brand-text);
+  --color-accent-hover: var(--brand-hover);
+  --color-accent-soft: var(--success-tint);
+  --color-on-accent: var(--on-accent);
+  --color-primary-foreground: var(--on-accent);
+
+  --color-nav-active: var(--nav-active-bg);
+  --color-nav-active-text: var(--nav-active-text);
+
+  --color-up: var(--up);
+  --color-up-soft: var(--up-soft);
+  --color-down: var(--danger);
+  --color-destructive: var(--danger);
+  --color-down-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-new: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-pending: var(--pending);
+  --color-pending-soft: var(--pending-soft);
+  --color-code-bg: var(--code-bg);
+  --color-code-text: var(--code-text);
+
+  --default-border-color: var(--border);
+}
+
 @theme {
-  /* surfaces */
-  --color-bg: #fcfaf8;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f5f2ee;
-  --color-border: #e7e2dc;
-  --color-border-strong: #d6d0c8;
-
-  /* text */
-  --color-text: #1c1917;
-  --color-text-muted: #57534e;
-  --color-text-subtle: #78716c;
-
-  /* accent: forest green */
-  --color-accent: #14532d;
-  --color-accent-hover: #166534;
-  --color-accent-soft: #dcfce7;
-
-  /* status */
-  --color-up: #15803d;
-  --color-up-soft: #dcfce7;
-  --color-down: #b91c1c;
-  --color-down-soft: #fee2e2;
-  --color-warning: #b45309;
-  --color-warning-soft: #fef3c7;
-  --color-pending: #57534e;
-  --color-pending-soft: #f5f2ee;
-
-  /* code */
-  --color-code-bg: #292524;
-  --color-code-text: #fafaf9;
-
-  /* names already used by marketing and older screens */
-  --color-paper: #fcfaf8;
-  --color-sidebar: #f5f2ee;
-  --color-ink: #1c1917;
-  --color-blaze: #14532d;
-  --color-card: #ffffff;
-  --color-muted: #57534e;
-  --color-line: #e7e2dc;
-  --color-new: #b45309;
-  --color-paused: #57534e;
-
-  /* shadcn semantic utilities that do not reuse the names above */
-  --color-background: #fcfaf8;
-  --color-foreground: #1c1917;
-  --color-primary: #14532d;
-  --color-primary-foreground: #ffffff;
-  --color-secondary: #f5f2ee;
-  --color-secondary-foreground: #1c1917;
-  --color-popover: #ffffff;
-  --color-popover-foreground: #1c1917;
-  --color-card-foreground: #1c1917;
-  --color-destructive: #b91c1c;
-  --color-ring: #14532d;
-  --color-input: #e7e2dc;
-  --color-muted-foreground: #57534e;
-
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, sfmono-regular, menlo, monaco, consolas, monospace;
 
@@ -70,15 +224,9 @@
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 8px;
-
-  --default-border-color: var(--color-border);
 }
 
 @layer base {
-  html {
-    color-scheme: light;
-  }
-
   body {
     background-color: var(--color-bg);
     color: var(--color-text);
@@ -118,12 +266,14 @@ dialog:modal {
 :root {
   --background: var(--color-bg);
   --foreground: var(--color-text);
-  --card: var(--color-surface);
+  /* --card and --border are the palette values above. Pointing them back at
+     --color-surface / --color-border would cycle, since those theme tokens
+     are var(--card) and var(--border). */
   --card-foreground: var(--color-text);
   --popover: var(--color-surface);
   --popover-foreground: var(--color-text);
   --primary: var(--color-accent);
-  --primary-foreground: var(--color-surface);
+  --primary-foreground: var(--color-on-accent);
   --secondary: var(--color-surface-muted);
   --secondary-foreground: var(--color-text);
   --muted: var(--color-surface-muted);
@@ -131,8 +281,43 @@ dialog:modal {
   --accent: var(--color-accent-soft);
   --accent-foreground: var(--color-accent);
   --destructive: var(--color-down);
-  --border: var(--color-border);
   --input: var(--color-border);
   --ring: var(--color-accent);
   --radius: 8px;
+}
+
+/* Wordmark: the PNG ink is too dark on the dark background, so mask it. */
+.alerty-mark {
+  background-image: url("/alerty-logo.png");
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: contain;
+}
+
+:root[data-theme="dark"] .alerty-mark {
+  background-color: var(--brand-text);
+  background-image: none;
+  -webkit-mask-image: url("/alerty-logo.png");
+  mask-image: url("/alerty-logo.png");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: left center;
+  mask-position: left center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .alerty-mark {
+    background-color: var(--brand-text);
+    background-image: none;
+    -webkit-mask-image: url("/alerty-logo.png");
+    mask-image: url("/alerty-logo.png");
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: left center;
+    mask-position: left center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+  }
 }

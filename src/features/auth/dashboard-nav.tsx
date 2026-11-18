@@ -44,7 +44,7 @@ export function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
               "group/nav relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-150",
               "md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0",
               current
-                ? "bg-accent text-surface"
+                ? "bg-nav-active text-nav-active-text"
                 : "text-text-muted hover:bg-border hover:text-text-subtle",
             )}
             onClick={() => {
@@ -54,7 +54,7 @@ export function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
             <span
               aria-hidden="true"
               className={cx(
-                "absolute top-2.5 bottom-2.5 left-0 w-0.5 rounded-full bg-surface transition-opacity duration-150",
+                "absolute top-2.5 bottom-2.5 left-0 w-0.5 rounded-full bg-nav-active-text transition-opacity duration-150",
                 current ? "opacity-100" : "opacity-0",
                 "md:group-data-[collapsed=true]/sidebar:hidden",
               )}
@@ -63,7 +63,7 @@ export function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
               aria-hidden="true"
               className={cx(
                 "size-[18px] shrink-0",
-                current ? "text-surface" : "text-text-muted group-hover/nav:text-text-subtle",
+                current ? "text-nav-active-text" : "text-text-muted group-hover/nav:text-text-subtle",
               )}
               strokeWidth={1.75}
             />
