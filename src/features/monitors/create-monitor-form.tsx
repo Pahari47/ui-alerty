@@ -3,12 +3,13 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { SelectField, TextField } from "@/components/ui/field";
+import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { FormAlert } from "@/components/ui/states";
 import { cx } from "@/components/ui/cx";
 import { applyApiError } from "@/lib/form-error";
 import { createMonitor } from "@/features/monitors/api";
 import {
+  DESCRIPTION_HINT,
   MONITOR_FIELDS,
   validateMonitorForm,
   type MonitorField,
@@ -24,6 +25,7 @@ const FIELD_ORDER: MonitorField[] = [
   "grace",
   "tags",
   "project_id",
+  "description",
 ];
 
 const TAG_HINT =
@@ -43,6 +45,7 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
   const [graceMinutes, setGraceMinutes] = useState("5");
   const [projectId, setProjectId] = useState("");
   const [tags, setTags] = useState("");
+  const [description, setDescription] = useState("");
   const [fieldErrors, setFieldErrors] = useState<MonitorFieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -82,6 +85,7 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
       graceMinutes,
       projectId,
       tags,
+      description,
     });
     setFieldErrors(result.errors);
     setFormError(null);
@@ -286,6 +290,21 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
           onChange={(value) => {
             setTags(value);
             clearField("tags");
+          }}
+        />
+        <TextAreaField
+          id={fieldId("description")}
+          label="Description"
+          name="description"
+          value={description}
+          disabled={pending}
+          maxLength={2000}
+          rows={4}
+          error={fieldErrors.description}
+          hint={DESCRIPTION_HINT}
+          onChange={(value) => {
+            setDescription(value);
+            clearField("description");
           }}
         />
       </div>

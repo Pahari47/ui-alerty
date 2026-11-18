@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +27,7 @@ import {
 } from "@/features/monitors/api";
 import type { Channel } from "@/features/channels/types";
 import { CopySnippet } from "@/features/monitors/copy-snippet";
+import { MonitorDescriptionForm } from "@/features/monitors/description-form";
 import {
   graceInWords,
   pingHistoryLabel,
@@ -258,6 +259,8 @@ function MonitorReady({
         </div>
         </PanelBody>
       </Panel>
+      <MonitorDescriptionForm id={id} monitor={monitor} onMonitor={onMonitor} />
+      <Runbook description={monitor.description} />
       <Panel>
         <PanelHeader title="Ping history" />
         <PanelBody>
@@ -355,6 +358,21 @@ function incidentDuration(incident: Incident, now: number | null): string | null
   const end = incident.resolved_at ? Date.parse(incident.resolved_at) : now;
   if (end === null || Number.isNaN(end)) return null;
   return formatDuration(Math.max(0, end - start));
+}
+
+function Runbook({ description }: { description: string | null }) {
+  const titleId = useId();
+  const text = description?.trim() ?? "";
+  if (!text) return null;
+
+  return (
+    <Panel aria-labelledby={titleId}>
+      <PanelHeader id={titleId} title="Runbook" />
+      <PanelBody>
+        <p className="max-w-[65ch] text-sm leading-6 whitespace-pre-wrap break-words text-text">{text}</p>
+      </PanelBody>
+    </Panel>
+  );
 }
 
 function HistoryBar({ pings }: { pings: Ping[] }) {

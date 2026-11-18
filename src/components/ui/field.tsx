@@ -1,6 +1,7 @@
 "use client";
 
 import { FieldError, FormField, fieldDescribedBy } from "@/components/ui/form-field";
+import { cx } from "@/components/ui/cx";
 import { Input, controlClass } from "@/components/ui/input";
 
 export function TextField({
@@ -64,6 +65,56 @@ export function TextField({
         placeholder={placeholder}
         aria-invalid={error ? true : undefined}
         aria-describedby={fieldDescribedBy(id, hint, error)}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </FormField>
+  );
+}
+
+export function TextAreaField({
+  id,
+  label,
+  name,
+  value,
+  onChange,
+  error,
+  hint,
+  disabled = false,
+  required = false,
+  maxLength,
+  rows = 4,
+  placeholder,
+  spellCheck,
+}: {
+  id: string;
+  label: string;
+  name: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  hint?: string;
+  disabled?: boolean;
+  required?: boolean;
+  maxLength?: number;
+  rows?: number;
+  placeholder?: string;
+  spellCheck?: boolean;
+}) {
+  return (
+    <FormField id={id} label={label} hint={hint} error={error}>
+      <textarea
+        id={id}
+        name={name}
+        value={value}
+        required={required}
+        disabled={disabled}
+        rows={rows}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        spellCheck={spellCheck}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={fieldDescribedBy(id, hint, error)}
+        className={cx(controlClass, "resize-y py-2 leading-6 placeholder:text-text-subtle")}
         onChange={(event) => onChange(event.target.value)}
       />
     </FormField>

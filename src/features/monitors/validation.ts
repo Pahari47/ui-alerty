@@ -12,7 +12,8 @@ export type MonitorField =
   | "timezone"
   | "grace"
   | "tags"
-  | "project_id";
+  | "project_id"
+  | "description";
 
 export type MonitorFieldErrors = Partial<Record<MonitorField, string>>;
 
@@ -25,7 +26,21 @@ export const MONITOR_FIELDS: readonly MonitorField[] = [
   "grace",
   "tags",
   "project_id",
+  "description",
 ];
+
+export const DESCRIPTION_HINT =
+  "Shown on the monitor page and in down and recovery alerts. Leave empty for no description.";
+
+const MAX_DESCRIPTION_LENGTH = 2000;
+
+export function readDescription(value: string): { description: string | null } | { error: string } {
+  const trimmed = value.trim();
+  if (trimmed.length > MAX_DESCRIPTION_LENGTH) {
+    return { error: "Description must be at most 2000 characters." };
+  }
+  return { description: trimmed ? trimmed : null };
+}
 
 export type MonitorFormInput = {
   name: string;
@@ -37,6 +52,7 @@ export type MonitorFormInput = {
   graceMinutes: string;
   projectId: string;
   tags: string;
+  description: string;
 };
 
 function wholeNumber(value: string): number | null {
@@ -109,7 +125,16 @@ export function validateMonitorForm(input: MonitorFormInput): {
   const tags = parseTags(input.tags);
   if ("error" in tags) errors.tags = tags.error;
 
-  if (Object.keys(errors).length > 0 || !schedule || minutes === null || "error" in tags) {
+  const description = readDescription(input.description);
+  if ("error" in description) errors.description = description.error;
+
+  if (
+    Object.keys(errors).length > 0 ||
+    !schedule ||
+    minutes === null ||
+    "error" in tags ||
+    "error" in description
+  ) {
     return { errors, body: null };
   }
 
@@ -121,6 +146,7 @@ export function validateMonitorForm(input: MonitorFormInput): {
       project_id: input.projectId ? input.projectId : null,
       tags: tags.tags,
       schedule,
+      ...(description.description ? { description: description.description } : {}),
     },
   };
 }

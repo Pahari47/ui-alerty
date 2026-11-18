@@ -51,6 +51,7 @@ export type Monitor = {
   channels_customized: boolean;
   channel_ids: string[];
   only_post: boolean;
+  description: string | null;
 };
 
 export type PingKind = "success" | "start" | "fail" | "log";
@@ -76,6 +77,13 @@ export type CreateMonitorBody = {
   project_id: string | null;
   tags: string[];
   schedule: Schedule;
+  description?: string;
+};
+
+export type UpdateMonitorBody = {
+  only_post?: boolean;
+  project_id?: string | null;
+  description?: string | null;
 };
 
 const STATUSES = new Set<MonitorStatus>(["new", "up", "down", "paused"]);
@@ -134,6 +142,7 @@ export function parseMonitor(value: unknown): Monitor {
     channels_customized: requireBoolean(value, "channels_customized"),
     channel_ids: requireStringList(value, "channel_ids"),
     only_post: requireBoolean(value, "only_post"),
+    description: requireNullableString(value, "description"),
   };
 }
 
