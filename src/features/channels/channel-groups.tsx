@@ -9,10 +9,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { CheckboxField, TextField } from "@/components/ui/field";
 import { FieldError, fieldLabelClass } from "@/components/ui/form-field";
 import { RowActions } from "@/components/ui/row-actions";
-import { useToast } from "@/components/ui/toast";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
-import { ErrorState, FormAlert } from "@/components/ui/states";
+import { ErrorState } from "@/components/ui/states";
 import {
   createChannelGroup,
   deleteChannelGroup,
@@ -54,7 +54,6 @@ export function ChannelGroups({ channels }: { channels: Channel[] }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [formLocked, setFormLocked] = useState(false);
   const deleteLock = useRef(false);
 
@@ -64,7 +63,6 @@ export function ChannelGroups({ channels }: { channels: Channel[] }) {
   const canCreate = channels.length > 0;
 
   function openCreate() {
-    setRowError(null);
     setCreating(true);
   }
 
@@ -82,7 +80,6 @@ export function ChannelGroups({ channels }: { channels: Channel[] }) {
     if (!removing || deleteLock.current) return;
     deleteLock.current = true;
     setDeleting(true);
-    setRowError(null);
     try {
       await deleteChannelGroup(removing.id);
       replace((current) => {
@@ -91,10 +88,7 @@ export function ChannelGroups({ channels }: { channels: Channel[] }) {
       });
       setDeleteId(null);
     } catch (error) {
-      setRowError({
-        id: removing.id,
-        message: messageOf(error, "Could not delete this group."),
-      });
+      notify?.error(messageOf(error, "Could not delete this group."));
       setDeleteId(null);
     } finally {
       deleteLock.current = false;
@@ -156,7 +150,6 @@ export function ChannelGroups({ channels }: { channels: Channel[] }) {
                           label: "Edit",
                           disabled: deleting,
                           onSelect: () => {
-                            setRowError(null);
                             setEditingId(group.id);
                           },
                         },
@@ -165,14 +158,12 @@ export function ChannelGroups({ channels }: { channels: Channel[] }) {
                           destructive: true,
                           disabled: deleting,
                           onSelect: () => {
-                            setRowError(null);
                             setDeleteId(group.id);
                           },
                         },
                       ]}
                     />
                   </div>
-                  {rowError?.id === group.id ? <FormAlert message={rowError.message} /> : null}
                   {busy ? <p className="sr-only">Deleting {group.name}</p> : null}
                 </li>
               );
@@ -285,6 +276,7 @@ function GroupForm({
   onSubmit: (input: { name: string; channel_ids: string[] }) => Promise<void>;
 }) {
   const baseId = useId();
+  const notify = useToast();
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const [name, setName] = useState(group?.name ?? "");
@@ -293,7 +285,6 @@ function GroupForm({
   );
   const [nameError, setNameError] = useState<string | null>(null);
   const [channelError, setChannelError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useLayoutEffect(() => {
@@ -314,7 +305,6 @@ function GroupForm({
       return current.filter((id) => id !== channelId);
     });
     setChannelError(null);
-    setFormError(null);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -330,7 +320,6 @@ function GroupForm({
       !allowEmpty && selected.length === 0 ? "Select at least one channel." : null;
     setNameError(nextNameError);
     setChannelError(nextChannelError);
-    setFormError(null);
     if (nextNameError) {
       document.getElementById(`${baseId}-name`)?.focus();
       return;
@@ -356,7 +345,12 @@ function GroupForm({
       const described = applyApiError(error, ["name", "channel_ids"]);
       setNameError(described.fields.name ?? null);
       setChannelError(described.fields.channel_ids ?? null);
-      setFormError(described.form ?? messageOf(error, "Could not save this group."));
+      notifyFormError(
+        notify,
+        described.form,
+        { name: described.fields.name, channel_ids: described.fields.channel_ids },
+        messageOf(error, "Could not save this group."),
+      );
       if (described.fields.name) document.getElementById(`${baseId}-name`)?.focus();
       pendingRef.current = false;
       setPending(false);
@@ -371,7 +365,6 @@ function GroupForm({
         void submit(event);
       }}
     >
-      <FormAlert message={formError} />
       <TextField
         id={`${baseId}-name`}
         label="Name"
@@ -385,7 +378,6 @@ function GroupForm({
         onChange={(value) => {
           setName(value);
           setNameError(null);
-          setFormError(null);
         }}
       />
       <fieldset className="flex min-w-0 flex-col gap-2" aria-describedby={`${baseId}-channels-hint`}>

@@ -17,9 +17,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { TextField } from "@/components/ui/field";
 import { FieldError, fieldLabelClass } from "@/components/ui/form-field";
 import { Page, PageHeader } from "@/components/ui/page";
-import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
+import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
 import { Timestamp } from "@/components/ui/timestamp";
-import { useToast } from "@/components/ui/toast";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/dashboard-providers";
 import type { WorkspaceRole } from "@/features/auth/types";
 import { DownReminder } from "@/features/reports/down-reminder";
@@ -248,6 +248,7 @@ function CreateApiKeyForm({
   onCreated: (created: CreatedApiKey) => void;
 }) {
   const titleId = useId();
+  const notify = useToast();
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const accessLabelId = useId();
@@ -255,7 +256,6 @@ function CreateApiKeyForm({
   const accessErrorId = useId();
   const [name, setName] = useState("");
   const [access, setAccess] = useState<ApiKeyAccess>("write");
-  const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
   const [accessError, setAccessError] = useState<string | undefined>(undefined);
   const [pending, setPending] = useState(false);
@@ -275,20 +275,17 @@ function CreateApiKeyForm({
     const trimmed = name.trim();
     if (!trimmed) {
       setFieldError("Enter a name.");
-      setError(null);
       document.getElementById(nameFieldId)?.focus();
       return;
     }
     if (trimmed.length > 200) {
       setFieldError("Name must be between 1 and 200 characters.");
-      setError(null);
       document.getElementById(nameFieldId)?.focus();
       return;
     }
 
     pendingRef.current = true;
     setPending(true);
-    setError(null);
     setFieldError(undefined);
     setAccessError(undefined);
     const request = requestRef.current + 1;
@@ -306,7 +303,7 @@ function CreateApiKeyForm({
       const described = applyApiError(caught, ["name", "access"]);
       setFieldError(described.fields.name);
       setAccessError(described.fields.access);
-      setError(described.form);
+      notifyFormError(notify, described.form, described.fields, "Could not create this API key.");
       if (described.fields.name) {
         document.getElementById(nameFieldId)?.focus();
       } else if (described.fields.access) {
@@ -329,7 +326,6 @@ function CreateApiKeyForm({
       <h3 id={titleId} className="text-xl font-semibold text-text">
         Create an API key
       </h3>
-      <FormAlert message={error} />
       <TextField
         id={nameFieldId}
         label="Name"
@@ -400,8 +396,8 @@ function ApiKeyRow({
   apiKey: ApiKey;
   onRevoked: (apiKey: ApiKey) => void;
 }) {
+  const notify = useToast();
   const pendingRef = useRef(false);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const revoked = apiKey.revoked_at !== null;
@@ -416,12 +412,11 @@ function ApiKeyRow({
     if (pendingRef.current || revoked) return;
     pendingRef.current = true;
     setPending(true);
-    setError(null);
     try {
       const updated = await revokeApiKey(apiKey.id);
       onRevoked(updated);
     } catch (caught) {
-      setError(messageOf(caught, "Could not revoke this API key. Try again."));
+      notify?.error(messageOf(caught, "Could not revoke this API key. Try again."));
       setConfirmOpen(false);
     } finally {
       pendingRef.current = false;
@@ -433,11 +428,6 @@ function ApiKeyRow({
     <DataTableRow>
       <DataTableCell>
         <span className="text-sm font-medium break-words text-text">{apiKey.name}</span>
-        {error ? (
-          <span className="mt-1 block">
-            <FormAlert message={error} />
-          </span>
-        ) : null}
       </DataTableCell>
       <DataTableCell>
         <span className="text-sm text-text">{accessLabel(apiKey.access)}</span>

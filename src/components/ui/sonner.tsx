@@ -1,29 +1,43 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { useSyncExternalStore, type CSSProperties } from "react";
+import { Toaster as Sonner, toast, type ToasterProps } from "sonner";
+import { resolvedTheme, serverTheme, subscribeTheme } from "@/features/theme/theme";
+
+export { toast };
 
 export function Toaster({ ...props }: ToasterProps) {
+  const theme = useSyncExternalStore(subscribeTheme, resolvedTheme, serverTheme);
+
   return (
     <Sonner
-      theme="light"
+      {...props}
+      theme={theme}
       position="bottom-right"
       duration={4000}
+      visibleToasts={4}
+      expand
+      gap={8}
+      offset={16}
+      mobileOffset={16}
+      containerAriaLabel="Status notices"
       className="toaster group"
       style={
         {
-          "--normal-bg": "var(--color-surface)",
-          "--normal-text": "var(--color-text)",
-          "--normal-border": "var(--color-border)",
-          "--border-radius": "8px",
+          "--width": "min(22rem, calc(100vw - 2rem))",
+          fontFamily: "inherit",
         } as CSSProperties
       }
       toastOptions={{
+        unstyled: true,
+        duration: 4000,
         classNames: {
-          toast: "rounded-lg border border-border bg-surface text-sm text-text shadow-md",
+          toast: "w-full",
+        },
+        style: {
+          transition: "transform 160ms ease, opacity 160ms ease, height 160ms ease",
         },
       }}
-      {...props}
     />
   );
 }

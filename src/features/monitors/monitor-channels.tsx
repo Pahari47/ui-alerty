@@ -7,6 +7,7 @@ import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CheckboxField } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import { listChannelGroups } from "@/features/channels/api";
 import type { Channel, ChannelGroup } from "@/features/channels/types";
@@ -108,8 +109,8 @@ export function MonitorChannels({
   const { state: groupsState, retry: retryGroups } = useClientResource(listChannelGroups);
   const groups = groupsState.status === "ready" ? groupsState.data : [];
   const groupsOutstanding = monitor.group_ids.length > 0 && groupsState.status !== "ready";
+  const notify = useToast();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
 
@@ -123,7 +124,6 @@ export function MonitorChannels({
     if (pendingRef.current) return;
     pendingRef.current = true;
     setPending(true);
-    setError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
@@ -134,7 +134,7 @@ export function MonitorChannels({
       setPending(false);
     } catch (caught) {
       if (request !== requestRef.current) return;
-      setError(messageOf(caught, fallback));
+      notify?.error(messageOf(caught, fallback));
       pendingRef.current = false;
       setPending(false);
     }
@@ -236,11 +236,6 @@ export function MonitorChannels({
             <p className="text-sm leading-6 text-text">
               {alertsWillSend(monitor, channels, groups) ? SAVED_NOTE : SILENT_NOTE}
             </p>
-            {error ? (
-              <p role="alert" className="text-sm font-medium text-text">
-                {error}
-              </p>
-            ) : null}
           </div>
         )}
       </PanelBody>

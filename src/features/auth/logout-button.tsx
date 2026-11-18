@@ -3,13 +3,14 @@
 import { useLayoutEffect, useState } from "react";
 import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { logOut } from "@/features/auth/api";
 
 export function LogoutButton() {
   const router = useRouter();
+  const notify = useToast();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   // Activity can show this screen again with the in-flight state still set.
   useLayoutEffect(() => {
@@ -21,13 +22,12 @@ export function LogoutButton() {
   async function onLogout() {
     if (pending) return;
     setPending(true);
-    setError(null);
     try {
       await logOut();
       router.replace("/login");
     } catch (caught) {
-      setError(
-        caught instanceof ApiError
+      notify?.error(
+        caught instanceof ApiError && caught.message.trim().length > 0
           ? caught.message
           : "Could not log out. Try again.",
       );
@@ -50,11 +50,6 @@ export function LogoutButton() {
         <LogOut aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
         {pending ? "Logging out" : "Log out"}
       </button>
-      {error ? (
-        <p role="alert" className="px-3 text-sm font-medium text-text">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

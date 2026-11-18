@@ -8,8 +8,8 @@ import { cx } from "@/components/ui/cx";
 import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { Page, PageHeader } from "@/components/ui/page";
-import { ErrorState, FormAlert } from "@/components/ui/states";
-import { useToast } from "@/components/ui/toast";
+import { ErrorState } from "@/components/ui/states";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import {
@@ -258,7 +258,6 @@ function CreateChannelForm({
   const requestRef = useRef(0);
   const [draft, setDraft] = useState<ChannelDraft>(() => channelDraftForType(type));
   const [errors, setErrors] = useState<ChannelFieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useLayoutEffect(() => {
@@ -295,7 +294,6 @@ function CreateChannelForm({
     if (pendingRef.current) return;
     const result = validateChannelDraft(draft);
     setErrors(result.errors);
-    setFormError(null);
     const invalid = firstField(baseId, result.errors);
     if (!result.name || !result.config || !result.alertMode || invalid) {
       if (invalid) focusField(invalid);
@@ -323,7 +321,7 @@ function CreateChannelForm({
       if (request !== requestRef.current) return;
       const described = applyApiError(error, CHANNEL_FIELDS);
       setErrors(described.fields);
-      setFormError(described.form);
+      notifyFormError(notify, described.form, described.fields, "Could not create this channel.");
       const field = firstField(baseId, described.fields);
       if (field) focusField(field);
       pendingRef.current = false;
@@ -339,7 +337,6 @@ function CreateChannelForm({
         void onSubmit(event);
       }}
     >
-      <FormAlert message={formError} />
       <ChannelFields
         idPrefix={baseId}
         draft={draft}
@@ -365,8 +362,6 @@ function useChannelOps(
   const pendingRef = useRef(false);
   const mountedRef = useRef(true);
   const [pending, setPending] = useState<PendingAction | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [testError, setTestError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   useLayoutEffect(() => {
@@ -391,7 +386,6 @@ function useChannelOps(
 
   async function onToggle() {
     if (!lock("toggle")) return;
-    setActionError(null);
     try {
       const updated = await updateChannel(channel.id, {
         name: channel.name,
@@ -402,7 +396,7 @@ function useChannelOps(
       if (mountedRef.current) onUpdated?.(updated);
     } catch (error) {
       if (!mountedRef.current) return;
-      setActionError(messageOf(error, "Could not update this channel. Try again."));
+      notify?.error(messageOf(error, "Could not update this channel. Try again."));
     } finally {
       unlock();
     }
@@ -410,13 +404,12 @@ function useChannelOps(
 
   async function onTest() {
     if (!lock("test")) return;
-    setTestError(null);
     try {
       await testChannel(channel.id);
       notify?.("Test alert sent");
     } catch (error) {
       if (!mountedRef.current) return;
-      setTestError(messageOf(error, "Could not send a test alert. Try again."));
+      notify?.error(messageOf(error, "Could not send a test alert. Try again."));
     } finally {
       unlock();
     }
@@ -424,13 +417,12 @@ function useChannelOps(
 
   async function onConfirmDelete() {
     if (!lock("delete")) return;
-    setActionError(null);
     try {
       await deleteChannel(channel.id);
       onRemoved(channel.id);
     } catch (error) {
       if (!mountedRef.current) return;
-      setActionError(messageOf(error, "Could not delete this channel. Try again."));
+      notify?.error(messageOf(error, "Could not delete this channel. Try again."));
       setDeleteOpen(false);
     } finally {
       unlock();
@@ -441,9 +433,6 @@ function useChannelOps(
     pendingRef,
     pending,
     setPending,
-    actionError,
-    setActionError,
-    testError,
     deleteOpen,
     setDeleteOpen,
     lock,
@@ -580,11 +569,11 @@ function ChannelEditor({
   onClose: () => void;
 }) {
   const baseId = useId();
+  const notify = useToast();
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const [draft, setDraft] = useState<ChannelDraft>(() => draftFromChannel(channel));
   const [errors, setErrors] = useState<ChannelFieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useLayoutEffect(() => {
@@ -603,7 +592,6 @@ function ChannelEditor({
     if (pendingRef.current) return;
     const result = validateChannelDraft(draft);
     setErrors(result.errors);
-    setFormError(null);
     const invalid = firstField(baseId, result.errors);
     if (!result.name || !result.config || !result.alertMode || invalid) {
       if (invalid) focusField(invalid);
@@ -629,7 +617,7 @@ function ChannelEditor({
       if (request !== requestRef.current) return;
       const described = applyApiError(error, CHANNEL_FIELDS);
       setErrors(described.fields);
-      setFormError(described.form ?? messageOf(error, "Could not save this channel."));
+      notifyFormError(notify, described.form, described.fields, messageOf(error, "Could not save this channel."));
       const field = firstField(baseId, described.fields);
       if (field) focusField(field);
       pendingRef.current = false;
@@ -654,7 +642,6 @@ function ChannelEditor({
           void onSubmit(event);
         }}
       >
-        <FormAlert message={formError} />
         <ChannelFields
           idPrefix={baseId}
           draft={draft}
@@ -830,12 +817,6 @@ function SingleChannelBox({
       >
         Send test alert
       </Button>
-      {ops.actionError || ops.testError ? (
-        <div className="flex w-full flex-col gap-2">
-          <FormAlert message={ops.actionError} />
-          <FormAlert message={ops.testError} />
-        </div>
-      ) : null}
       <ConfirmDialog
         open={ops.deleteOpen}
         title={`Delete ${channel.name}?`}
@@ -990,8 +971,6 @@ function ChannelGroupRow({
         onEdit={onEdit}
         onDelete={() => ops.setDeleteOpen(true)}
       />
-      <FormAlert message={ops.testError} />
-      <FormAlert message={ops.actionError} />
       <ConfirmDialog
         open={ops.deleteOpen}
         title={`Delete ${channel.name}?`}

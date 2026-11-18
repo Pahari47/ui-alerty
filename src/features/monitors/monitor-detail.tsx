@@ -13,7 +13,8 @@ import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
 import { Page, PageHeader } from "@/components/ui/page";
 import { StatBlock } from "@/components/ui/stat-block";
 import { StatusIndicator } from "@/components/ui/status-indicator";
-import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
+import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { Timestamp } from "@/components/ui/timestamp";
 import { ApiError, isAbortError } from "@/lib/api";
 import { applyApiError } from "@/lib/form-error";
@@ -479,10 +480,10 @@ function OnlyPostSetting({
   monitor: Monitor;
   onMonitor: (monitor: Monitor) => void;
 }) {
+  const notify = useToast();
   const [pending, setPending] = useState(false);
   const [draft, setDraft] = useState<boolean | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const checked = draft ?? monitor.only_post;
@@ -501,7 +502,6 @@ function OnlyPostSetting({
     setDraft(next);
     setPending(true);
     setFieldError(null);
-    setFormError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
@@ -515,7 +515,7 @@ function OnlyPostSetting({
       if (request !== requestRef.current) return;
       const described = applyApiError(caught, ["only_post"]);
       setFieldError(described.fields.only_post ?? null);
-      setFormError(described.form);
+      notifyFormError(notify, described.form, described.fields, "Could not update this monitor.");
       setDraft(null);
       pendingRef.current = false;
       setPending(false);
@@ -535,7 +535,6 @@ function OnlyPostSetting({
           void save(value);
         }}
       />
-      <FormAlert message={formError} />
     </div>
   );
 }
@@ -599,8 +598,9 @@ function ProjectControl({
   onMonitor: (monitor: Monitor) => void;
 }) {
   const selectId = useId();
+  const notify = useToast();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
   const [draft, setDraft] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
@@ -619,7 +619,7 @@ function ProjectControl({
     pendingRef.current = true;
     setDraft(next);
     setPending(true);
-    setError(null);
+    setFieldError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
@@ -632,7 +632,9 @@ function ProjectControl({
     } catch (caught) {
       if (request !== requestRef.current) return;
       setDraft(null);
-      setError(messageOf(caught, "Could not move this monitor."));
+      const described = applyApiError(caught, ["project_id"]);
+      setFieldError(described.fields.project_id ?? null);
+      notifyFormError(notify, described.form, described.fields, "Could not move this monitor.");
       pendingRef.current = false;
       setPending(false);
     }
@@ -647,7 +649,7 @@ function ProjectControl({
         value={value}
         options={options}
         disabled={pending}
-        error={error ?? undefined}
+        error={fieldError ?? undefined}
         onChange={(next) => {
           void move(next);
         }}
@@ -680,8 +682,8 @@ function MonitorActions({
   onMonitor: (monitor: Monitor) => void;
 }) {
   const router = useRouter();
+  const notify = useToast();
   const [pending, setPending] = useState<MonitorAction | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const requestRef = useRef(0);
 
   useLayoutEffect(() => {
@@ -693,7 +695,6 @@ function MonitorActions({
   async function run(action: MonitorAction) {
     if (pending) return;
     setPending(action);
-    setError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
@@ -715,7 +716,7 @@ function MonitorActions({
       setPending(null);
     } catch (caught) {
       if (request !== requestRef.current) return;
-      setError(
+      notify?.error(
         messageOf(
           caught,
           action === "clone" ? "Could not clone this monitor." : "Could not update this monitor.",
@@ -730,13 +731,7 @@ function MonitorActions({
     monitor.status === "new" || monitor.status === "up" || monitor.status === "down";
 
   return (
-    <div className="flex flex-col gap-3">
-      {error ? (
-        <p role="alert" className="text-sm font-medium text-text">
-          {error}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
         {canPause ? (
           <Button
             type="button"
@@ -791,7 +786,6 @@ function MonitorActions({
             void run("delete");
           }}
         />
-      </div>
     </div>
   );
 }

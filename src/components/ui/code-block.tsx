@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CodeRow } from "@/components/ui/code-row";
 import { copyText } from "@/components/ui/copy-text";
 import { cx } from "@/components/ui/cx";
+import { useToast } from "@/components/ui/toast";
 
 export function CodeBlock({
   label,
@@ -21,8 +22,8 @@ export function CodeBlock({
   wrap?: boolean;
   onCopied?: () => void;
 }) {
+  const notify = useToast();
   const [copied, setCopied] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!copied) return;
@@ -34,11 +35,10 @@ export function CodeBlock({
     try {
       await copyText(code);
       setCopied(true);
-      setError(null);
       onCopied?.();
     } catch {
       setCopied(false);
-      setError("Could not copy. Select the text and copy it manually.");
+      notify?.error("Could not copy. Select the text and copy it manually.");
     }
   }
 
@@ -80,11 +80,6 @@ export function CodeBlock({
       {copied ? (
         <p role={onCopied ? undefined : "status"} className="mt-2 text-sm font-medium text-text">
           Copied
-        </p>
-      ) : null}
-      {error ? (
-        <p role="alert" className="mt-2 text-sm font-medium text-text">
-          {error}
         </p>
       ) : null}
     </figure>

@@ -3,8 +3,8 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Panel, PanelBody, PanelFooter, PanelHeader } from "@/components/ui/data-card";
-import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
-import { useToast } from "@/components/ui/toast";
+import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/dashboard-providers";
 import { getWorkspace, updateWorkspaceReport } from "@/features/reports/api";
 import {
@@ -66,7 +66,6 @@ function EmailReportChoices({
   const [pending, setPending] = useState(false);
   const [draft, setDraft] = useState<ReportCadence | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const selected = draft ?? workspace.report;
@@ -84,7 +83,6 @@ function EmailReportChoices({
     pendingRef.current = true;
     setPending(true);
     setFieldError(null);
-    setFormError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
@@ -99,7 +97,12 @@ function EmailReportChoices({
       if (request !== requestRef.current) return;
       const described = applyApiError(caught, ["report"]);
       setFieldError(described.fields.report ?? null);
-      setFormError(described.form ?? "Could not save the email report. Try again.");
+      notifyFormError(
+        notify,
+        described.form,
+        described.fields,
+        "Could not save the email report. Try again.",
+      );
       pendingRef.current = false;
       setPending(false);
     }
@@ -137,7 +140,6 @@ function EmailReportChoices({
                 onChange={() => {
                   setDraft(value);
                   setFieldError(null);
-                  setFormError(null);
                 }}
               />
               {REPORT_LABELS[value]}
@@ -149,7 +151,6 @@ function EmailReportChoices({
             {fieldError}
           </p>
         ) : null}
-        <FormAlert message={formError} />
       </fieldset>
       </PanelBody>
       <PanelFooter>

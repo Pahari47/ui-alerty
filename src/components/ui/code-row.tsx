@@ -5,6 +5,7 @@ import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { copyText } from "@/components/ui/copy-text";
 import { IconButton } from "@/components/ui/icon-button";
+import { useToast } from "@/components/ui/toast";
 
 export function CodeRow({
   label,
@@ -17,8 +18,8 @@ export function CodeRow({
   appearance?: "dark" | "light";
   onCopied?: () => void;
 }) {
+  const notify = useToast();
   const [copied, setCopied] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const light = appearance === "light";
   const copyName = light
     ? copied
@@ -38,11 +39,10 @@ export function CodeRow({
     try {
       await copyText(code);
       setCopied(true);
-      setError(null);
       onCopied?.();
     } catch {
       setCopied(false);
-      setError("Could not copy. Select the text and copy it manually.");
+      notify?.error("Could not copy. Select the text and copy it manually.");
     }
   }
 
@@ -92,11 +92,6 @@ export function CodeRow({
           </span>
         ) : null}
       </div>
-      {error ? (
-        <p role="alert" className="text-sm font-medium text-text sm:basis-full">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

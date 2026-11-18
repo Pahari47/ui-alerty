@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { fieldLabelClass } from "@/components/ui/form-field";
-import { FormAlert } from "@/components/ui/states";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { cx } from "@/components/ui/cx";
 import { applyApiError } from "@/lib/form-error";
 import { createMonitor } from "@/features/monitors/api";
@@ -41,6 +41,7 @@ const CRON_EXAMPLES = [
 
 export function CreateMonitorForm({ projects }: { projects: Project[] }) {
   const router = useRouter();
+  const notify = useToast();
   const baseId = useId();
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
@@ -55,7 +56,6 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
   const [tags, setTags] = useState("");
   const [description, setDescription] = useState("");
   const [fieldErrors, setFieldErrors] = useState<MonitorFieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
   useLayoutEffect(() => {
@@ -96,7 +96,6 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
       description,
     });
     setFieldErrors(result.errors);
-    setFormError(null);
     const firstInvalid = FIELD_ORDER.find((field) => result.errors[field]);
     if (!result.body || firstInvalid) {
       if (firstInvalid) document.getElementById(fieldId(firstInvalid))?.focus();
@@ -117,7 +116,7 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
         grace_period_seconds: "grace",
       });
       setFieldErrors(described.fields);
-      setFormError(described.form);
+      notifyFormError(notify, described.form, described.fields, "Could not create this monitor.");
       const first = FIELD_ORDER.find((field) => described.fields[field]);
       if (first) document.getElementById(fieldId(first))?.focus();
       pendingRef.current = false;
@@ -133,7 +132,6 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
         void onSubmit(event);
       }}
     >
-      <FormAlert message={formError} />
       <TextField
         id={fieldId("name")}
         label="Name"

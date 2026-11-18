@@ -5,8 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Panel, PanelBody, PanelFooter, PanelHeader } from "@/components/ui/data-card";
 import { CheckboxField, TextAreaField } from "@/components/ui/field";
 import { fieldLabelClass, FieldError } from "@/components/ui/form-field";
-import { FormAlert } from "@/components/ui/states";
-import { useToast } from "@/components/ui/toast";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { updateMonitor } from "@/features/monitors/api";
 import type { KeywordNoMatch, Monitor } from "@/features/monitors/types";
 import {
@@ -44,7 +43,6 @@ export function KeywordFilteringForm({
   const saved = keywordInput(monitor);
   const [draft, setDraft] = useState<KeywordFilterInput | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<KeywordField, string>>>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
@@ -73,7 +71,6 @@ export function KeywordFilteringForm({
       delete next[field];
       return next;
     });
-    setFormError(null);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -82,7 +79,6 @@ export function KeywordFilteringForm({
     const read = readKeywordFilters(value);
     if (!read.body) {
       setFieldErrors(read.errors);
-      setFormError(null);
       focusKeywordField(read.errors, fieldIds);
       return;
     }
@@ -90,7 +86,6 @@ export function KeywordFilteringForm({
     pendingRef.current = true;
     setPending(true);
     setFieldErrors({});
-    setFormError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
@@ -106,7 +101,7 @@ export function KeywordFilteringForm({
       const described = applyApiError(caught, KEYWORD_FIELDS);
       const errors = keywordFieldErrors(described.fields);
       setFieldErrors(errors);
-      setFormError(described.form);
+      notifyFormError(notify, described.form, errors, "Could not save keyword filtering.");
       focusKeywordField(errors, fieldIds);
       pendingRef.current = false;
       setPending(false);
@@ -208,7 +203,6 @@ export function KeywordFilteringForm({
             </div>
             <FieldError id={noMatchErrorId} error={fieldErrors.keyword_no_match} />
           </fieldset>
-          <FormAlert message={formError} />
         </PanelBody>
         <PanelFooter>
           <Button
