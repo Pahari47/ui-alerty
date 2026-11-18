@@ -68,6 +68,12 @@ export function Landing() {
               <Link href="/signup" className={navLinkClass}>
                 Sign up
               </Link>
+              <Link href="/privacy" className={navLinkClass}>
+                Privacy policy
+              </Link>
+              <Link href="/terms" className={navLinkClass}>
+                Terms of service
+              </Link>
             </nav>
           </div>
           <p className="text-sm text-text-muted">© 2026 Alertify</p>
