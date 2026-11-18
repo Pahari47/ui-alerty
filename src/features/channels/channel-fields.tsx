@@ -19,6 +19,7 @@ const TYPE_OPTIONS: { value: ChannelType; label: string }[] = [
   { value: "slack", label: "Slack" },
   { value: "discord", label: "Discord" },
   { value: "telegram", label: "Telegram" },
+  { value: "ntfy", label: "ntfy" },
   { value: "webhook", label: "Webhook" },
 ];
 
@@ -73,9 +74,14 @@ export function ChannelFields({
               value === "slack" ||
               value === "discord" ||
               value === "telegram" ||
+              value === "ntfy" ||
               value === "webhook"
             ) {
-              onChange({ type: value });
+              onChange(
+                value === "ntfy" && draft.serverUrl.trim() === ""
+                  ? { type: value, serverUrl: "https://ntfy.sh" }
+                  : { type: value },
+              );
             }
           }}
         />
@@ -140,6 +146,54 @@ export function ChannelFields({
             disabled={disabled}
             error={errors.chat_id}
             onChange={(value) => onChange({ chatId: value })}
+          />
+        </>
+      ) : null}
+      {draft.type === "ntfy" ? (
+        <>
+          <TextField
+            id={`${idPrefix}-server`}
+            label="Server URL"
+            name="server_url"
+            type="url"
+            inputMode="url"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={draft.serverUrl}
+            required
+            disabled={disabled}
+            error={errors.server_url}
+            hint="http or https, with a host and no path."
+            onChange={(value) => onChange({ serverUrl: value })}
+          />
+          <TextField
+            id={`${idPrefix}-topic`}
+            label="Topic"
+            name="topic"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={draft.topic}
+            required
+            maxLength={64}
+            disabled={disabled}
+            error={errors.topic}
+            onChange={(value) => onChange({ topic: value })}
+          />
+          <TextField
+            id={`${idPrefix}-access-token`}
+            label="Access token"
+            name="token"
+            type="password"
+            autoComplete="new-password"
+            autoCapitalize="none"
+            spellCheck={false}
+            value={draft.token}
+            disabled={disabled}
+            error={errors.token}
+            hint="The token is optional. A topic on a public server does not need one."
+            onChange={(value) => onChange({ token: value })}
           />
         </>
       ) : null}

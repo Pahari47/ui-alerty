@@ -38,7 +38,14 @@ import {
 const CHANNELS_INTRO =
   "Each channel alerts on down, and on recovery unless it is set to down only.";
 
-const CHANNEL_TYPES: readonly ChannelType[] = ["email", "slack", "discord", "telegram", "webhook"];
+const CHANNEL_TYPES: readonly ChannelType[] = [
+  "email",
+  "slack",
+  "discord",
+  "telegram",
+  "ntfy",
+  "webhook",
+];
 
 const FIELD_ORDER: ChannelField[] = [
   "name",
@@ -47,6 +54,9 @@ const FIELD_ORDER: ChannelField[] = [
   "webhook_url",
   "bot_token",
   "chat_id",
+  "server_url",
+  "topic",
+  "token",
   "url",
   "secret",
   "alert_mode",
@@ -203,6 +213,10 @@ function destinationOf(channel: Channel): string {
   if (channel.type === "email") return channel.config.to;
   if (channel.type === "slack" || channel.type === "discord") return channel.config.webhook_url;
   if (channel.type === "telegram") return channel.config.chat_id;
+  if (channel.type === "ntfy") {
+    const server = channel.config.server_url.replace(/\/+$/, "");
+    return `${server}/${channel.config.topic}`;
+  }
   return channel.config.url;
 }
 
@@ -216,6 +230,9 @@ function firstField(prefix: string, errors: ChannelFieldErrors): string | null {
   if (field === "webhook_url") return `${prefix}-webhook`;
   if (field === "bot_token") return `${prefix}-token`;
   if (field === "chat_id") return `${prefix}-chat`;
+  if (field === "server_url") return `${prefix}-server`;
+  if (field === "topic") return `${prefix}-topic`;
+  if (field === "token") return `${prefix}-access-token`;
   if (field === "alert_mode") return `${prefix}-alert-mode`;
   return `${prefix}-${field}`;
 }
@@ -254,6 +271,9 @@ function CreateChannelForm({
       if (keys.includes("webhookUrl")) delete cleared.webhook_url;
       if (keys.includes("botToken")) delete cleared.bot_token;
       if (keys.includes("chatId")) delete cleared.chat_id;
+      if (keys.includes("serverUrl")) delete cleared.server_url;
+      if (keys.includes("topic")) delete cleared.topic;
+      if (keys.includes("token")) delete cleared.token;
       if (keys.includes("url")) delete cleared.url;
       if (keys.includes("secret")) delete cleared.secret;
       if (keys.includes("alertMode")) delete cleared.alert_mode;

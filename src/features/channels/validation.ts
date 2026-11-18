@@ -1,6 +1,8 @@
 import type { AlertMode, Channel, ChannelConfig, ChannelType } from "@/features/channels/types";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const NTFY_TOPIC_PATTERN = /^[-_A-Za-z0-9]{1,64}$/;
+const NTFY_SERVER_DEFAULT = "https://ntfy.sh";
 
 export type ChannelField =
   | "name"
@@ -9,6 +11,9 @@ export type ChannelField =
   | "webhook_url"
   | "bot_token"
   | "chat_id"
+  | "server_url"
+  | "topic"
+  | "token"
   | "url"
   | "secret"
   | "enabled"
@@ -23,6 +28,9 @@ export const CHANNEL_FIELDS: readonly ChannelField[] = [
   "webhook_url",
   "bot_token",
   "chat_id",
+  "server_url",
+  "topic",
+  "token",
   "url",
   "secret",
   "enabled",
@@ -38,6 +46,9 @@ export type ChannelDraft = {
   webhookUrl: string;
   botToken: string;
   chatId: string;
+  serverUrl: string;
+  topic: string;
+  token: string;
   url: string;
   secret: string;
 };
@@ -52,6 +63,9 @@ export function emptyChannelDraft(): ChannelDraft {
     webhookUrl: "",
     botToken: "",
     chatId: "",
+    serverUrl: "",
+    topic: "",
+    token: "",
     url: "",
     secret: "",
   };
@@ -71,6 +85,11 @@ export function draftFromChannel(channel: Channel): ChannelDraft {
     draft.botToken = channel.config.bot_token;
     draft.chatId = channel.config.chat_id;
   }
+  if (channel.type === "ntfy") {
+    draft.serverUrl = channel.config.server_url;
+    draft.topic = channel.config.topic;
+    draft.token = channel.config.token ?? "";
+  }
   if (channel.type === "webhook") {
     draft.url = channel.config.url;
     draft.secret = channel.config.secret ?? "";
@@ -85,6 +104,28 @@ function isUrl(value: string, protocols: string[]): boolean {
   } catch {
     return false;
   }
+}
+
+function ntfyServerUrl(value: string): { serverUrl: string } | { error: string } {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return { error: "Enter an http or https URL." };
+  }
+  if ((url.protocol !== "http:" && url.protocol !== "https:") || url.hostname.length === 0) {
+    return { error: "Enter an http or https URL." };
+  }
+  if (url.username || url.password) {
+    return { error: "Enter a server URL without a username or password." };
+  }
+  if (url.search || url.hash) {
+    return { error: "Enter a server URL without a query." };
+  }
+  if (url.pathname !== "/" && url.pathname !== "") {
+    return { error: "Enter a server URL without a path." };
+  }
+  return { serverUrl: value.replace(/\/+$/, "") };
 }
 
 export function validateChannelDraft(draft: ChannelDraft): {
@@ -117,6 +158,20 @@ export function validateChannelDraft(draft: ChannelDraft): {
     if (!botToken) errors.bot_token = "Enter a bot token.";
     if (!chatId) errors.chat_id = "Enter a chat id.";
     if (botToken && chatId) config = { bot_token: botToken, chat_id: chatId };
+  } else if (draft.type === "ntfy") {
+    const topic = draft.topic.trim();
+    const server = ntfyServerUrl(draft.serverUrl.trim());
+    if (!topic) errors.topic = "Enter a topic.";
+    else if (!NTFY_TOPIC_PATTERN.test(topic)) {
+      errors.topic = "Use 1 to 64 letters, numbers, hyphens, or underscores.";
+    }
+    if ("error" in server) errors.server_url = server.error;
+    if (!errors.topic && !errors.server_url && "serverUrl" in server) {
+      const token = draft.token.trim();
+      config = token
+        ? { server_url: server.serverUrl, topic, token }
+        : { server_url: server.serverUrl, topic };
+    }
   } else {
     const url = draft.url.trim();
     const secret = draft.secret.trim();
@@ -150,15 +205,19 @@ export function channelTypeLabel(type: ChannelType): string {
       return "Discord";
     case "telegram":
       return "Telegram";
+    case "ntfy":
+      return "ntfy";
     case "webhook":
       return "Webhook";
   }
 }
 
 export function channelDraftForType(type: ChannelType): ChannelDraft {
-  return {
+  const draft: ChannelDraft = {
     ...emptyChannelDraft(),
     name: channelTypeLabel(type),
     type,
   };
+  if (type === "ntfy") draft.serverUrl = NTFY_SERVER_DEFAULT;
+  return draft;
 }

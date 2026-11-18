@@ -6,7 +6,7 @@ import {
   requireStringList,
 } from "@/lib/parse";
 
-export type ChannelType = "email" | "slack" | "discord" | "telegram" | "webhook";
+export type ChannelType = "email" | "slack" | "discord" | "telegram" | "ntfy" | "webhook";
 
 export type AlertMode = "down_and_recovery" | "down_only";
 
@@ -41,21 +41,40 @@ export type TelegramChannel = ChannelBase & {
   config: { bot_token: string; chat_id: string };
 };
 
+export type NtfyChannel = ChannelBase & {
+  type: "ntfy";
+  config: { server_url: string; topic: string; token?: string };
+};
+
 export type WebhookChannel = ChannelBase & {
   type: "webhook";
   config: { url: string; secret?: string };
 };
 
-export type Channel = EmailChannel | SlackChannel | DiscordChannel | TelegramChannel | WebhookChannel;
+export type Channel =
+  | EmailChannel
+  | SlackChannel
+  | DiscordChannel
+  | TelegramChannel
+  | NtfyChannel
+  | WebhookChannel;
 
 export type ChannelConfig =
   | EmailChannel["config"]
   | SlackChannel["config"]
   | DiscordChannel["config"]
   | TelegramChannel["config"]
+  | NtfyChannel["config"]
   | WebhookChannel["config"];
 
-const CHANNEL_TYPES = new Set<ChannelType>(["email", "slack", "discord", "telegram", "webhook"]);
+const CHANNEL_TYPES = new Set<ChannelType>([
+  "email",
+  "slack",
+  "discord",
+  "telegram",
+  "ntfy",
+  "webhook",
+]);
 
 function requireConfig(value: unknown): Record<string, unknown> {
   if (!isRecord(value)) missing("config");
@@ -68,12 +87,16 @@ function requireAlertMode(record: Record<string, unknown>): AlertMode {
   return value as AlertMode;
 }
 
-function optionalSecret(config: Record<string, unknown>): string | undefined {
-  if (!("secret" in config) || config.secret === null || config.secret === "") {
+function optionalConfigString(
+  config: Record<string, unknown>,
+  key: string,
+): string | undefined {
+  if (!(key in config) || config[key] === null || config[key] === "") {
     return undefined;
   }
-  if (typeof config.secret !== "string") missing("config.secret");
-  return config.secret;
+  const value = config[key];
+  if (typeof value !== "string") missing(`config.${key}`);
+  return value;
 }
 
 function parseChannel(value: unknown): Channel {
@@ -110,7 +133,19 @@ function parseChannel(value: unknown): Channel {
       },
     };
   }
-  const secret = optionalSecret(config);
+  if (type === "ntfy") {
+    const token = optionalConfigString(config, "token");
+    const parsed = {
+      server_url: requireString(config, "server_url"),
+      topic: requireString(config, "topic"),
+    };
+    return {
+      ...base,
+      type,
+      config: token ? { ...parsed, token } : parsed,
+    };
+  }
+  const secret = optionalConfigString(config, "secret");
   return {
     ...base,
     type: "webhook",
