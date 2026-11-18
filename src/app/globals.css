@@ -24,6 +24,8 @@
   --up-soft: #E3F4E8;
   --danger: #C0392B;
   --danger-soft: #F8E4E1;
+  /* --danger on --danger-soft is 4.45:1, under AA for 14px button text. */
+  --danger-on-soft: #A93226;
   --warning: #B7791F;
   --warning-soft: #F8EED4;
   --pending: #5F5F5F;
@@ -71,6 +73,7 @@
   --color-down: var(--danger);
   --color-destructive: var(--danger);
   --color-down-soft: var(--danger-soft);
+  --color-danger-on-soft: var(--danger-on-soft);
   --color-warning: var(--warning);
   --color-new: var(--warning);
   --color-warning-soft: var(--warning-soft);
@@ -101,6 +104,7 @@
   --up-soft: #16291D;
   --danger: #F06B5B;
   --danger-soft: #2C1816;
+  --danger-on-soft: #F06B5B;
   --warning: #E3B04B;
   --warning-soft: #2A2416;
   --pending: #9AA59D;
@@ -131,6 +135,7 @@
     --up-soft: #16291D;
     --danger: #F06B5B;
     --danger-soft: #2C1816;
+    --danger-on-soft: #F06B5B;
     --warning: #E3B04B;
     --warning-soft: #2A2416;
     --pending: #9AA59D;
@@ -202,6 +207,7 @@
   --color-down: var(--danger);
   --color-destructive: var(--danger);
   --color-down-soft: var(--danger-soft);
+  --color-danger-on-soft: var(--danger-on-soft);
   --color-warning: var(--warning);
   --color-new: var(--warning);
   --color-warning-soft: var(--warning-soft);
