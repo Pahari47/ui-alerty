@@ -135,6 +135,26 @@ function PagerDutyMark({ className }: { className: string }) {
   );
 }
 
+function AppriseMark({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" className={className}>
+      <circle cx="12" cy="12" r="12" fill="#46A5C3" />
+      <path
+        fill="#101418"
+        d="M8.05 9.55h1.7l4.6-3.08c.52-.35 1.2.03 1.2.65v9.76c0 .62-.68 1-1.2.65l-4.6-3.08H8.05c-.69 0-1.25-.56-1.25-1.25v-2.4c0-.69.56-1.25 1.25-1.25z"
+      />
+      <path
+        fill="#101418"
+        d="M8.3 14.55h1.5l.82 2.62c.14.44-.19.88-.66.88h-1.4c-.36 0-.67-.25-.77-.6l-.55-2.1c-.12-.46.22-.8.66-.8z"
+      />
+      <path
+        fill="#FFFFFF"
+        d="M12.05 8.85h1.12l1.68 4.35h-1.02l-.34-.92h-1.76l-.34.92H10.37l1.68-4.35zm.56 1.22-.55 1.55h1.1l-.55-1.55z"
+      />
+    </svg>
+  );
+}
+
 function WebhookMark({ className }: { className: string }) {
   return (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" className={className}>
@@ -163,5 +183,6 @@ export function ChannelMark({
   if (type === "telegram") return <TelegramMark className={mark} />;
   if (type === "ntfy") return <NtfyMark className={mark} />;
   if (type === "pagerduty") return <PagerDutyMark className={mark} />;
+  if (type === "apprise") return <AppriseMark className={mark} />;
   return <WebhookMark className={mark} />;
 }

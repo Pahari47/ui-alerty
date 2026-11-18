@@ -22,6 +22,7 @@ const TYPE_OPTIONS: { value: ChannelType; label: string }[] = [
   { value: "telegram", label: "Telegram" },
   { value: "ntfy", label: "ntfy" },
   { value: "pagerduty", label: "PagerDuty" },
+  { value: "apprise", label: "Apprise" },
   { value: "webhook", label: "Webhook" },
 ];
 
@@ -79,6 +80,7 @@ export function ChannelFields({
               value === "telegram" ||
               value === "ntfy" ||
               value === "pagerduty" ||
+              value === "apprise" ||
               value === "webhook"
             ) {
               onChange(
@@ -222,6 +224,23 @@ export function ChannelFields({
           error={errors.integration_key}
           hint="A down alert opens an event for that monitor, and a recovery resolves it."
           onChange={(value) => onChange({ integrationKey: value })}
+        />
+      ) : null}
+      {draft.type === "apprise" ? (
+        <TextField
+          id={`${idPrefix}-url`}
+          label="Apprise URL"
+          name="url"
+          type="password"
+          autoComplete="new-password"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={draft.url}
+          required
+          disabled={disabled}
+          error={errors.url}
+          hint="One URL reaches Signal, Matrix, Gotify, and the other services Apprise supports. There is no separate channel type for them."
+          onChange={(value) => onChange({ url: value })}
         />
       ) : null}
       {draft.type === "webhook" ? (

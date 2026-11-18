@@ -14,6 +14,7 @@ export type ChannelType =
   | "telegram"
   | "ntfy"
   | "pagerduty"
+  | "apprise"
   | "webhook";
 
 export type AlertMode = "down_and_recovery" | "down_only";
@@ -64,6 +65,11 @@ export type PagerDutyChannel = ChannelBase & {
   config: { integration_key: string };
 };
 
+export type AppriseChannel = ChannelBase & {
+  type: "apprise";
+  config: { url: string };
+};
+
 export type WebhookChannel = ChannelBase & {
   type: "webhook";
   config: { url: string; secret?: string };
@@ -77,6 +83,7 @@ export type Channel =
   | TelegramChannel
   | NtfyChannel
   | PagerDutyChannel
+  | AppriseChannel
   | WebhookChannel;
 
 export type ChannelConfig =
@@ -87,6 +94,7 @@ export type ChannelConfig =
   | TelegramChannel["config"]
   | NtfyChannel["config"]
   | PagerDutyChannel["config"]
+  | AppriseChannel["config"]
   | WebhookChannel["config"];
 
 const CHANNEL_TYPES = new Set<ChannelType>([
@@ -97,6 +105,7 @@ const CHANNEL_TYPES = new Set<ChannelType>([
   "telegram",
   "ntfy",
   "pagerduty",
+  "apprise",
   "webhook",
 ]);
 
@@ -174,6 +183,13 @@ function parseChannel(value: unknown): Channel {
       ...base,
       type,
       config: { integration_key: requireString(config, "integration_key") },
+    };
+  }
+  if (type === "apprise") {
+    return {
+      ...base,
+      type,
+      config: { url: requireString(config, "url") },
     };
   }
   const secret = optionalConfigString(config, "secret");

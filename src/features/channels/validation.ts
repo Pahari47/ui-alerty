@@ -97,6 +97,9 @@ export function draftFromChannel(channel: Channel): ChannelDraft {
   if (channel.type === "pagerduty") {
     draft.integrationKey = channel.config.integration_key;
   }
+  if (channel.type === "apprise") {
+    draft.url = channel.config.url;
+  }
   if (channel.type === "webhook") {
     draft.url = channel.config.url;
     draft.secret = channel.config.secret ?? "";
@@ -189,6 +192,10 @@ export function validateChannelDraft(draft: ChannelDraft): {
     } else {
       config = { integration_key: integrationKey };
     }
+  } else if (draft.type === "apprise") {
+    const url = draft.url.trim();
+    if (!url) errors.url = "Enter an Apprise URL.";
+    else config = { url };
   } else {
     const url = draft.url.trim();
     const secret = draft.secret.trim();
@@ -228,6 +235,8 @@ export function channelTypeLabel(type: ChannelType): string {
       return "ntfy";
     case "pagerduty":
       return "PagerDuty";
+    case "apprise":
+      return "Apprise";
     case "webhook":
       return "Webhook";
   }

@@ -46,6 +46,7 @@ const CHANNEL_TYPES: readonly ChannelType[] = [
   "telegram",
   "ntfy",
   "pagerduty",
+  "apprise",
   "webhook",
 ];
 
@@ -222,7 +223,7 @@ function destinationOf(channel: Channel): string | null {
     const server = channel.config.server_url.replace(/\/+$/, "");
     return `${server}/${channel.config.topic}`;
   }
-  if (channel.type === "pagerduty") return null;
+  if (channel.type === "pagerduty" || channel.type === "apprise") return null;
   return channel.config.url;
 }
 
