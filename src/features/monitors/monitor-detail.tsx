@@ -30,16 +30,19 @@ import { CopySnippet } from "@/features/monitors/copy-snippet";
 import { MonitorDescriptionForm } from "@/features/monitors/description-form";
 import { KeywordFilteringForm } from "@/features/monitors/keyword-filtering-form";
 import {
+  formatDowntimeSeconds,
+  formatUptimePercent,
   graceInWords,
   pingHistoryLabel,
   formatDuration,
   runningStatusLabel,
   scheduleInWords,
+  utcMonthLabel,
 } from "@/features/monitors/format";
 import { projectLabel } from "@/features/monitors/group";
 import { MonitorChannels } from "@/features/monitors/monitor-channels";
 import { cronCommand, curlCommand, endpointCommand, pythonCommand } from "@/features/monitors/snippets";
-import type { Incident, Monitor, Ping } from "@/features/monitors/types";
+import type { Incident, Monitor, MonitorIncidents, MonthDowntime, Ping } from "@/features/monitors/types";
 import type { Project } from "@/features/projects/types";
 
 export function MonitorDetail({ id }: { id: string }) {
@@ -161,7 +164,7 @@ function MonitorReady({
   id: string;
   monitor: Monitor;
   pings: Ping[];
-  incidents: Incident[];
+  incidents: MonitorIncidents;
   projects: Project[];
   channels: Channel[];
   onMonitor: (monitor: Monitor) => void;
@@ -295,15 +298,47 @@ function MonitorReady({
       </Panel>
       <Panel>
         <PanelHeader title="Incidents" description="Each row is a period this monitor was down." />
-        <PanelBody>
-        {incidents.length === 0 ? (
-          <p className="text-sm text-text">No incidents. A missed ping will show up here.</p>
-        ) : (
-          <IncidentTimeline incidents={incidents} />
-        )}
+        <PanelBody className="flex flex-col gap-6">
+          <DowntimeSummary current={incidents.current_month} previous={incidents.previous_month} />
+          <div className="border-t border-border pt-5">
+            {incidents.incidents.length === 0 ? (
+              <p className="text-sm text-text">No incidents. A missed ping will show up here.</p>
+            ) : (
+              <IncidentTimeline incidents={incidents.incidents} />
+            )}
+          </div>
         </PanelBody>
       </Panel>
     </div>
+  );
+}
+
+function DowntimeSummary({
+  current,
+  previous,
+}: {
+  current: MonthDowntime;
+  previous: MonthDowntime;
+}) {
+  return (
+    <div className="flex flex-col">
+      <MonthSummary month={current} />
+      <MonthSummary month={previous} className="mt-6 border-t border-border pt-6" />
+    </div>
+  );
+}
+
+function MonthSummary({ month, className }: { month: MonthDowntime; className?: string }) {
+  const label = utcMonthLabel(month.starts_at);
+  return (
+    <section aria-label={label} className={className}>
+      <h3 className="text-sm font-semibold text-text">{label}</h3>
+      <div className="mt-3 grid grid-cols-3 gap-x-4">
+        <StatBlock label="Incidents" value={month.incident_count} />
+        <StatBlock label="Downtime" value={formatDowntimeSeconds(month.downtime_seconds)} />
+        <StatBlock label="Uptime" value={formatUptimePercent(month.uptime_percent)} />
+      </div>
+    </section>
   );
 }
 
@@ -321,7 +356,7 @@ function IncidentTimeline({ incidents }: { incidents: Incident[] }) {
   }, []);
 
   return (
-    <ol className="mt-4">
+    <ol>
       {incidents.map((incident, index) => {
         const open = incident.resolved_at === null;
         const Icon = open ? CircleAlert : CircleCheck;

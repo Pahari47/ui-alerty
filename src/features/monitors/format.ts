@@ -40,6 +40,26 @@ export function formatDuration(durationMs: number): string {
   return negative ? `-${text}` : text;
 }
 
+export function formatDowntimeSeconds(seconds: number): string {
+  return formatDuration(Math.round(seconds * 1000));
+}
+
+export function formatUptimePercent(percent: number): string {
+  const shown = percent.toFixed(1);
+  if (shown === "100.0") return "100%";
+  return `${shown}%`;
+}
+
+export function utcMonthLabel(startsAt: string): string {
+  const date = new Date(startsAt);
+  if (Number.isNaN(date.getTime())) return startsAt;
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 function formatNonNegativeDuration(ms: number): string {
   if (ms < 60_000) {
     const seconds = Math.trunc(ms / 1000);

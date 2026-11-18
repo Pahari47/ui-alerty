@@ -88,6 +88,19 @@ export type Incident = {
   resolved_at: string | null;
 };
 
+export type MonthDowntime = {
+  starts_at: string;
+  incident_count: number;
+  downtime_seconds: number;
+  uptime_percent: number;
+};
+
+export type MonitorIncidents = {
+  current_month: MonthDowntime;
+  previous_month: MonthDowntime;
+  incidents: Incident[];
+};
+
 export type CreateMonitorBody = {
   name: string;
   grace_period_seconds: number;
@@ -199,7 +212,23 @@ export function parsePings(value: unknown): Ping[] {
   });
 }
 
-export function parseIncidents(value: unknown): Incident[] {
+function requireFiniteNumber(record: Record<string, unknown>, field: string): number {
+  const value = record[field];
+  if (typeof value !== "number" || !Number.isFinite(value)) missing(field);
+  return value;
+}
+
+function parseMonthDowntime(value: unknown, field: string): MonthDowntime {
+  if (!isRecord(value)) missing(field);
+  return {
+    starts_at: requireString(value, "starts_at"),
+    incident_count: requireInteger(value, "incident_count"),
+    downtime_seconds: requireFiniteNumber(value, "downtime_seconds"),
+    uptime_percent: requireFiniteNumber(value, "uptime_percent"),
+  };
+}
+
+function parseIncidentRows(value: unknown): Incident[] {
   if (!Array.isArray(value)) missing("incidents");
   return value.map((item) => {
     if (!isRecord(item)) missing("incident");
@@ -209,4 +238,13 @@ export function parseIncidents(value: unknown): Incident[] {
       resolved_at: requireNullableString(item, "resolved_at"),
     };
   });
+}
+
+export function parseIncidents(value: unknown): MonitorIncidents {
+  if (!isRecord(value)) missing("incidents");
+  return {
+    current_month: parseMonthDowntime(value.current_month, "current_month"),
+    previous_month: parseMonthDowntime(value.previous_month, "previous_month"),
+    incidents: parseIncidentRows(value.incidents),
+  };
 }

@@ -9,8 +9,8 @@ import {
   parseMonitors,
   parsePings,
   type CreateMonitorBody,
-  type Incident,
   type Monitor,
+  type MonitorIncidents,
   type Ping,
   type UpdateMonitorBody,
 } from "@/features/monitors/types";
@@ -69,7 +69,7 @@ export async function listPings(id: string, signal?: AbortSignal): Promise<Ping[
   return parsePings(await api(monitorPath(id, "/pings"), { signal }));
 }
 
-export async function listIncidents(id: string, signal?: AbortSignal): Promise<Incident[]> {
+export async function listIncidents(id: string, signal?: AbortSignal): Promise<MonitorIncidents> {
   return parseIncidents(await api(monitorPath(id, "/incidents"), { signal }));
 }
 
@@ -79,7 +79,7 @@ export type MonitorView =
       found: true;
       monitor: Monitor;
       pings: Ping[];
-      incidents: Incident[];
+      incidents: MonitorIncidents;
       projects: Project[];
       channels: Channel[];
     };
