@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TextField } from "@/components/ui/field";
+import { FieldError, fieldLabelClass } from "@/components/ui/form-field";
 import { Page, PageHeader } from "@/components/ui/page";
 import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
 import { Timestamp } from "@/components/ui/timestamp";
@@ -26,11 +27,22 @@ import { EmailReport } from "@/features/reports/email-report";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import { createApiKey, listApiKeys, revokeApiKey } from "@/features/api-keys/api";
-import { withoutSecret, type ApiKey, type CreatedApiKey } from "@/features/api-keys/types";
+import {
+  API_KEY_ACCESSES,
+  withoutSecret,
+  type ApiKey,
+  type ApiKeyAccess,
+  type CreatedApiKey,
+} from "@/features/api-keys/types";
 
 function roleLabel(role: WorkspaceRole): string {
   if (role === "owner") return "Owner";
   return "Member";
+}
+
+function accessLabel(access: ApiKeyAccess): string {
+  if (access === "read") return "Read";
+  return "Write";
 }
 
 const flushCard =
@@ -144,6 +156,7 @@ export function ApiKeyList() {
                     <DataTableHeader>
                       <tr>
                         <DataTableHead>Name</DataTableHead>
+                        <DataTableHead>Access</DataTableHead>
                         <DataTableHead>Prefix</DataTableHead>
                         <DataTableHead>Created</DataTableHead>
                         <DataTableHead>Last used</DataTableHead>
@@ -237,10 +250,16 @@ function CreateApiKeyForm({
   const titleId = useId();
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
+  const accessLabelId = useId();
+  const accessHintId = useId();
+  const accessErrorId = useId();
   const [name, setName] = useState("");
+  const [access, setAccess] = useState<ApiKeyAccess>("write");
   const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
+  const [accessError, setAccessError] = useState<string | undefined>(undefined);
   const [pending, setPending] = useState(false);
+  const accessDescribedBy = accessError ? `${accessHintId} ${accessErrorId}` : accessHintId;
 
   useLayoutEffect(() => {
     return () => {
@@ -271,21 +290,28 @@ function CreateApiKeyForm({
     setPending(true);
     setError(null);
     setFieldError(undefined);
+    setAccessError(undefined);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
-      const created = await createApiKey(trimmed);
+      const created = await createApiKey(trimmed, access);
       if (request !== requestRef.current) return;
       setName("");
+      setAccess("write");
       onCreated(created);
       pendingRef.current = false;
       setPending(false);
     } catch (caught) {
       if (request !== requestRef.current) return;
-      const described = applyApiError(caught, ["name"]);
+      const described = applyApiError(caught, ["name", "access"]);
       setFieldError(described.fields.name);
+      setAccessError(described.fields.access);
       setError(described.form);
-      if (described.fields.name) document.getElementById(nameFieldId)?.focus();
+      if (described.fields.name) {
+        document.getElementById(nameFieldId)?.focus();
+      } else if (described.fields.access) {
+        document.getElementById(`api-key-access-${access}`)?.focus();
+      }
       pendingRef.current = false;
       setPending(false);
     }
@@ -321,6 +347,45 @@ function CreateApiKeyForm({
           setFieldError(undefined);
         }}
       />
+      <div className="flex flex-col gap-1.5">
+        <span id={accessLabelId} className={fieldLabelClass}>
+          Access
+        </span>
+        <div
+          role="radiogroup"
+          aria-labelledby={accessLabelId}
+          aria-describedby={accessDescribedBy}
+          aria-invalid={accessError ? true : undefined}
+          className="flex flex-col"
+        >
+          {API_KEY_ACCESSES.map((option) => (
+            <label
+              key={option}
+              className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-text"
+            >
+              <input
+                id={`api-key-access-${option}`}
+                type="radio"
+                name="access"
+                value={option}
+                checked={access === option}
+                disabled={pending}
+                aria-describedby={accessDescribedBy}
+                className="size-4 accent-accent disabled:cursor-not-allowed"
+                onChange={() => {
+                  setAccess(option);
+                  setAccessError(undefined);
+                }}
+              />
+              {accessLabel(option)}
+            </label>
+          ))}
+        </div>
+        <p id={accessHintId} className="max-w-[65ch] text-sm leading-5 text-text-muted">
+          Write can change this workspace. Read can list monitors, projects, and channels.
+        </p>
+        <FieldError id={accessErrorId} error={accessError} />
+      </div>
       <Button type="submit" className="w-full sm:w-auto" pending={pending} pendingLabel="Creating API key">
         Create API key
       </Button>
@@ -373,6 +438,9 @@ function ApiKeyRow({
             <FormAlert message={error} />
           </span>
         ) : null}
+      </DataTableCell>
+      <DataTableCell>
+        <span className="text-sm text-text">{accessLabel(apiKey.access)}</span>
       </DataTableCell>
       <DataTableCell>
         <span className="font-mono text-[13px]">{apiKey.prefix}</span>
