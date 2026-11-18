@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/features/brand/logo";
 import { CredentialsForm } from "@/features/auth/credentials-form";
 import { authLinkClass } from "@/features/auth/classes";
 import type { AuthMode } from "@/features/auth/types";
@@ -40,7 +41,9 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
   return (
     <>
-      <p className="text-sm font-semibold text-text">Alerty</p>
+      <Link href="/" className="inline-flex min-h-11 w-fit items-center">
+        <Logo height={36} priority />
+      </Link>
       <h1 id={titleId} className="mt-3 text-page font-semibold text-text">
         {copy.title}
       </h1>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Logo } from "@/features/brand/logo";
 import { navLinkClass, wordmarkClass } from "@/features/marketing/classes";
 
 const inlineLinkClass =
@@ -59,8 +60,8 @@ export function LegalDocument({
     <div className="flex min-h-screen flex-col bg-bg text-text">
       <header className="border-b border-border">
         <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-2 sm:px-6">
-          <Link href="/" className={wordmarkClass}>
-            Alerty
+          <Link href="/" className={`${wordmarkClass} shrink-0`}>
+            <Logo height={32} priority />
           </Link>
         </div>
       </header>

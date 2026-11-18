@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStor
 import Image from "next/image";
 import Link from "next/link";
 import { Building2, ChevronDown, CircleUser, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Logo } from "@/features/brand/logo";
 import { DashboardNav } from "@/features/auth/dashboard-nav";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { Menu as AccountMenu } from "@/components/ui/menu";
@@ -188,15 +189,9 @@ export function DashboardSidebar({
         <Link
           href="/monitors"
           aria-label="Alerty"
-          className="flex shrink-0 items-center gap-2 rounded-md"
+          className="flex min-h-11 shrink-0 items-center rounded-md"
         >
-          <span
-            aria-hidden="true"
-            className="flex size-5 items-center justify-center rounded-md bg-accent text-xs leading-none font-semibold text-surface"
-          >
-            A
-          </span>
-          <span className="text-sm font-semibold tracking-tight text-text">Alerty</span>
+          <Logo height={28} alt="" priority />
         </Link>
         <AccountMenu
           label="Account"

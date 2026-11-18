@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/features/brand/logo";
 import { navLinkClass, pillClass, textLinkClass, wordmarkClass } from "@/features/marketing/classes";
 import { AlertsPreview } from "@/features/marketing/alerts-preview";
 import { FeatureRow } from "@/features/marketing/feature-row";
@@ -52,8 +53,8 @@ export function Landing() {
       <footer className="border-t border-border">
         <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Link href="/" className={wordmarkClass}>
-              Alerty
+            <Link href="/" className={`${wordmarkClass} shrink-0`}>
+              <Logo height={32} />
             </Link>
             <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-1">
               <a href="#how-it-works" className={navLinkClass}>

@@ -3,6 +3,7 @@
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Logo } from "@/features/brand/logo";
 import { navLinkClass, pillClass, textLinkClass, wordmarkClass } from "@/features/marketing/classes";
 
 const SECTION_LINKS = [
@@ -41,8 +42,8 @@ export function SiteNav() {
       }`}
     >
       <div className="mx-auto flex w-full min-w-0 max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:gap-3 sm:px-6">
-        <Link href="/" className={`${wordmarkClass} truncate`}>
-          Alerty
+        <Link href="/" className={`${wordmarkClass} shrink-0`}>
+          <Logo height={32} priority />
         </Link>
         <nav aria-label="Site" className="flex shrink-0 items-center gap-1 sm:gap-2">
           <div className="hidden items-center md:flex">
