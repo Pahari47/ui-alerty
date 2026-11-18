@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CheckboxField } from "@/components/ui/field";
+import { CheckboxField, SelectField } from "@/components/ui/field";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
 import { Page, PageHeader } from "@/components/ui/page";
 import { StatBlock } from "@/components/ui/stat-block";
@@ -19,6 +19,7 @@ import { ApiError, isAbortError } from "@/lib/api";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import {
+  cloneMonitor,
   deleteMonitor,
   loadMonitorView,
   pauseMonitor,
@@ -213,16 +214,18 @@ function MonitorReady({
         />
         <StatBlock label="Schedule" value={scheduleInWords(monitor.schedule)} />
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
-        <span>{projectLabel(projects, monitor.project_id)}</span>
-        <span>Grace {graceInWords(monitor.grace_period_seconds)}</span>
-        {monitor.tags.length > 0 ? (
-          <span className="flex flex-wrap gap-1">
-            {monitor.tags.map((tag) => (
-              <Badge key={tag}>{tag}</Badge>
-            ))}
-          </span>
-        ) : null}
+      <div className="flex flex-col gap-4">
+        <ProjectControl id={id} monitor={monitor} projects={projects} onMonitor={onMonitor} />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
+          <span>Grace {graceInWords(monitor.grace_period_seconds)}</span>
+          {monitor.tags.length > 0 ? (
+            <span className="flex flex-wrap gap-1">
+              {monitor.tags.map((tag) => (
+                <Badge key={tag}>{tag}</Badge>
+              ))}
+            </span>
+          ) : null}
+        </div>
       </div>
       <HistoryBar pings={pings} />
       <Panel>
@@ -563,6 +566,91 @@ function StatusLine({ monitor }: { monitor: Monitor }): ReactNode {
   return "Paused.";
 }
 
+type MonitorAction = "pause" | "resume" | "delete" | "clone";
+
+function ProjectControl({
+  id,
+  monitor,
+  projects,
+  onMonitor,
+}: {
+  id: string;
+  monitor: Monitor;
+  projects: Project[];
+  onMonitor: (monitor: Monitor) => void;
+}) {
+  const selectId = useId();
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+  const pendingRef = useRef(false);
+  const requestRef = useRef(0);
+  const current = monitor.project_id ?? "";
+  const value = draft ?? current;
+  const options = projectOptions(projects, monitor.project_id);
+
+  useLayoutEffect(() => {
+    return () => {
+      requestRef.current += 1;
+    };
+  }, []);
+
+  async function move(next: string) {
+    if (next === current || pendingRef.current) return;
+    pendingRef.current = true;
+    setDraft(next);
+    setPending(true);
+    setError(null);
+    const request = requestRef.current + 1;
+    requestRef.current = request;
+    try {
+      const updated = await updateMonitor(id, { project_id: next === "" ? null : next });
+      if (request !== requestRef.current) return;
+      onMonitor(updated);
+      setDraft(null);
+      pendingRef.current = false;
+      setPending(false);
+    } catch (caught) {
+      if (request !== requestRef.current) return;
+      setDraft(null);
+      setError(messageOf(caught, "Could not move this monitor."));
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="w-full max-w-xs" aria-busy={pending || undefined}>
+      <SelectField
+        id={selectId}
+        label="Project"
+        name="project_id"
+        value={value}
+        options={options}
+        disabled={pending}
+        error={error ?? undefined}
+        onChange={(next) => {
+          void move(next);
+        }}
+      />
+    </div>
+  );
+}
+
+function projectOptions(
+  projects: Project[],
+  projectId: string | null,
+): Array<{ value: string; label: string }> {
+  const options = [
+    { value: "", label: "No project" },
+    ...projects.map((project) => ({ value: project.id, label: project.name })),
+  ];
+  if (projectId && !options.some((option) => option.value === projectId)) {
+    options.push({ value: projectId, label: projectLabel(projects, projectId) });
+  }
+  return options;
+}
+
 function MonitorActions({
   id,
   monitor,
@@ -573,7 +661,7 @@ function MonitorActions({
   onMonitor: (monitor: Monitor) => void;
 }) {
   const router = useRouter();
-  const [pending, setPending] = useState<"pause" | "resume" | "delete" | null>(null);
+  const [pending, setPending] = useState<MonitorAction | null>(null);
   const [error, setError] = useState<string | null>(null);
   const requestRef = useRef(0);
 
@@ -583,7 +671,7 @@ function MonitorActions({
     };
   }, []);
 
-  async function run(action: "pause" | "resume" | "delete") {
+  async function run(action: MonitorAction) {
     if (pending) return;
     setPending(action);
     setError(null);
@@ -596,13 +684,24 @@ function MonitorActions({
         router.push("/monitors");
         return;
       }
+      if (action === "clone") {
+        const created = await cloneMonitor(id);
+        if (request !== requestRef.current) return;
+        router.push(`/monitors/${created.id}`);
+        return;
+      }
       const updated = action === "pause" ? await pauseMonitor(id) : await resumeMonitor(id);
       if (request !== requestRef.current) return;
       onMonitor(updated);
       setPending(null);
     } catch (caught) {
       if (request !== requestRef.current) return;
-      setError(messageOf(caught, "Could not update this monitor."));
+      setError(
+        messageOf(
+          caught,
+          action === "clone" ? "Could not clone this monitor." : "Could not update this monitor.",
+        ),
+      );
       setPending(null);
     }
   }
@@ -649,6 +748,19 @@ function MonitorActions({
             Resume
           </Button>
         ) : null}
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          aria-busy={pending === "clone"}
+          pending={pending === "clone"}
+          pendingLabel="Cloning"
+          onClick={() => {
+            void run("clone");
+          }}
+        >
+          Clone
+        </Button>
         <ConfirmAction
           label="Delete"
           question="Delete this monitor? Its ping URL will stop working."

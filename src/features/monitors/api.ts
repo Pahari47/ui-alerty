@@ -43,6 +43,10 @@ export async function resumeMonitor(id: string): Promise<Monitor> {
   return parseMonitor(await api(monitorPath(id, "/resume"), { method: "POST" }));
 }
 
+export async function cloneMonitor(id: string): Promise<Monitor> {
+  return parseMonitor(await api(monitorPath(id, "/clone"), { method: "POST" }));
+}
+
 export async function updateMonitor(id: string, body: UpdateMonitorBody): Promise<Monitor> {
   const json: UpdateMonitorBody = {};
   if (body.only_post !== undefined) json.only_post = body.only_post;
