@@ -244,6 +244,12 @@ function MonitorReady({
         <PanelHeader title="Ping commands" description="Send a POST when the job finishes." />
         <PanelBody className="flex flex-col gap-5">
           <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
+          {monitor.slug_ping_url ? (
+            <div className="flex min-w-0 flex-col gap-4">
+              <CopySnippet label="Token URL" code={monitor.ping_url} compact />
+              <CopySnippet label="Slug URL" code={monitor.slug_ping_url} compact />
+            </div>
+          ) : null}
           <CopySnippet label="curl" code={curl} />
           <CopySnippet label="Python" code={pythonCommand(monitor.ping_url)} />
           <CopySnippet

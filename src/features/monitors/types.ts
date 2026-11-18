@@ -42,6 +42,8 @@ export type Monitor = {
   schedule: Schedule;
   ping_token: string;
   ping_url: string;
+  slug: string | null;
+  slug_ping_url: string | null;
   badge_token: string;
   badge_url: string;
   next_expected_at: string | null;
@@ -133,6 +135,8 @@ export function parseMonitor(value: unknown): Monitor {
     schedule: parseSchedule(value.schedule),
     ping_token: requireString(value, "ping_token"),
     ping_url: requireString(value, "ping_url"),
+    slug: requireNullableString(value, "slug"),
+    slug_ping_url: requireNullableString(value, "slug_ping_url"),
     badge_token: requireString(value, "badge_token"),
     badge_url: requireString(value, "badge_url"),
     next_expected_at: requireNullableString(value, "next_expected_at"),
