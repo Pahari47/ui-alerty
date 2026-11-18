@@ -38,7 +38,7 @@ import {
 const CHANNELS_INTRO =
   "Each channel alerts on down, and on recovery unless it is set to down only.";
 
-const CHANNEL_TYPES: readonly ChannelType[] = ["email", "slack", "telegram", "webhook"];
+const CHANNEL_TYPES: readonly ChannelType[] = ["email", "slack", "discord", "telegram", "webhook"];
 
 const FIELD_ORDER: ChannelField[] = [
   "name",
@@ -201,7 +201,7 @@ function ChannelGridSkeleton() {
 
 function destinationOf(channel: Channel): string {
   if (channel.type === "email") return channel.config.to;
-  if (channel.type === "slack") return channel.config.webhook_url;
+  if (channel.type === "slack" || channel.type === "discord") return channel.config.webhook_url;
   if (channel.type === "telegram") return channel.config.chat_id;
   return channel.config.url;
 }

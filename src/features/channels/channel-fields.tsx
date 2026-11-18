@@ -17,6 +17,7 @@ const ALERT_MODE_HINT = "Down only skips the recovery alert. The test button sti
 const TYPE_OPTIONS: { value: ChannelType; label: string }[] = [
   { value: "email", label: "Email" },
   { value: "slack", label: "Slack" },
+  { value: "discord", label: "Discord" },
   { value: "telegram", label: "Telegram" },
   { value: "webhook", label: "Webhook" },
 ];
@@ -70,6 +71,7 @@ export function ChannelFields({
             if (
               value === "email" ||
               value === "slack" ||
+              value === "discord" ||
               value === "telegram" ||
               value === "webhook"
             ) {
@@ -93,10 +95,10 @@ export function ChannelFields({
           onChange={(value) => onChange({ to: value })}
         />
       ) : null}
-      {draft.type === "slack" ? (
+      {draft.type === "slack" || draft.type === "discord" ? (
         <TextField
           id={`${idPrefix}-webhook`}
-          label="Webhook URL"
+          label={draft.type === "discord" ? "Discord incoming webhook URL" : "Webhook URL"}
           name="webhook_url"
           type="url"
           inputMode="url"

@@ -64,7 +64,9 @@ export function draftFromChannel(channel: Channel): ChannelDraft {
   draft.enabled = channel.enabled;
   draft.alertMode = channel.alert_mode;
   if (channel.type === "email") draft.to = channel.config.to;
-  if (channel.type === "slack") draft.webhookUrl = channel.config.webhook_url;
+  if (channel.type === "slack" || channel.type === "discord") {
+    draft.webhookUrl = channel.config.webhook_url;
+  }
   if (channel.type === "telegram") {
     draft.botToken = channel.config.bot_token;
     draft.chatId = channel.config.chat_id;
@@ -102,7 +104,7 @@ export function validateChannelDraft(draft: ChannelDraft): {
     if (!to) errors.to = "Enter an email address.";
     else if (!EMAIL_PATTERN.test(to)) errors.to = "Enter a valid email address.";
     else config = { to };
-  } else if (draft.type === "slack") {
+  } else if (draft.type === "slack" || draft.type === "discord") {
     const webhookUrl = draft.webhookUrl.trim();
     if (!isUrl(webhookUrl, ["https:"])) {
       errors.webhook_url = "Enter an https URL.";
@@ -144,6 +146,8 @@ export function channelTypeLabel(type: ChannelType): string {
       return "Email";
     case "slack":
       return "Slack";
+    case "discord":
+      return "Discord";
     case "telegram":
       return "Telegram";
     case "webhook":

@@ -6,7 +6,7 @@ import {
   requireStringList,
 } from "@/lib/parse";
 
-export type ChannelType = "email" | "slack" | "telegram" | "webhook";
+export type ChannelType = "email" | "slack" | "discord" | "telegram" | "webhook";
 
 export type AlertMode = "down_and_recovery" | "down_only";
 
@@ -31,6 +31,11 @@ export type SlackChannel = ChannelBase & {
   config: { webhook_url: string };
 };
 
+export type DiscordChannel = ChannelBase & {
+  type: "discord";
+  config: { webhook_url: string };
+};
+
 export type TelegramChannel = ChannelBase & {
   type: "telegram";
   config: { bot_token: string; chat_id: string };
@@ -41,15 +46,16 @@ export type WebhookChannel = ChannelBase & {
   config: { url: string; secret?: string };
 };
 
-export type Channel = EmailChannel | SlackChannel | TelegramChannel | WebhookChannel;
+export type Channel = EmailChannel | SlackChannel | DiscordChannel | TelegramChannel | WebhookChannel;
 
 export type ChannelConfig =
   | EmailChannel["config"]
   | SlackChannel["config"]
+  | DiscordChannel["config"]
   | TelegramChannel["config"]
   | WebhookChannel["config"];
 
-const CHANNEL_TYPES = new Set<ChannelType>(["email", "slack", "telegram", "webhook"]);
+const CHANNEL_TYPES = new Set<ChannelType>(["email", "slack", "discord", "telegram", "webhook"]);
 
 function requireConfig(value: unknown): Record<string, unknown> {
   if (!isRecord(value)) missing("config");
@@ -87,7 +93,7 @@ function parseChannel(value: unknown): Channel {
   if (type === "email") {
     return { ...base, type, config: { to: requireString(config, "to") } };
   }
-  if (type === "slack") {
+  if (type === "slack" || type === "discord") {
     return {
       ...base,
       type,

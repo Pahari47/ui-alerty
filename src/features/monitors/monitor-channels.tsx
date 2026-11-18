@@ -182,7 +182,7 @@ export function MonitorChannels({
         {channels.length === 0 ? (
           <EmptyState
             title="No channels yet"
-            description="Create an email, Slack, Telegram, or webhook channel, then select it here."
+            description="Create an email, Slack, Discord, Telegram, or webhook channel, then select it here."
             action={
               <Link href="/channels" className={buttonClass()}>
                 Create a channel
