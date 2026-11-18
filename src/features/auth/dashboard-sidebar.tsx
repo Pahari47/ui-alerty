@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Building2, ChevronDown, CircleUser, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Logo } from "@/features/brand/logo";
+import { ThemeToggle } from "@/features/theme/theme-toggle";
 import { DashboardNav } from "@/features/auth/dashboard-nav";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { Menu as AccountMenu } from "@/components/ui/menu";
@@ -193,56 +194,59 @@ export function DashboardSidebar({
         >
           <Logo height={28} alt="" priority />
         </Link>
-        <AccountMenu
-          label="Account"
-          className="ml-auto min-w-0 max-w-full"
-          panelClassName="top-full right-0 mt-1 w-[260px]"
-          trigger={(menuOpen) => (
-            <>
-              <span className="sr-only">{userName.trim() ? userName : "Account"}</span>
-              <AccountMark name={userName} pictureUrl={pictureUrl} />
-              {shownName ? (
-                <span
+        <div className="ml-auto flex min-w-0 items-center">
+          <ThemeToggle />
+          <AccountMenu
+            label="Account"
+            className="min-w-0 max-w-full"
+            panelClassName="top-full right-0 mt-1 w-[260px]"
+            trigger={(menuOpen) => (
+              <>
+                <span className="sr-only">{userName.trim() ? userName : "Account"}</span>
+                <AccountMark name={userName} pictureUrl={pictureUrl} />
+                {shownName ? (
+                  <span
+                    aria-hidden="true"
+                    title={userName}
+                    className="min-w-0 truncate text-sm font-medium text-text"
+                  >
+                    {shownName}
+                  </span>
+                ) : null}
+                <ChevronDown
                   aria-hidden="true"
-                  title={userName}
-                  className="min-w-0 truncate text-sm font-medium text-text"
-                >
-                  {shownName}
-                </span>
-              ) : null}
-              <ChevronDown
-                aria-hidden="true"
-                className={cx(
-                  "size-4 shrink-0 text-text-muted motion-safe:transition-transform motion-safe:duration-150",
-                  menuOpen && "rotate-180",
-                )}
-                strokeWidth={1.75}
-              />
-            </>
-          )}
-        >
-          <div className="px-3 py-3">
-            <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-text-muted uppercase">
-              <Building2 aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
-              Workspace
+                  className={cx(
+                    "size-4 shrink-0 text-text-muted motion-safe:transition-transform motion-safe:duration-150",
+                    menuOpen && "rotate-180",
+                  )}
+                  strokeWidth={1.75}
+                />
+              </>
+            )}
+          >
+            <div className="px-3 py-3">
+              <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-text-muted uppercase">
+                <Building2 aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+                Workspace
+              </div>
+              <p className="mt-2 text-sm font-medium break-words text-text">{workspaceName}</p>
+              <p className="mt-1 text-xs text-text-muted">{planName}</p>
             </div>
-            <p className="mt-2 text-sm font-medium break-words text-text">{workspaceName}</p>
-            <p className="mt-1 text-xs text-text-muted">{planName}</p>
-          </div>
-          <div role="separator" className="border-t border-border" />
-          <div className="px-3 py-3">
-            <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-text-muted uppercase">
-              <CircleUser aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
-              Account
+            <div role="separator" className="border-t border-border" />
+            <div className="px-3 py-3">
+              <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-text-muted uppercase">
+                <CircleUser aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.75} />
+                Account
+              </div>
+              <p className="mt-2 text-sm break-words text-text">{userName}</p>
+              <p className="mt-1 text-xs break-all text-text-muted">{email}</p>
             </div>
-            <p className="mt-2 text-sm break-words text-text">{userName}</p>
-            <p className="mt-1 text-xs break-all text-text-muted">{email}</p>
-          </div>
-          <div role="separator" className="border-t border-border" />
-          <div className="p-1">
-            <LogoutButton />
-          </div>
-        </AccountMenu>
+            <div role="separator" className="border-t border-border" />
+            <div className="p-1">
+              <LogoutButton />
+            </div>
+          </AccountMenu>
+        </div>
       </header>
 
       <div className="flex min-h-0 w-full flex-1">

@@ -7,7 +7,7 @@ const base =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-9";
 
 const variants: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-surface hover:bg-accent-hover active:bg-accent-hover",
+  primary: "bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-hover",
   secondary:
     "border border-border bg-surface text-text hover:bg-surface-muted active:bg-surface-muted",
   ghost: "bg-transparent text-text hover:bg-surface-muted active:bg-surface-muted",

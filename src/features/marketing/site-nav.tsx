@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Logo } from "@/features/brand/logo";
 import { navLinkClass, pillClass, textLinkClass, wordmarkClass } from "@/features/marketing/classes";
+import { ThemeToggle } from "@/features/theme/theme-toggle";
 
 const SECTION_LINKS = [
   { href: "#how-it-works", label: "How it works" },
@@ -59,6 +60,7 @@ export function SiteNav() {
           <Link href="/signup" className={`${pillClass} px-3 sm:px-4`}>
             Start free
           </Link>
+          <ThemeToggle />
           <button
             type="button"
             className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-text md:hidden"
