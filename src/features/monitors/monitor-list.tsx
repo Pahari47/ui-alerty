@@ -31,6 +31,7 @@ import { listChannels } from "@/features/channels/api";
 import { ChannelMark } from "@/features/channels/channel-icons";
 import type { Channel } from "@/features/channels/types";
 import { listMonitors } from "@/features/monitors/api";
+import { CopySnippet } from "@/features/monitors/copy-snippet";
 import { channelSelected } from "@/features/monitors/monitor-channels";
 import { CreateMonitorForm } from "@/features/monitors/create-monitor-form";
 import { cronPlainEnglish, intervalInWords, runningStatusLabel, statusLabel } from "@/features/monitors/format";
@@ -84,6 +85,22 @@ function readSchedule(value: string | null): "" | ScheduleFilter {
 
 function scheduleFilterLabel(value: ScheduleFilter): string {
   return value === "interval" ? "Interval" : "Cron";
+}
+
+function distinctTags(monitors: readonly Monitor[]): string[] {
+  const tags = new Set<string>();
+  for (const monitor of monitors) {
+    for (const tag of monitor.tags) tags.add(tag);
+  }
+  return [...tags].sort((left, right) => left.localeCompare(right));
+}
+
+function badgeUrlForTag(monitors: readonly Monitor[], tag: string): string | null {
+  for (const monitor of monitors) {
+    const match = monitor.tag_badges.find((item) => item.tag === tag);
+    if (match?.badge_url) return match.badge_url;
+  }
+  return null;
 }
 
 function monitorsInOrder(monitors: Monitor[], projects: Project[]): Monitor[] {
@@ -151,8 +168,10 @@ function MonitorListReady({
   const status = readStatus(searchParams.get("status"));
   const schedule = readSchedule(searchParams.get("schedule"));
   const channelId = searchParams.get("channel") ?? "";
+  const tag = searchParams.get("tag") ?? "";
   const projectId = searchParams.get("project");
   const query = searchParams.get("q") ?? "";
+  const tags = distinctTags(monitors);
 
   function writeQuery(patch: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams.toString());
@@ -165,7 +184,7 @@ function MonitorListReady({
   }
 
   function clearFilters() {
-    writeQuery({ status: null, schedule: null, channel: null, q: null, project: null });
+    writeQuery({ status: null, schedule: null, channel: null, tag: null, q: null, project: null });
   }
 
   const scoped = projectId ? monitors.filter((monitor) => monitor.project_id === projectId) : monitors;
@@ -175,15 +194,22 @@ function MonitorListReady({
     if (status && monitor.status !== status) return false;
     if (schedule && monitor.schedule.type !== schedule) return false;
     if (channelId && (!selectedChannel || !channelSelected(monitor, selectedChannel))) return false;
+    if (tag && !monitor.tags.includes(tag)) return false;
     if (needle.length === 0) return true;
     return (
       monitor.name.toLowerCase().includes(needle) ||
-      monitor.tags.some((tag) => tag.toLowerCase().includes(needle))
+      monitor.tags.some((item) => item.toLowerCase().includes(needle))
     );
   });
   const ordered = monitorsInOrder(filtered, projects);
   const filtersActive =
-    status !== "" || schedule !== "" || channelId !== "" || needle.length > 0 || projectId !== null;
+    status !== "" ||
+    schedule !== "" ||
+    channelId !== "" ||
+    tag !== "" ||
+    needle.length > 0 ||
+    projectId !== null;
+  const tagBadgeUrl = tag ? badgeUrlForTag(monitors, tag) : null;
   const projectName = projectId ? projects.find((project) => project.id === projectId)?.name : undefined;
   const channelChipLabel = selectedChannel?.name ?? (channelId ? "Unknown channel" : "");
 
@@ -221,9 +247,12 @@ function MonitorListReady({
                 schedule={schedule}
                 channelId={channelId}
                 channels={channels}
+                tag={tag}
+                tags={tags}
                 onStatus={(value) => writeQuery({ status: value === "" ? null : value })}
                 onSchedule={(value) => writeQuery({ schedule: value === "" ? null : value })}
                 onChannel={(value) => writeQuery({ channel: value === "" ? null : value })}
+                onTag={(value) => writeQuery({ tag: value === "" ? null : value })}
               />
             }
           >
@@ -231,9 +260,11 @@ function MonitorListReady({
               status={status}
               schedule={schedule}
               channelLabel={channelChipLabel}
+              tag={tag}
               onRemoveStatus={() => writeQuery({ status: null })}
               onRemoveSchedule={() => writeQuery({ schedule: null })}
               onRemoveChannel={() => writeQuery({ channel: null })}
+              onRemoveTag={() => writeQuery({ tag: null })}
             />
           </Toolbar>
           {projectId ? (
@@ -241,6 +272,7 @@ function MonitorListReady({
               {projectName ? `Showing monitors in ${projectName}.` : "No monitors belong to that project."}
             </p>
           ) : null}
+          {tagBadgeUrl ? <CopySnippet label={`Badge for ${tag}`} code={tagBadgeUrl} compact /> : null}
           {filtered.length === 0 ? (
             <EmptyState
               title="No matching monitors"
@@ -387,18 +419,22 @@ function FilterChips({
   status,
   schedule,
   channelLabel,
+  tag,
   onRemoveStatus,
   onRemoveSchedule,
   onRemoveChannel,
+  onRemoveTag,
 }: {
   status: "" | MonitorStatus;
   schedule: "" | ScheduleFilter;
   channelLabel: string;
+  tag: string;
   onRemoveStatus: () => void;
   onRemoveSchedule: () => void;
   onRemoveChannel: () => void;
+  onRemoveTag: () => void;
 }) {
-  if (!status && !schedule && !channelLabel) return null;
+  if (!status && !schedule && !channelLabel && !tag) return null;
 
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -415,6 +451,7 @@ function FilterChips({
       {channelLabel ? (
         <FilterChip label={channelLabel} removeLabel="Remove channel filter" onRemove={onRemoveChannel} />
       ) : null}
+      {tag ? <FilterChip label={tag} removeLabel="Remove tag filter" onRemove={onRemoveTag} /> : null}
     </div>
   );
 }
@@ -448,27 +485,41 @@ function MonitorFilterMenu({
   schedule,
   channelId,
   channels,
+  tag,
+  tags,
   onStatus,
   onSchedule,
   onChannel,
+  onTag,
 }: {
   status: "" | MonitorStatus;
   schedule: "" | ScheduleFilter;
   channelId: string;
   channels: Channel[];
+  tag: string;
+  tags: readonly string[];
   onStatus: (value: "" | MonitorStatus) => void;
   onSchedule: (value: "" | ScheduleFilter) => void;
   onChannel: (value: string) => void;
+  onTag: (value: string) => void;
 }) {
   const statusId = useId();
   const scheduleId = useId();
   const channelFieldId = useId();
+  const tagFieldId = useId();
   const channelOptions = [
     { value: "", label: "Any channel" },
     ...channels.map((channel) => ({ value: channel.id, label: channel.name })),
   ];
   if (channelId && !channels.some((channel) => channel.id === channelId)) {
     channelOptions.push({ value: channelId, label: "Unknown channel" });
+  }
+  const tagOptions = [
+    { value: "", label: "Any tag" },
+    ...tags.map((item) => ({ value: item, label: item })),
+  ];
+  if (tag && !tags.includes(tag)) {
+    tagOptions.push({ value: tag, label: tag });
   }
 
   return (
@@ -518,6 +569,14 @@ function MonitorFilterMenu({
           value={channelId}
           options={channelOptions}
           onChange={onChannel}
+        />
+        <SelectField
+          id={tagFieldId}
+          label="Tag"
+          name="tag"
+          value={tag}
+          options={tagOptions}
+          onChange={onTag}
         />
       </div>
     </Menu>
