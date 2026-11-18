@@ -42,7 +42,19 @@ import {
 } from "@/features/monitors/format";
 import { projectLabel } from "@/features/monitors/group";
 import { MonitorChannels } from "@/features/monitors/monitor-channels";
-import { cronCommand, curlCommand, endpointCommand, pythonCommand } from "@/features/monitors/snippets";
+import {
+  cronCommand,
+  curlCommand,
+  endpointCommand,
+  goCommand,
+  nodeCommand,
+  phpCommand,
+  powershellCommand,
+  pythonCommand,
+  rubyCommand,
+  shellCommand,
+  shellWithStartCommand,
+} from "@/features/monitors/snippets";
 import type { Incident, Monitor, MonitorIncidents, MonthDowntime, Ping } from "@/features/monitors/types";
 import type { Project } from "@/features/projects/types";
 
@@ -259,11 +271,18 @@ function MonitorReady({
           ) : null}
           <CopySnippet label="curl" code={curl} />
           <CopySnippet label="Python" code={pythonCommand(monitor.ping_url)} />
+          <CopySnippet label="Ruby" code={rubyCommand(monitor.ping_url)} />
+          <CopySnippet label="PHP" code={phpCommand(monitor.ping_url)} />
+          <CopySnippet label="Go" code={goCommand(monitor.ping_url)} />
+          <CopySnippet label="Node" code={nodeCommand(monitor.ping_url)} />
+          <CopySnippet label="PowerShell" code={powershellCommand(monitor.ping_url)} />
           <CopySnippet
             label="cron"
             code={cron.command}
             note={cron.expressible ? undefined : "Cron cannot express that interval."}
           />
+          <CopySnippet label="Shell" code={shellCommand(monitor.ping_url)} />
+          <CopySnippet label="Shell with start" code={shellWithStartCommand(monitor.ping_url)} />
         <div className="flex flex-col gap-4 border-t border-border pt-5">
           <h3 className="text-sm font-semibold text-text">Start, fail, and log</h3>
           <CopySnippet label="Start" code={endpointCommand(monitor.ping_url, "/start")} compact />
