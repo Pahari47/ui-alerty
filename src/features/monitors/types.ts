@@ -54,9 +54,24 @@ export type Monitor = {
   channel_ids: string[];
   only_post: boolean;
   description: string | null;
+  keyword_filtering: boolean;
+  failure_keywords: string;
+  success_keywords: string;
+  start_keywords: string;
+  keyword_no_match: KeywordNoMatch;
 };
 
-export type PingKind = "success" | "start" | "fail" | "log";
+export type KeywordNoMatch = "failure" | "ignore";
+
+export type KeywordFilterBody = {
+  keyword_filtering: boolean;
+  failure_keywords: string;
+  success_keywords: string;
+  start_keywords: string;
+  keyword_no_match: KeywordNoMatch;
+};
+
+export type PingKind = "success" | "start" | "fail" | "log" | "ignored";
 
 export type Ping = {
   id: string;
@@ -86,10 +101,11 @@ export type UpdateMonitorBody = {
   only_post?: boolean;
   project_id?: string | null;
   description?: string | null;
-};
+} & Partial<KeywordFilterBody>;
 
 const STATUSES = new Set<MonitorStatus>(["new", "up", "down", "paused"]);
-const PING_KINDS = new Set<PingKind>(["success", "start", "fail", "log"]);
+const PING_KINDS = new Set<PingKind>(["success", "start", "fail", "log", "ignored"]);
+const KEYWORD_NO_MATCH = new Set<KeywordNoMatch>(["failure", "ignore"]);
 
 function parseTagBadges(value: unknown): TagBadge[] {
   if (!Array.isArray(value)) missing("tag_badges");
@@ -147,7 +163,18 @@ export function parseMonitor(value: unknown): Monitor {
     channel_ids: requireStringList(value, "channel_ids"),
     only_post: requireBoolean(value, "only_post"),
     description: requireNullableString(value, "description"),
+    keyword_filtering: requireBoolean(value, "keyword_filtering"),
+    failure_keywords: requireString(value, "failure_keywords"),
+    success_keywords: requireString(value, "success_keywords"),
+    start_keywords: requireString(value, "start_keywords"),
+    keyword_no_match: parseKeywordNoMatch(value),
   };
+}
+
+function parseKeywordNoMatch(value: Record<string, unknown>): KeywordNoMatch {
+  const match = requireString(value, "keyword_no_match");
+  if (!KEYWORD_NO_MATCH.has(match as KeywordNoMatch)) missing("keyword_no_match");
+  return match as KeywordNoMatch;
 }
 
 export function parseMonitors(value: unknown): Monitor[] {

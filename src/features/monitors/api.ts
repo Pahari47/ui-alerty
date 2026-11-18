@@ -48,6 +48,11 @@ export async function updateMonitor(id: string, body: UpdateMonitorBody): Promis
   if (body.only_post !== undefined) json.only_post = body.only_post;
   if (body.project_id !== undefined) json.project_id = body.project_id;
   if (body.description !== undefined) json.description = body.description;
+  if (body.keyword_filtering !== undefined) json.keyword_filtering = body.keyword_filtering;
+  if (body.failure_keywords !== undefined) json.failure_keywords = body.failure_keywords;
+  if (body.success_keywords !== undefined) json.success_keywords = body.success_keywords;
+  if (body.start_keywords !== undefined) json.start_keywords = body.start_keywords;
+  if (body.keyword_no_match !== undefined) json.keyword_no_match = body.keyword_no_match;
   return parseMonitor(await api(monitorPath(id), { method: "PATCH", json }));
 }
 

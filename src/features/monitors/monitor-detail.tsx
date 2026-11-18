@@ -28,6 +28,7 @@ import {
 import type { Channel } from "@/features/channels/types";
 import { CopySnippet } from "@/features/monitors/copy-snippet";
 import { MonitorDescriptionForm } from "@/features/monitors/description-form";
+import { KeywordFilteringForm } from "@/features/monitors/keyword-filtering-form";
 import {
   graceInWords,
   pingHistoryLabel,
@@ -265,6 +266,7 @@ function MonitorReady({
         </div>
         </PanelBody>
       </Panel>
+      <KeywordFilteringForm id={id} monitor={monitor} onMonitor={onMonitor} />
       <MonitorDescriptionForm id={id} monitor={monitor} onMonitor={onMonitor} />
       <Runbook description={monitor.description} />
       <Panel>

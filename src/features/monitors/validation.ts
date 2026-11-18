@@ -1,4 +1,9 @@
-import type { CreateMonitorBody, Schedule } from "@/features/monitors/types";
+import type {
+  CreateMonitorBody,
+  KeywordFilterBody,
+  KeywordNoMatch,
+  Schedule,
+} from "@/features/monitors/types";
 
 const TAG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_GRACE_MINUTES = 10080;
@@ -31,6 +36,59 @@ export const MONITOR_FIELDS: readonly MonitorField[] = [
 
 export const DESCRIPTION_HINT =
   "Shown on the monitor page and in down and recovery alerts. Leave empty for no description.";
+
+export const KEYWORD_FILTERING_NOTE =
+  "Matching is case-sensitive. Failure is checked first, then success, then start. Separate keywords in one list with commas.";
+
+const MAX_KEYWORD_LENGTH = 2000;
+
+export const KEYWORD_FIELDS = [
+  "keyword_filtering",
+  "failure_keywords",
+  "success_keywords",
+  "start_keywords",
+  "keyword_no_match",
+] as const;
+
+export type KeywordField = (typeof KEYWORD_FIELDS)[number];
+
+export type KeywordFilterInput = {
+  keyword_filtering: boolean;
+  failure_keywords: string;
+  success_keywords: string;
+  start_keywords: string;
+  keyword_no_match: KeywordNoMatch;
+};
+
+export function readKeywordFilters(input: KeywordFilterInput): {
+  errors: Partial<Record<KeywordField, string>>;
+  body: KeywordFilterBody | null;
+} {
+  const errors: Partial<Record<KeywordField, string>> = {};
+  const failure_keywords = input.failure_keywords.trim();
+  const success_keywords = input.success_keywords.trim();
+  const start_keywords = input.start_keywords.trim();
+  if (failure_keywords.length > MAX_KEYWORD_LENGTH) {
+    errors.failure_keywords = "Failure keywords must be at most 2000 characters.";
+  }
+  if (success_keywords.length > MAX_KEYWORD_LENGTH) {
+    errors.success_keywords = "Success keywords must be at most 2000 characters.";
+  }
+  if (start_keywords.length > MAX_KEYWORD_LENGTH) {
+    errors.start_keywords = "Start keywords must be at most 2000 characters.";
+  }
+  if (Object.keys(errors).length > 0) return { errors, body: null };
+  return {
+    errors,
+    body: {
+      keyword_filtering: input.keyword_filtering,
+      failure_keywords,
+      success_keywords,
+      start_keywords,
+      keyword_no_match: input.keyword_no_match,
+    },
+  };
+}
 
 const MAX_DESCRIPTION_LENGTH = 2000;
 

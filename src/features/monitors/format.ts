@@ -29,6 +29,8 @@ export function pingKindLabel(kind: PingKind): string {
       return "Fail";
     case "log":
       return "Log";
+    case "ignored":
+      return "Ignored";
   }
 }
 
