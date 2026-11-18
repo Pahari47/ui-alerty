@@ -14,6 +14,7 @@ export type ChannelField =
   | "server_url"
   | "topic"
   | "token"
+  | "integration_key"
   | "url"
   | "secret"
   | "enabled"
@@ -31,6 +32,7 @@ export const CHANNEL_FIELDS: readonly ChannelField[] = [
   "server_url",
   "topic",
   "token",
+  "integration_key",
   "url",
   "secret",
   "enabled",
@@ -49,6 +51,7 @@ export type ChannelDraft = {
   serverUrl: string;
   topic: string;
   token: string;
+  integrationKey: string;
   url: string;
   secret: string;
 };
@@ -66,6 +69,7 @@ export function emptyChannelDraft(): ChannelDraft {
     serverUrl: "",
     topic: "",
     token: "",
+    integrationKey: "",
     url: "",
     secret: "",
   };
@@ -89,6 +93,9 @@ export function draftFromChannel(channel: Channel): ChannelDraft {
     draft.serverUrl = channel.config.server_url;
     draft.topic = channel.config.topic;
     draft.token = channel.config.token ?? "";
+  }
+  if (channel.type === "pagerduty") {
+    draft.integrationKey = channel.config.integration_key;
   }
   if (channel.type === "webhook") {
     draft.url = channel.config.url;
@@ -172,6 +179,16 @@ export function validateChannelDraft(draft: ChannelDraft): {
         ? { server_url: server.serverUrl, topic, token }
         : { server_url: server.serverUrl, topic };
     }
+  } else if (draft.type === "pagerduty") {
+    const integrationKey = draft.integrationKey;
+    if (!integrationKey) errors.integration_key = "Enter an integration key.";
+    else if (/\s/.test(integrationKey)) {
+      errors.integration_key = "Enter an integration key with no whitespace.";
+    } else if (integrationKey.length > 64) {
+      errors.integration_key = "Use 1 to 64 characters.";
+    } else {
+      config = { integration_key: integrationKey };
+    }
   } else {
     const url = draft.url.trim();
     const secret = draft.secret.trim();
@@ -207,6 +224,8 @@ export function channelTypeLabel(type: ChannelType): string {
       return "Telegram";
     case "ntfy":
       return "ntfy";
+    case "pagerduty":
+      return "PagerDuty";
     case "webhook":
       return "Webhook";
   }

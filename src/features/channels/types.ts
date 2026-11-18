@@ -6,7 +6,14 @@ import {
   requireStringList,
 } from "@/lib/parse";
 
-export type ChannelType = "email" | "slack" | "discord" | "telegram" | "ntfy" | "webhook";
+export type ChannelType =
+  | "email"
+  | "slack"
+  | "discord"
+  | "telegram"
+  | "ntfy"
+  | "pagerduty"
+  | "webhook";
 
 export type AlertMode = "down_and_recovery" | "down_only";
 
@@ -46,6 +53,11 @@ export type NtfyChannel = ChannelBase & {
   config: { server_url: string; topic: string; token?: string };
 };
 
+export type PagerDutyChannel = ChannelBase & {
+  type: "pagerduty";
+  config: { integration_key: string };
+};
+
 export type WebhookChannel = ChannelBase & {
   type: "webhook";
   config: { url: string; secret?: string };
@@ -57,6 +69,7 @@ export type Channel =
   | DiscordChannel
   | TelegramChannel
   | NtfyChannel
+  | PagerDutyChannel
   | WebhookChannel;
 
 export type ChannelConfig =
@@ -65,6 +78,7 @@ export type ChannelConfig =
   | DiscordChannel["config"]
   | TelegramChannel["config"]
   | NtfyChannel["config"]
+  | PagerDutyChannel["config"]
   | WebhookChannel["config"];
 
 const CHANNEL_TYPES = new Set<ChannelType>([
@@ -73,6 +87,7 @@ const CHANNEL_TYPES = new Set<ChannelType>([
   "discord",
   "telegram",
   "ntfy",
+  "pagerduty",
   "webhook",
 ]);
 
@@ -143,6 +158,13 @@ function parseChannel(value: unknown): Channel {
       ...base,
       type,
       config: token ? { ...parsed, token } : parsed,
+    };
+  }
+  if (type === "pagerduty") {
+    return {
+      ...base,
+      type,
+      config: { integration_key: requireString(config, "integration_key") },
     };
   }
   const secret = optionalConfigString(config, "secret");

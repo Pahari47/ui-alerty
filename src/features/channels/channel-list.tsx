@@ -44,6 +44,7 @@ const CHANNEL_TYPES: readonly ChannelType[] = [
   "discord",
   "telegram",
   "ntfy",
+  "pagerduty",
   "webhook",
 ];
 
@@ -57,6 +58,7 @@ const FIELD_ORDER: ChannelField[] = [
   "server_url",
   "topic",
   "token",
+  "integration_key",
   "url",
   "secret",
   "alert_mode",
@@ -209,7 +211,7 @@ function ChannelGridSkeleton() {
   );
 }
 
-function destinationOf(channel: Channel): string {
+function destinationOf(channel: Channel): string | null {
   if (channel.type === "email") return channel.config.to;
   if (channel.type === "slack" || channel.type === "discord") return channel.config.webhook_url;
   if (channel.type === "telegram") return channel.config.chat_id;
@@ -217,6 +219,7 @@ function destinationOf(channel: Channel): string {
     const server = channel.config.server_url.replace(/\/+$/, "");
     return `${server}/${channel.config.topic}`;
   }
+  if (channel.type === "pagerduty") return null;
   return channel.config.url;
 }
 
@@ -233,6 +236,7 @@ function firstField(prefix: string, errors: ChannelFieldErrors): string | null {
   if (field === "server_url") return `${prefix}-server`;
   if (field === "topic") return `${prefix}-topic`;
   if (field === "token") return `${prefix}-access-token`;
+  if (field === "integration_key") return `${prefix}-integration-key`;
   if (field === "alert_mode") return `${prefix}-alert-mode`;
   return `${prefix}-${field}`;
 }
@@ -274,6 +278,7 @@ function CreateChannelForm({
       if (keys.includes("serverUrl")) delete cleared.server_url;
       if (keys.includes("topic")) delete cleared.topic;
       if (keys.includes("token")) delete cleared.token;
+      if (keys.includes("integrationKey")) delete cleared.integration_key;
       if (keys.includes("url")) delete cleared.url;
       if (keys.includes("secret")) delete cleared.secret;
       if (keys.includes("alertMode")) delete cleared.alert_mode;
@@ -966,9 +971,11 @@ function ChannelGroupRow({
     <li className="flex flex-col gap-3 py-4 first:pt-0">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-text">{channel.name}</p>
-        <p className="mt-0.5 truncate font-mono text-sm text-text-muted" title={destination}>
-          {destination}
-        </p>
+        {destination ? (
+          <p className="mt-0.5 truncate font-mono text-sm text-text-muted" title={destination}>
+            {destination}
+          </p>
+        ) : null}
         <p className="mt-0.5 text-sm text-text-muted">{alertModeLabel(channel.alert_mode)}</p>
       </div>
       <ChannelActionBar

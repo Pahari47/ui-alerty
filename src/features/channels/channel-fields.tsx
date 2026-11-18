@@ -20,6 +20,7 @@ const TYPE_OPTIONS: { value: ChannelType; label: string }[] = [
   { value: "discord", label: "Discord" },
   { value: "telegram", label: "Telegram" },
   { value: "ntfy", label: "ntfy" },
+  { value: "pagerduty", label: "PagerDuty" },
   { value: "webhook", label: "Webhook" },
 ];
 
@@ -75,6 +76,7 @@ export function ChannelFields({
               value === "discord" ||
               value === "telegram" ||
               value === "ntfy" ||
+              value === "pagerduty" ||
               value === "webhook"
             ) {
               onChange(
@@ -196,6 +198,23 @@ export function ChannelFields({
             onChange={(value) => onChange({ token: value })}
           />
         </>
+      ) : null}
+      {draft.type === "pagerduty" ? (
+        <TextField
+          id={`${idPrefix}-integration-key`}
+          label="Integration key"
+          name="integration_key"
+          type="password"
+          autoComplete="new-password"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={draft.integrationKey}
+          required
+          disabled={disabled}
+          error={errors.integration_key}
+          hint="A down alert opens an event for that monitor, and a recovery resolves it."
+          onChange={(value) => onChange({ integrationKey: value })}
+        />
       ) : null}
       {draft.type === "webhook" ? (
         <>
