@@ -19,6 +19,7 @@ import {
   testChannel,
   updateChannel,
 } from "@/features/channels/api";
+import { ChannelGroups } from "@/features/channels/channel-groups";
 import { ChannelFields } from "@/features/channels/channel-fields";
 import { ChannelMark } from "@/features/channels/channel-icons";
 import type { Channel, ChannelType } from "@/features/channels/types";
@@ -132,6 +133,7 @@ export function ChannelList() {
               ))}
             </ul>
           </div>
+          <ChannelGroups channels={channels} />
           <Dialog
             open={groupType !== null && grouped.length > 0}
             title={groupType ? `${channelTypeLabel(groupType)} channels` : "Channels"}

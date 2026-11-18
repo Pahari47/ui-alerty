@@ -3,6 +3,7 @@ import {
   missing,
   requireBoolean,
   requireString,
+  requireStringList,
 } from "@/lib/parse";
 
 export type ChannelType = "email" | "slack" | "telegram" | "webhook";
@@ -104,6 +105,30 @@ function parseChannel(value: unknown): Channel {
 export function parseChannels(value: unknown): Channel[] {
   if (!Array.isArray(value)) missing("channels");
   return value.map((item) => parseChannel(item));
+}
+
+export type ChannelGroup = {
+  id: string;
+  name: string;
+  channel_ids: string[];
+  created_at: string;
+  updated_at: string;
+};
+
+export function parseChannelGroup(value: unknown): ChannelGroup {
+  if (!isRecord(value)) missing("channel group");
+  return {
+    id: requireString(value, "id"),
+    name: requireString(value, "name"),
+    channel_ids: requireStringList(value, "channel_ids"),
+    created_at: requireString(value, "created_at"),
+    updated_at: requireString(value, "updated_at"),
+  };
+}
+
+export function parseChannelGroups(value: unknown): ChannelGroup[] {
+  if (!Array.isArray(value)) missing("channel groups");
+  return value.map((item) => parseChannelGroup(item));
 }
 
 export { parseChannel };

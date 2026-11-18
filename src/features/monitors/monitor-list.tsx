@@ -27,9 +27,9 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { Toolbar } from "@/components/ui/toolbar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useClientResource } from "@/lib/use-client-resource";
-import { listChannels } from "@/features/channels/api";
+import { listChannelGroups, listChannels } from "@/features/channels/api";
 import { ChannelMark } from "@/features/channels/channel-icons";
-import type { Channel } from "@/features/channels/types";
+import type { Channel, ChannelGroup } from "@/features/channels/types";
 import { listMonitors } from "@/features/monitors/api";
 import { CopySnippet } from "@/features/monitors/copy-snippet";
 import { channelSelected } from "@/features/monitors/monitor-channels";
@@ -107,13 +107,19 @@ function monitorsInOrder(monitors: Monitor[], projects: Project[]): Monitor[] {
   return groupMonitors(monitors, projects).flatMap((section) => section.monitors);
 }
 
-function channelsForMonitor(monitor: Monitor, channels: readonly Channel[]): Channel[] {
-  return channels.filter((channel) => channelSelected(monitor, channel));
+function channelsForMonitor(
+  monitor: Monitor,
+  channels: readonly Channel[],
+  groups: readonly ChannelGroup[],
+): Channel[] {
+  return channels.filter((channel) => channelSelected(monitor, channel, groups));
 }
 
 export function MonitorList() {
   const { state, retry } = useClientResource(loadMonitorPage);
+  const { state: groupsState, retry: retryGroups } = useClientResource(listChannelGroups);
   const [createOpen, setCreateOpen] = useState(false);
+  const groups = groupsState.status === "ready" ? groupsState.data : [];
   const ready = state.status === "ready";
 
   return (
@@ -132,11 +138,15 @@ export function MonitorList() {
       />
       {state.status === "loading" ? <LoadingSkeleton label="Loading monitors" /> : null}
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
+      {state.status === "ready" && groupsState.status === "error" ? (
+        <ErrorState message={groupsState.message} onRetry={retryGroups} />
+      ) : null}
       {ready ? (
         <MonitorListReady
           monitors={state.data.monitors}
           projects={state.data.projects}
           channels={state.data.channels}
+          groups={groups}
           createOpen={createOpen}
           onCreateOpen={() => setCreateOpen(true)}
           onCreateClose={() => setCreateOpen(false)}
@@ -150,6 +160,7 @@ function MonitorListReady({
   monitors,
   projects,
   channels,
+  groups,
   createOpen,
   onCreateOpen,
   onCreateClose,
@@ -157,6 +168,7 @@ function MonitorListReady({
   monitors: Monitor[];
   projects: Project[];
   channels: Channel[];
+  groups: ChannelGroup[];
   createOpen: boolean;
   onCreateOpen: () => void;
   onCreateClose: () => void;
@@ -193,7 +205,7 @@ function MonitorListReady({
   const filtered = scoped.filter((monitor) => {
     if (status && monitor.status !== status) return false;
     if (schedule && monitor.schedule.type !== schedule) return false;
-    if (channelId && (!selectedChannel || !channelSelected(monitor, selectedChannel))) return false;
+    if (channelId && (!selectedChannel || !channelSelected(monitor, selectedChannel, groups))) return false;
     if (tag && !monitor.tags.includes(tag)) return false;
     if (needle.length === 0) return true;
     return (
@@ -284,7 +296,7 @@ function MonitorListReady({
               }
             />
           ) : (
-            <MonitorTable monitors={ordered} channels={channels} />
+            <MonitorTable monitors={ordered} channels={channels} groups={groups} />
           )}
         </>
       )}
@@ -583,7 +595,15 @@ function MonitorFilterMenu({
   );
 }
 
-function MonitorTable({ monitors, channels }: { monitors: Monitor[]; channels: Channel[] }) {
+function MonitorTable({
+  monitors,
+  channels,
+  groups,
+}: {
+  monitors: Monitor[];
+  channels: Channel[];
+  groups: ChannelGroup[];
+}) {
   return (
     <TooltipProvider delayDuration={300}>
       <DataTable label="Monitors">
@@ -601,7 +621,7 @@ function MonitorTable({ monitors, channels }: { monitors: Monitor[]; channels: C
         </DataTableHeader>
         <DataTableBody>
           {monitors.map((monitor) => (
-            <MonitorRow key={monitor.id} monitor={monitor} channels={channels} />
+            <MonitorRow key={monitor.id} monitor={monitor} channels={channels} groups={groups} />
           ))}
         </DataTableBody>
       </DataTable>
@@ -609,10 +629,18 @@ function MonitorTable({ monitors, channels }: { monitors: Monitor[]; channels: C
   );
 }
 
-function MonitorRow({ monitor, channels }: { monitor: Monitor; channels: Channel[] }) {
+function MonitorRow({
+  monitor,
+  channels,
+  groups,
+}: {
+  monitor: Monitor;
+  channels: Channel[];
+  groups: ChannelGroup[];
+}) {
   const label = runningStatusLabel(monitor.status, monitor.running);
   const href = `/monitors/${monitor.id}`;
-  const selected = channelsForMonitor(monitor, channels);
+  const selected = channelsForMonitor(monitor, channels, groups);
 
   return (
     <DataTableRow>

@@ -52,6 +52,7 @@ export type Monitor = {
   updated_at: string;
   channels_customized: boolean;
   channel_ids: string[];
+  group_ids: string[];
   only_post: boolean;
   description: string | null;
   keyword_filtering: boolean;
@@ -174,6 +175,7 @@ export function parseMonitor(value: unknown): Monitor {
     updated_at: requireString(value, "updated_at"),
     channels_customized: requireBoolean(value, "channels_customized"),
     channel_ids: requireStringList(value, "channel_ids"),
+    group_ids: requireStringList(value, "group_ids"),
     only_post: requireBoolean(value, "only_post"),
     description: requireNullableString(value, "description"),
     keyword_filtering: requireBoolean(value, "keyword_filtering"),

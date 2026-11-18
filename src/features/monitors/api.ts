@@ -69,6 +69,15 @@ export async function updateMonitorChannels(id: string, channelIds: string[]): P
   );
 }
 
+export async function updateMonitorGroups(id: string, groupIds: string[]): Promise<Monitor> {
+  return parseMonitor(
+    await api(monitorPath(id, "/groups"), {
+      method: "PUT",
+      json: { group_ids: groupIds },
+    }),
+  );
+}
+
 export async function listPings(id: string, signal?: AbortSignal): Promise<Ping[]> {
   return parsePings(await api(monitorPath(id, "/pings"), { signal }));
 }
