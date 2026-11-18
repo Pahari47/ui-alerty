@@ -82,7 +82,7 @@ export function draftFromChannel(channel: Channel): ChannelDraft {
   draft.enabled = channel.enabled;
   draft.alertMode = channel.alert_mode;
   if (channel.type === "email") draft.to = channel.config.to;
-  if (channel.type === "slack" || channel.type === "discord") {
+  if (channel.type === "slack" || channel.type === "discord" || channel.type === "msteams") {
     draft.webhookUrl = channel.config.webhook_url;
   }
   if (channel.type === "telegram") {
@@ -152,7 +152,7 @@ export function validateChannelDraft(draft: ChannelDraft): {
     if (!to) errors.to = "Enter an email address.";
     else if (!EMAIL_PATTERN.test(to)) errors.to = "Enter a valid email address.";
     else config = { to };
-  } else if (draft.type === "slack" || draft.type === "discord") {
+  } else if (draft.type === "slack" || draft.type === "discord" || draft.type === "msteams") {
     const webhookUrl = draft.webhookUrl.trim();
     if (!isUrl(webhookUrl, ["https:"])) {
       errors.webhook_url = "Enter an https URL.";
@@ -220,6 +220,8 @@ export function channelTypeLabel(type: ChannelType): string {
       return "Slack";
     case "discord":
       return "Discord";
+    case "msteams":
+      return "Microsoft Teams";
     case "telegram":
       return "Telegram";
     case "ntfy":

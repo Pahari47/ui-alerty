@@ -42,6 +42,7 @@ const CHANNEL_TYPES: readonly ChannelType[] = [
   "email",
   "slack",
   "discord",
+  "msteams",
   "telegram",
   "ntfy",
   "pagerduty",
@@ -213,7 +214,9 @@ function ChannelGridSkeleton() {
 
 function destinationOf(channel: Channel): string | null {
   if (channel.type === "email") return channel.config.to;
-  if (channel.type === "slack" || channel.type === "discord") return channel.config.webhook_url;
+  if (channel.type === "slack" || channel.type === "discord" || channel.type === "msteams") {
+    return channel.config.webhook_url;
+  }
   if (channel.type === "telegram") return channel.config.chat_id;
   if (channel.type === "ntfy") {
     const server = channel.config.server_url.replace(/\/+$/, "");

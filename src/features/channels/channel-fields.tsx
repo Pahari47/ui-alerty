@@ -18,6 +18,7 @@ const TYPE_OPTIONS: { value: ChannelType; label: string }[] = [
   { value: "email", label: "Email" },
   { value: "slack", label: "Slack" },
   { value: "discord", label: "Discord" },
+  { value: "msteams", label: "Microsoft Teams" },
   { value: "telegram", label: "Telegram" },
   { value: "ntfy", label: "ntfy" },
   { value: "pagerduty", label: "PagerDuty" },
@@ -74,6 +75,7 @@ export function ChannelFields({
               value === "email" ||
               value === "slack" ||
               value === "discord" ||
+              value === "msteams" ||
               value === "telegram" ||
               value === "ntfy" ||
               value === "pagerduty" ||
@@ -103,10 +105,16 @@ export function ChannelFields({
           onChange={(value) => onChange({ to: value })}
         />
       ) : null}
-      {draft.type === "slack" || draft.type === "discord" ? (
+      {draft.type === "slack" || draft.type === "discord" || draft.type === "msteams" ? (
         <TextField
           id={`${idPrefix}-webhook`}
-          label={draft.type === "discord" ? "Discord incoming webhook URL" : "Webhook URL"}
+          label={
+            draft.type === "discord"
+              ? "Discord incoming webhook URL"
+              : draft.type === "msteams"
+                ? "Microsoft Teams incoming webhook URL"
+                : "Webhook URL"
+          }
           name="webhook_url"
           type="url"
           inputMode="url"

@@ -10,6 +10,7 @@ export type ChannelType =
   | "email"
   | "slack"
   | "discord"
+  | "msteams"
   | "telegram"
   | "ntfy"
   | "pagerduty"
@@ -43,6 +44,11 @@ export type DiscordChannel = ChannelBase & {
   config: { webhook_url: string };
 };
 
+export type MsTeamsChannel = ChannelBase & {
+  type: "msteams";
+  config: { webhook_url: string };
+};
+
 export type TelegramChannel = ChannelBase & {
   type: "telegram";
   config: { bot_token: string; chat_id: string };
@@ -67,6 +73,7 @@ export type Channel =
   | EmailChannel
   | SlackChannel
   | DiscordChannel
+  | MsTeamsChannel
   | TelegramChannel
   | NtfyChannel
   | PagerDutyChannel
@@ -76,6 +83,7 @@ export type ChannelConfig =
   | EmailChannel["config"]
   | SlackChannel["config"]
   | DiscordChannel["config"]
+  | MsTeamsChannel["config"]
   | TelegramChannel["config"]
   | NtfyChannel["config"]
   | PagerDutyChannel["config"]
@@ -85,6 +93,7 @@ const CHANNEL_TYPES = new Set<ChannelType>([
   "email",
   "slack",
   "discord",
+  "msteams",
   "telegram",
   "ntfy",
   "pagerduty",
@@ -131,7 +140,7 @@ function parseChannel(value: unknown): Channel {
   if (type === "email") {
     return { ...base, type, config: { to: requireString(config, "to") } };
   }
-  if (type === "slack" || type === "discord") {
+  if (type === "slack" || type === "discord" || type === "msteams") {
     return {
       ...base,
       type,

@@ -77,6 +77,31 @@ function DiscordMark({ className }: { className: string }) {
   );
 }
 
+function TeamsMark({ className }: { className: string }) {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 256 239" className={className}>
+      <path
+        fill="#5059C9"
+        d="M178.563 89.302h66.125c6.248 0 11.312 5.064 11.312 11.312v60.231c0 22.96-18.613 41.573-41.573 41.573h-.197c-22.96.003-41.576-18.607-41.579-41.567V95.214c0-3.265 2.647-5.912 5.912-5.912z"
+      />
+      <circle fill="#5059C9" cx="223.256" cy="50.605" r="26.791" />
+      <circle fill="#7B83EB" cx="139.907" cy="38.698" r="38.698" />
+      <path
+        fill="#7B83EB"
+        d="M191.506 89.302H82.355c-6.173.153-11.056 5.276-10.913 11.449v68.697c-.862 37.044 28.445 67.785 65.488 68.691 37.043-.907 66.35-31.647 65.489-68.691V100.751c.143-6.173-4.74-11.296-10.913-11.449z"
+      />
+      <path
+        fill="#4B53BC"
+        d="M10.913 53.581h109.151c6.027 0 10.913 4.886 10.913 10.913v109.151c0 6.027-4.886 10.913-10.913 10.913H10.913C4.886 184.558 0 179.672 0 173.645V64.494c0-6.027 4.886-10.913 10.913-10.913z"
+      />
+      <polygon
+        fill="#FFFFFF"
+        points="94.208 95.125 72.388 95.125 72.388 154.541 58.487 154.541 58.487 95.125 36.769 95.125 36.769 83.599 94.208 83.599"
+      />
+    </svg>
+  );
+}
+
 function TelegramMark({ className }: { className: string }) {
   return (
     <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" className={className}>
@@ -134,6 +159,7 @@ export function ChannelMark({
   if (type === "email") return <EmailMark className={mark} />;
   if (type === "slack") return <SlackMark className={mark} />;
   if (type === "discord") return <DiscordMark className={mark} />;
+  if (type === "msteams") return <TeamsMark className={mark} />;
   if (type === "telegram") return <TelegramMark className={mark} />;
   if (type === "ntfy") return <NtfyMark className={mark} />;
   if (type === "pagerduty") return <PagerDutyMark className={mark} />;
