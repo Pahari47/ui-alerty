@@ -595,12 +595,12 @@ function MonitorTable({
       <DataTable label="Monitors">
         <DataTableHeader>
           <tr>
-            <DataTableHead>Name</DataTableHead>
-            <DataTableHead>Status</DataTableHead>
-            <DataTableHead>Channel</DataTableHead>
-            <DataTableHead>Schedule</DataTableHead>
-            <DataTableHead>Last ping</DataTableHead>
-            <DataTableHead className="w-8">
+            <DataTableHead className="!px-2">Name</DataTableHead>
+            <DataTableHead className="!px-2">URL</DataTableHead>
+            <DataTableHead className="!px-2">Channel</DataTableHead>
+            <DataTableHead className="!px-2">Schedule</DataTableHead>
+            <DataTableHead className="!px-2">Last ping</DataTableHead>
+            <DataTableHead className="!w-8 !px-2">
               <span className="sr-only">Open</span>
             </DataTableHead>
           </tr>
@@ -630,27 +630,32 @@ function MonitorRow({
 
   return (
     <DataTableRow>
-      <DataTableCell className="min-w-40">
+      <DataTableCell className="!px-2">
         <DataTableLink href={href} label={`${monitor.name}, ${label}`} />
-        <span className="block text-sm font-medium break-words text-text">{monitor.name}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          <StatusIndicator tone={monitor.status}>
+            <span className="sr-only">{label}</span>
+          </StatusIndicator>
+          <span className="min-w-0 text-sm font-medium break-words text-text">{monitor.name}</span>
+        </span>
         {monitor.tags.length > 0 ? (
-          <span className="mt-2 flex flex-wrap gap-1">
+          <span className="mt-2 flex flex-wrap gap-1 pl-6">
             {monitor.tags.map((tag) => (
               <Badge key={tag}>{tag}</Badge>
             ))}
           </span>
         ) : null}
       </DataTableCell>
-      <DataTableCell>
-        <StatusIndicator tone={monitor.status}>{label}</StatusIndicator>
+      <DataTableCell className="!px-2 whitespace-nowrap font-mono text-[13px] text-text-muted">
+        {monitor.ping_url}
       </DataTableCell>
-      <DataTableCell className="relative z-20">
+      <DataTableCell className="relative z-20 !px-2 whitespace-nowrap">
         <ChannelCell channels={selected} />
       </DataTableCell>
-      <DataTableCell className="relative z-20 text-sm text-text-muted">
+      <DataTableCell className="relative z-20 !px-2 text-sm whitespace-nowrap text-text-muted">
         <ScheduleCell monitor={monitor} />
       </DataTableCell>
-      <DataTableCell className="text-sm text-text-muted">
+      <DataTableCell className="!px-2 text-sm whitespace-nowrap text-text-muted">
         {monitor.last_ping_at ? (
           <Timestamp value={monitor.last_ping_at} />
         ) : (
@@ -659,7 +664,7 @@ function MonitorRow({
           </span>
         )}
       </DataTableCell>
-      <DataTableCell className="w-8 pr-3 text-right">
+      <DataTableCell className="!w-8 !px-2 text-right">
         <RowChevron />
       </DataTableCell>
     </DataTableRow>

@@ -60,7 +60,7 @@ export function RowChevron() {
 }
 
 export function DataTableCell({ children, className }: { children: ReactNode; className?: string }) {
-  return <td className={cx("px-4 py-3 align-middle whitespace-normal text-text", className)}>{children}</td>;
+  return <td className={cx("px-4 py-3 align-middle text-text", className)}>{children}</td>;
 }
 
 export function DataTableGroup({
