@@ -29,7 +29,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useClientResource } from "@/lib/use-client-resource";
 import { listChannelGroups, listChannels } from "@/features/channels/api";
 import { ChannelMark } from "@/features/channels/channel-icons";
-import type { Channel, ChannelGroup } from "@/features/channels/types";
+import type { Channel, ChannelGroup, ChannelType } from "@/features/channels/types";
 import { listMonitors } from "@/features/monitors/api";
 import { channelSelected } from "@/features/monitors/monitor-channels";
 import { CreateMonitorForm } from "@/features/monitors/create-monitor-form";
@@ -49,16 +49,14 @@ type ScheduleFilter = "interval" | "cron";
 
 const COUNT_ORDER: MonitorStatus[] = ["up", "down", "new", "paused"];
 
-const STATUS_OPTIONS: Array<{ value: "" | MonitorStatus; label: string; tone?: MonitorStatus }> = [
-  { value: "", label: "All statuses" },
+const STATUS_OPTIONS: Array<{ value: MonitorStatus; label: string; tone: MonitorStatus }> = [
   { value: "up", label: "Up", tone: "up" },
   { value: "down", label: "Down", tone: "down" },
   { value: "new", label: "New", tone: "new" },
   { value: "paused", label: "Paused", tone: "paused" },
 ];
 
-const SCHEDULE_OPTIONS: Array<{ value: "" | ScheduleFilter; label: string }> = [
-  { value: "", label: "Any schedule" },
+const SCHEDULE_OPTIONS: Array<{ value: ScheduleFilter; label: string }> = [
   { value: "interval", label: "Interval" },
   { value: "cron", label: "Cron" },
 ];
@@ -500,17 +498,15 @@ function MonitorFilterMenu({
   onChannel: (value: string) => void;
   onTag: (value: string) => void;
 }) {
-  const channelOptions = [
-    { value: "", label: "Any channel" },
-    ...channels.map((channel) => ({ value: channel.id, label: channel.name })),
-  ];
+  const channelOptions = channels.map((channel) => ({
+    value: channel.id,
+    label: channel.name,
+    channelType: channel.type,
+  }));
   if (channelId && !channels.some((channel) => channel.id === channelId)) {
     channelOptions.push({ value: channelId, label: "Unknown channel" });
   }
-  const tagOptions = [
-    { value: "", label: "Any tag" },
-    ...tags.map((item) => ({ value: item, label: item })),
-  ];
+  const tagOptions = tags.map((item) => ({ value: item, label: item }));
   if (tag && !tags.includes(tag)) {
     tagOptions.push({ value: tag, label: tag });
   }
@@ -549,6 +545,27 @@ function MonitorFilterMenu({
   );
 }
 
+function optionIcon(
+  option: { tone?: MonitorStatus; channelType?: ChannelType },
+  options: ReadonlyArray<{ tone?: MonitorStatus; channelType?: ChannelType }>,
+): ReactNode {
+  if (options.some((item) => item.tone !== undefined)) {
+    return option.tone ? (
+      <StatusIndicator tone={option.tone}>{null}</StatusIndicator>
+    ) : (
+      <span className="size-3.5 shrink-0" />
+    );
+  }
+  if (options.some((item) => item.channelType !== undefined)) {
+    return option.channelType ? (
+      <ChannelMark type={option.channelType} active className="size-4" />
+    ) : (
+      <span className="size-4 shrink-0" />
+    );
+  }
+  return null;
+}
+
 function FilterBranch({
   label,
   value,
@@ -557,7 +574,7 @@ function FilterBranch({
 }: {
   label: string;
   value: string;
-  options: ReadonlyArray<{ value: string; label: string; tone?: MonitorStatus }>;
+  options: ReadonlyArray<{ value: string; label: string; tone?: MonitorStatus; channelType?: ChannelType }>;
   onChange: (value: string) => void;
 }) {
   return (
@@ -566,44 +583,42 @@ function FilterBranch({
         <ChevronLeft aria-hidden="true" className="size-4 shrink-0 text-text-muted" strokeWidth={1.75} />
         {label}
       </div>
-      <div className="invisible absolute top-0 right-full z-10 pr-1 opacity-0 group-hover/filter:visible group-hover/filter:opacity-100 group-focus-within/filter:visible group-focus-within/filter:opacity-100">
-        <div
-          role="listbox"
-          aria-label={label}
-          className="max-h-64 w-max overflow-y-auto rounded-lg border border-border bg-surface py-0.5 shadow-md"
-        >
-          {options.map((option) => {
-            const selected = option.value === value;
-            const showIconSlot = options.some((item) => item.tone !== undefined);
-            return (
-              <button
-                key={option.value || "any"}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                className={cx(
-                  "flex h-7 w-full cursor-pointer items-center whitespace-nowrap px-2 text-left text-sm",
-                  selected ? "font-medium text-text" : "text-text-muted hover:text-text",
-                )}
-                onClick={() => onChange(option.value)}
-              >
-                {showIconSlot ? (
-                  <span className="inline-flex items-center gap-2">
-                    {option.tone ? (
-                      <StatusIndicator tone={option.tone}>{null}</StatusIndicator>
-                    ) : (
-                      <span className="size-3.5 shrink-0" />
-                    )}
-                    {option.label}
-                  </span>
-                ) : (
-                  option.label
-                )}
-              </button>
-            );
-          })}
+      {options.length > 0 ? (
+        <div className="invisible absolute top-0 right-full z-10 pr-1 opacity-0 group-hover/filter:visible group-hover/filter:opacity-100 group-focus-within/filter:visible group-focus-within/filter:opacity-100">
+          <div
+            role="listbox"
+            aria-label={label}
+            className="max-h-64 w-max overflow-y-auto rounded-lg border border-border bg-surface py-0.5 shadow-md"
+          >
+            {options.map((option) => {
+              const selected = option.value === value;
+              const icon = optionIcon(option, options);
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className={cx(
+                    "flex h-7 w-full cursor-pointer items-center whitespace-nowrap px-2 text-left text-sm",
+                    selected ? "font-medium text-text" : "text-text-muted hover:text-text",
+                  )}
+                  onClick={() => onChange(selected ? "" : option.value)}
+                >
+                  {icon ? (
+                    <span className="inline-flex items-center gap-2">
+                      {icon}
+                      {option.label}
+                    </span>
+                  ) : (
+                    option.label
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
