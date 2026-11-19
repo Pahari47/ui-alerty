@@ -2,7 +2,6 @@
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Panel, PanelBody, PanelFooter, PanelHeader } from "@/components/ui/data-card";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
 import { notifyFormError, useToast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/dashboard-providers";
@@ -35,7 +34,8 @@ function DownReminderSection() {
   const { state, replace, retry } = useClientResource(getWorkspace);
 
   return (
-    <div>
+    <section className="flex min-w-0 flex-col gap-4">
+      <h2 className="text-xl font-semibold text-text">Down reminder</h2>
       {state.status === "loading" ? <LoadingSkeleton label="Loading down reminder" rows={1} /> : null}
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
       {state.status === "ready" ? (
@@ -47,7 +47,7 @@ function DownReminderSection() {
           }}
         />
       ) : null}
-    </div>
+    </section>
   );
 }
 
@@ -109,9 +109,7 @@ function DownReminderChoices({
   }
 
   return (
-    <Panel>
-      <PanelHeader title="Down reminder" />
-      <PanelBody>
+    <>
       <fieldset
         aria-describedby={describedBy}
         aria-invalid={fieldError ? true : undefined}
@@ -152,20 +150,17 @@ function DownReminderChoices({
           </p>
         ) : null}
       </fieldset>
-      </PanelBody>
-      <PanelFooter>
-        <Button
-          type="button"
-          disabled={!dirty}
-          pending={pending}
-          pendingLabel="Saving down reminder"
-          onClick={() => {
-            void save();
-          }}
-        >
-          Save down reminder
-        </Button>
-      </PanelFooter>
-    </Panel>
+      <Button
+        type="button"
+        disabled={!dirty}
+        pending={pending}
+        pendingLabel="Saving down reminder"
+        onClick={() => {
+          void save();
+        }}
+      >
+        Save down reminder
+      </Button>
+    </>
   );
 }

@@ -4,7 +4,6 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/ui/code-block";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
 import {
   DataTable,
   DataTableBody,
@@ -45,9 +44,6 @@ function accessLabel(access: ApiKeyAccess): string {
   if (access === "read") return "Read";
   return "Write";
 }
-
-const flushCard =
-  "[&>div]:rounded-none [&>div]:border-0 [&>div]:bg-transparent [&>div]:shadow-none";
 
 export function ApiKeyList() {
   const session = useSession();
@@ -97,95 +93,78 @@ export function ApiKeyList() {
             : "API keys let scripts call Alerty. A new key is shown once."
         }
       />
-      <div className="@container flex max-w-[640px] min-w-0 flex-col gap-8">
+      <div className="flex min-w-0 flex-col divide-y divide-border [&>*]:py-8 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
         {session ? (
-          <Panel>
-            <PanelHeader title="Account" description="Name and email for this session." />
-            <PanelBody>
-              <dl className="grid grid-cols-1 gap-x-8 gap-y-5 @md:grid-cols-2">
+          <div className="grid min-w-0 gap-8 lg:grid-cols-2">
+            <section className="min-w-0">
+              <h2 className="text-xl font-semibold text-text">Account</h2>
+              <p className="mt-1 text-sm leading-6 text-text-muted">Name and email for this session.</p>
+              <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
                 <Identity term="Name" value={session.user.name} />
                 <Identity term="Email" value={session.user.email} />
               </dl>
-            </PanelBody>
-          </Panel>
-        ) : null}
-        {session ? (
-          <Panel>
-            <PanelHeader title="Workspace" description="This session belongs to one workspace." />
-            <PanelBody>
-              <dl className="grid grid-cols-1 gap-x-8 gap-y-5 @md:grid-cols-2">
+            </section>
+            <section className="min-w-0">
+              <h2 className="text-xl font-semibold text-text">Workspace</h2>
+              <p className="mt-1 text-sm leading-6 text-text-muted">This session belongs to one workspace.</p>
+              <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
                 <Identity term="Name" value={session.workspace.name} />
                 <Identity term="Role" value={roleLabel(session.workspace.role)} />
               </dl>
-            </PanelBody>
-          </Panel>
+            </section>
+          </div>
         ) : null}
         <PingKeySection />
-        <Panel>
-          <PanelHeader title="API keys" description="A new key is shown once." />
-          {state.status === "loading" ? (
-            <div className={flushCard}>
-              <LoadingSkeleton label="Loading API keys" rows={3} />
-            </div>
-          ) : null}
-          {state.status === "error" ? (
-            <div className={flushCard}>
-              <ErrorState message={state.message} onRetry={retry} />
-            </div>
-          ) : null}
+        <section className="flex min-w-0 flex-col gap-6">
+          <div>
+            <h2 className="text-xl font-semibold text-text">API keys</h2>
+            <p className="mt-1 max-w-[65ch] text-sm leading-6 text-text-muted">A new key is shown once.</p>
+          </div>
+          {state.status === "loading" ? <LoadingSkeleton label="Loading API keys" rows={3} /> : null}
+          {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
           {state.status === "ready" ? (
             <>
               {state.data.length === 0 ? (
-                <div className={flushCard}>
-                  <EmptyState
-                    title="No API keys yet"
-                    description="Create an API key, then copy the secret into the client that should call Alerty."
-                    action={
-                      <Button
-                        type="button"
-                        onClick={() => {
-                          document.getElementById(nameFieldId)?.focus();
-                        }}
-                      >
-                        Create API key
-                      </Button>
-                    }
-                  />
-                </div>
+                <EmptyState
+                  title="No API keys yet"
+                  description="Create an API key, then copy the secret into the client that should call Alerty."
+                  action={
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        document.getElementById(nameFieldId)?.focus();
+                      }}
+                    >
+                      Create API key
+                    </Button>
+                  }
+                />
               ) : (
-                <div className={`${flushCard} sm:[&_td]:px-5 sm:[&_th]:px-5`}>
-                  <DataTable label="API keys">
-                    <DataTableHeader>
-                      <tr>
-                        <DataTableHead>Name</DataTableHead>
-                        <DataTableHead>Access</DataTableHead>
-                        <DataTableHead>Prefix</DataTableHead>
-                        <DataTableHead>Created</DataTableHead>
-                        <DataTableHead>Last used</DataTableHead>
-                        <DataTableHead>
-                          <span className="sr-only">Revoke</span>
-                        </DataTableHead>
-                      </tr>
-                    </DataTableHeader>
-                    <DataTableBody>
-                      {state.data.map((apiKey) => (
-                        <ApiKeyRow key={apiKey.id} apiKey={apiKey} onRevoked={applyRevoked} />
-                      ))}
-                    </DataTableBody>
-                  </DataTable>
-                </div>
+                <DataTable label="API keys">
+                  <DataTableHeader>
+                    <tr>
+                      <DataTableHead>Name</DataTableHead>
+                      <DataTableHead>Access</DataTableHead>
+                      <DataTableHead>Prefix</DataTableHead>
+                      <DataTableHead>Created</DataTableHead>
+                      <DataTableHead>Last used</DataTableHead>
+                      <DataTableHead>
+                        <span className="sr-only">Revoke</span>
+                      </DataTableHead>
+                    </tr>
+                  </DataTableHeader>
+                  <DataTableBody>
+                    {state.data.map((apiKey) => (
+                      <ApiKeyRow key={apiKey.id} apiKey={apiKey} onRevoked={applyRevoked} />
+                    ))}
+                  </DataTableBody>
+                </DataTable>
               )}
-              {secret ? (
-                <div className="border-t border-border">
-                  <RevealedKey key={revealToken} secret={secret} onDismiss={dismissSecret} />
-                </div>
-              ) : null}
-              <div className="border-t border-border">
-                <CreateApiKeyForm nameFieldId={nameFieldId} onCreated={addKey} />
-              </div>
+              {secret ? <RevealedKey key={revealToken} secret={secret} onDismiss={dismissSecret} /> : null}
+              <CreateApiKeyForm nameFieldId={nameFieldId} onCreated={addKey} />
             </>
           ) : null}
-        </Panel>
+        </section>
         <EmailReport />
         <DownReminder />
       </div>
@@ -219,7 +198,7 @@ function RevealedKey({ secret, onDismiss }: { secret: string; onDismiss: () => v
       role="region"
       aria-labelledby={titleId}
       aria-describedby={noteId}
-      className="flex flex-col gap-4 p-4 outline-none sm:p-5"
+      className="flex max-w-xl flex-col gap-4 outline-none"
     >
       <h3 id={titleId} className="text-xl font-semibold text-text">
         Copy your new API key
@@ -318,7 +297,7 @@ function CreateApiKeyForm({
 
   return (
     <form
-      className="flex max-w-xl flex-col gap-4 p-4 sm:p-5"
+      className="flex max-w-xl flex-col gap-4 border-t border-border pt-6"
       aria-labelledby={titleId}
       noValidate
       onSubmit={(event) => {

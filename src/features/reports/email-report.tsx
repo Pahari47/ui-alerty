@@ -2,7 +2,6 @@
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Panel, PanelBody, PanelFooter, PanelHeader } from "@/components/ui/data-card";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
 import { notifyFormError, useToast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/dashboard-providers";
@@ -35,7 +34,8 @@ function EmailReportSection() {
   const { state, replace, retry } = useClientResource(getWorkspace);
 
   return (
-    <div>
+    <section className="flex min-w-0 flex-col gap-4">
+      <h2 className="text-xl font-semibold text-text">Email report</h2>
       {state.status === "loading" ? <LoadingSkeleton label="Loading email report" rows={1} /> : null}
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
       {state.status === "ready" ? (
@@ -47,7 +47,7 @@ function EmailReportSection() {
           }}
         />
       ) : null}
-    </div>
+    </section>
   );
 }
 
@@ -109,9 +109,7 @@ function EmailReportChoices({
   }
 
   return (
-    <Panel>
-      <PanelHeader title="Email report" />
-      <PanelBody>
+    <>
       <fieldset
         aria-describedby={describedBy}
         aria-invalid={fieldError ? true : undefined}
@@ -152,20 +150,17 @@ function EmailReportChoices({
           </p>
         ) : null}
       </fieldset>
-      </PanelBody>
-      <PanelFooter>
-        <Button
-          type="button"
-          disabled={!dirty}
-          pending={pending}
-          pendingLabel="Saving email report"
-          onClick={() => {
-            void save();
-          }}
-        >
-          Save email report
-        </Button>
-      </PanelFooter>
-    </Panel>
+      <Button
+        type="button"
+        disabled={!dirty}
+        pending={pending}
+        pendingLabel="Saving email report"
+        onClick={() => {
+          void save();
+        }}
+      >
+        Save email report
+      </Button>
+    </>
   );
 }
