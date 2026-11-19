@@ -3,13 +3,14 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Bell, Folder, Settings, type LucideIcon } from "lucide-react";
+import { Activity, Award, Bell, Folder, Settings, type LucideIcon } from "lucide-react";
 import { cx } from "@/components/ui/cx";
 
 const LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/monitors", label: "Monitors", icon: Activity },
   { href: "/projects", label: "Projects", icon: Folder },
   { href: "/channels", label: "Channels", icon: Bell },
+  { href: "/badges", label: "Badges", icon: Award },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 

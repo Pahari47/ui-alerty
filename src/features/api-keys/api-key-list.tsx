@@ -24,6 +24,7 @@ import { useSession } from "@/features/auth/dashboard-providers";
 import type { WorkspaceRole } from "@/features/auth/types";
 import { DownReminder } from "@/features/reports/down-reminder";
 import { EmailReport } from "@/features/reports/email-report";
+import { PingKeySection } from "@/features/workspace/ping-key";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import { createApiKey, listApiKeys, revokeApiKey } from "@/features/api-keys/api";
@@ -119,6 +120,7 @@ export function ApiKeyList() {
             </PanelBody>
           </Panel>
         ) : null}
+        <PingKeySection />
         <Panel>
           <PanelHeader title="API keys" description="A new key is shown once." />
           {state.status === "loading" ? (

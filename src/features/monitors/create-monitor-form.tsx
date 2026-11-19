@@ -12,6 +12,7 @@ import { createMonitor } from "@/features/monitors/api";
 import {
   DESCRIPTION_HINT,
   MONITOR_FIELDS,
+  SLUG_HINT,
   validateMonitorForm,
   type MonitorField,
   type MonitorFieldErrors,
@@ -26,6 +27,7 @@ const FIELD_ORDER: MonitorField[] = [
   "grace",
   "tags",
   "project_id",
+  "slug",
   "description",
 ];
 
@@ -52,7 +54,8 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
   const [expression, setExpression] = useState("");
   const [timezone, setTimezone] = useState("UTC");
   const [graceMinutes, setGraceMinutes] = useState("5");
-  const [projectId, setProjectId] = useState("");
+  const [projectId, setProjectId] = useState(() => (projects.length === 1 ? projects[0].id : ""));
+  const [slug, setSlug] = useState("");
   const [tags, setTags] = useState("");
   const [description, setDescription] = useState("");
   const [fieldErrors, setFieldErrors] = useState<MonitorFieldErrors>({});
@@ -92,6 +95,7 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
       timezone,
       graceMinutes,
       projectId,
+      slug,
       tags,
       description,
     });
@@ -109,7 +113,7 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
     try {
       const monitor = await createMonitor(result.body);
       if (request !== requestRef.current) return;
-      router.push(`/monitors/${monitor.id}`);
+      router.push(`/monitors/${monitor.ping_token}`);
     } catch (error) {
       if (request !== requestRef.current) return;
       const described = applyApiError(error, MONITOR_FIELDS, {
@@ -278,16 +282,43 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
           label="Project"
           name="project_id"
           value={projectId}
-          disabled={pending}
+          required
+          disabled={pending || projects.length === 0}
           error={fieldErrors.project_id}
-          hint="Optional. Leave this as No project to keep the monitor ungrouped."
-          options={[
-            { value: "", label: "No project" },
-            ...projects.map((project) => ({ value: project.id, label: project.name })),
-          ]}
+          hint={
+            projects.length === 0
+              ? "Create a project first. Every monitor belongs to one."
+              : "Every monitor belongs to a project."
+          }
+          options={
+            projects.length === 1
+              ? projects.map((project) => ({ value: project.id, label: project.name }))
+              : [
+                  { value: "", label: projects.length === 0 ? "No projects yet" : "Choose a project" },
+                  ...projects.map((project) => ({ value: project.id, label: project.name })),
+                ]
+          }
           onChange={(value) => {
             setProjectId(value);
             clearField("project_id");
+          }}
+        />
+        <TextField
+          id={fieldId("slug")}
+          label="Slug"
+          name="slug"
+          value={slug}
+          disabled={pending}
+          maxLength={100}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="nightly-backup"
+          error={fieldErrors.slug}
+          hint={SLUG_HINT}
+          onChange={(value) => {
+            setSlug(value);
+            clearField("slug");
           }}
         />
         <TextField

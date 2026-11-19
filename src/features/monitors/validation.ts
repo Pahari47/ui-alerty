@@ -6,6 +6,8 @@ import type {
 } from "@/features/monitors/types";
 
 const TAG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SLUG_PATTERN = /^[a-z0-9_-]+$/;
+const SLUG_MAX = 100;
 const MAX_GRACE_MINUTES = 10080;
 const MAX_INTERVAL_SECONDS = 2_592_000;
 
@@ -18,6 +20,7 @@ export type MonitorField =
   | "grace"
   | "tags"
   | "project_id"
+  | "slug"
   | "description";
 
 export type MonitorFieldErrors = Partial<Record<MonitorField, string>>;
@@ -31,8 +34,20 @@ export const MONITOR_FIELDS: readonly MonitorField[] = [
   "grace",
   "tags",
   "project_id",
+  "slug",
   "description",
 ];
+
+export const SLUG_HINT = "Optional. Lowercase letters, numbers, hyphens, and underscores.";
+
+export function readSlug(value: string): { slug: string | null } | { error: string } {
+  const trimmed = value.trim();
+  if (!trimmed) return { slug: null };
+  if (trimmed.length > SLUG_MAX || !SLUG_PATTERN.test(trimmed)) {
+    return { error: "Use lowercase letters, numbers, hyphens, and underscores." };
+  }
+  return { slug: trimmed };
+}
 
 export const DESCRIPTION_HINT =
   "Shown on the monitor page and in down and recovery alerts. Leave empty for no description.";
@@ -109,6 +124,7 @@ export type MonitorFormInput = {
   timezone: string;
   graceMinutes: string;
   projectId: string;
+  slug: string;
   tags: string;
   description: string;
 };
@@ -180,6 +196,11 @@ export function validateMonitorForm(input: MonitorFormInput): {
     errors.grace = "Grace must be a whole number of minutes from 0 through 10080.";
   }
 
+  if (!input.projectId) errors.project_id = "Choose a project.";
+
+  const slug = readSlug(input.slug);
+  if ("error" in slug) errors.slug = slug.error;
+
   const tags = parseTags(input.tags);
   if ("error" in tags) errors.tags = tags.error;
 
@@ -190,6 +211,7 @@ export function validateMonitorForm(input: MonitorFormInput): {
     Object.keys(errors).length > 0 ||
     !schedule ||
     minutes === null ||
+    "error" in slug ||
     "error" in tags ||
     "error" in description
   ) {
@@ -201,9 +223,10 @@ export function validateMonitorForm(input: MonitorFormInput): {
     body: {
       name,
       grace_period_seconds: minutes * 60,
-      project_id: input.projectId ? input.projectId : null,
+      project_id: input.projectId,
       tags: tags.tags,
       schedule,
+      ...(slug.slug ? { slug: slug.slug } : {}),
       ...(description.description ? { description: description.description } : {}),
     },
   };

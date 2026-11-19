@@ -43,8 +43,10 @@ export async function resumeMonitor(id: string): Promise<Monitor> {
   return parseMonitor(await api(monitorPath(id, "/resume"), { method: "POST" }));
 }
 
-export async function cloneMonitor(id: string): Promise<Monitor> {
-  return parseMonitor(await api(monitorPath(id, "/clone"), { method: "POST" }));
+export async function cloneMonitor(id: string, slug: string | null): Promise<Monitor> {
+  return parseMonitor(
+    await api(monitorPath(id, "/clone"), { method: "POST", json: { slug } }),
+  );
 }
 
 export async function updateMonitor(id: string, body: UpdateMonitorBody): Promise<Monitor> {
@@ -106,8 +108,8 @@ export async function loadMonitorView(id: string, signal?: AbortSignal): Promise
     throw error;
   }
   const [pings, incidents, projects, channels] = await Promise.all([
-    listPings(id, signal),
-    listIncidents(id, signal),
+    listPings(monitor.id, signal),
+    listIncidents(monitor.id, signal),
     listProjects(signal),
     listChannels(signal),
   ]);

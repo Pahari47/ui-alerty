@@ -32,7 +32,6 @@ import { listChannelGroups, listChannels } from "@/features/channels/api";
 import { ChannelMark } from "@/features/channels/channel-icons";
 import type { Channel, ChannelGroup } from "@/features/channels/types";
 import { listMonitors } from "@/features/monitors/api";
-import { CopySnippet } from "@/features/monitors/copy-snippet";
 import { channelSelected } from "@/features/monitors/monitor-channels";
 import { CreateMonitorForm } from "@/features/monitors/create-monitor-form";
 import { cronPlainEnglish, intervalInWords, runningStatusLabel, statusLabel } from "@/features/monitors/format";
@@ -94,14 +93,6 @@ function distinctTags(monitors: readonly Monitor[]): string[] {
     for (const tag of monitor.tags) tags.add(tag);
   }
   return [...tags].sort((left, right) => left.localeCompare(right));
-}
-
-function badgeUrlForTag(monitors: readonly Monitor[], tag: string): string | null {
-  for (const monitor of monitors) {
-    const match = monitor.tag_badges.find((item) => item.tag === tag);
-    if (match?.badge_url) return match.badge_url;
-  }
-  return null;
 }
 
 function monitorsInOrder(monitors: Monitor[], projects: Project[]): Monitor[] {
@@ -223,7 +214,6 @@ function MonitorListReady({
     tag !== "" ||
     needle.length > 0 ||
     projectId !== null;
-  const tagBadgeUrl = tag ? badgeUrlForTag(monitors, tag) : null;
   const projectName = projectId ? projects.find((project) => project.id === projectId)?.name : undefined;
   const channelChipLabel = selectedChannel?.name ?? (channelId ? "Unknown channel" : "");
 
@@ -281,7 +271,6 @@ function MonitorListReady({
               {projectName ? `Showing monitors in ${projectName}.` : "No monitors belong to that project."}
             </p>
           ) : null}
-          {tagBadgeUrl ? <CopySnippet label={`Badge for ${tag}`} code={tagBadgeUrl} compact /> : null}
           {filtered.length === 0 ? (
             <EmptyState
               title="No matching monitors"
@@ -636,7 +625,7 @@ function MonitorRow({
   groups: ChannelGroup[];
 }) {
   const label = runningStatusLabel(monitor.status, monitor.running);
-  const href = `/monitors/${monitor.id}`;
+  const href = `/monitors/${monitor.ping_token}`;
   const selected = channelsForMonitor(monitor, channels, groups);
 
   return (

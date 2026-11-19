@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CheckboxField, SelectField } from "@/components/ui/field";
+import { Dialog } from "@/components/ui/dialog";
+import { CheckboxField, SelectField, TextField } from "@/components/ui/field";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
 import { Page, PageHeader } from "@/components/ui/page";
 import { StatBlock } from "@/components/ui/stat-block";
@@ -47,15 +48,11 @@ import {
   cronCommand,
   curlCommand,
   endpointCommand,
-  goCommand,
-  nodeCommand,
-  phpCommand,
-  powershellCommand,
   pythonCommand,
-  rubyCommand,
   shellCommand,
   shellWithStartCommand,
 } from "@/features/monitors/snippets";
+import { readSlug, SLUG_HINT } from "@/features/monitors/validation";
 import type { Incident, Monitor, MonitorIncidents, MonthDowntime, Ping } from "@/features/monitors/types";
 import type { Project } from "@/features/projects/types";
 
@@ -67,6 +64,13 @@ export function MonitorDetail({ id }: { id: string }) {
   useLayoutEffect(() => {
     routerRef.current = router;
   }, [router]);
+
+  useEffect(() => {
+    if (state.status !== "ready" || !state.data.found) return;
+    const token = state.data.monitor.ping_token;
+    if (token === id) return;
+    router.replace(`/monitors/${token}`);
+  }, [state, id, router]);
 
   const waiting =
     state.status === "ready" &&
@@ -113,7 +117,6 @@ export function MonitorDetail({ id }: { id: string }) {
     return (
       <Page>
         <MonitorReady
-          id={id}
           monitor={view.monitor}
           pings={view.pings}
           incidents={view.incidents}
@@ -167,7 +170,6 @@ function MonitorNotFound() {
 }
 
 function MonitorReady({
-  id,
   monitor,
   pings,
   incidents,
@@ -175,7 +177,6 @@ function MonitorReady({
   channels,
   onMonitor,
 }: {
-  id: string;
   monitor: Monitor;
   pings: Ping[];
   incidents: MonitorIncidents;
@@ -183,6 +184,7 @@ function MonitorReady({
   channels: Channel[];
   onMonitor: (monitor: Monitor) => void;
 }) {
+  const id = monitor.id;
   const curl = curlCommand(monitor.ping_url);
   const cron = cronCommand(monitor.schedule, monitor.ping_url);
   const statusText = runningStatusLabel(monitor.status, monitor.running);
@@ -241,42 +243,28 @@ function MonitorReady({
         </div>
       </div>
       <HistoryBar pings={pings} />
-      <Panel>
-        <PanelHeader
-          title="Badge"
-          description="The image is up unless this monitor is down."
-        />
-        <PanelBody className="flex flex-col gap-5">
-          <CopySnippet
-            label="Badge"
-            code={monitor.badge_url}
-            note="The image is up unless this monitor is down. Add ?format=json or ?format=shields for the other forms."
-          />
-          {monitor.tags.map((tag) => {
-            const badgeUrl = tagBadgeUrl(monitor, tag);
-            if (!badgeUrl) return null;
-            return <CopySnippet key={tag} label={`Badge for ${tag}`} code={badgeUrl} compact />;
-          })}
-        </PanelBody>
-      </Panel>
       <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
       <Panel>
         <PanelHeader title="Ping commands" description="Send a POST when the job finishes." />
         <PanelBody className="flex flex-col gap-5">
           <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
-          {monitor.slug_ping_url ? (
-            <div className="flex min-w-0 flex-col gap-4">
-              <CopySnippet label="Token URL" code={monitor.ping_url} compact />
+          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <CopySnippet label="Ping URL" code={monitor.ping_url} compact />
+            {monitor.slug_ping_url ? (
               <CopySnippet label="Slug URL" code={monitor.slug_ping_url} compact />
-            </div>
+            ) : null}
+          </div>
+          {monitor.slug && !monitor.slug_ping_url ? (
+            <p className="max-w-[65ch] text-sm leading-6 text-text-muted">
+              Generate a ping key in{" "}
+              <Link href="/settings" className="font-medium text-text underline-offset-2 hover:underline">
+                Settings
+              </Link>{" "}
+              to use this URL.
+            </p>
           ) : null}
           <CopySnippet label="curl" code={curl} />
           <CopySnippet label="Python" code={pythonCommand(monitor.ping_url)} />
-          <CopySnippet label="Ruby" code={rubyCommand(monitor.ping_url)} />
-          <CopySnippet label="PHP" code={phpCommand(monitor.ping_url)} />
-          <CopySnippet label="Go" code={goCommand(monitor.ping_url)} />
-          <CopySnippet label="Node" code={nodeCommand(monitor.ping_url)} />
-          <CopySnippet label="PowerShell" code={powershellCommand(monitor.ping_url)} />
           <CopySnippet
             label="cron"
             code={cron.command}
@@ -284,12 +272,12 @@ function MonitorReady({
           />
           <CopySnippet label="Shell" code={shellCommand(monitor.ping_url)} />
           <CopySnippet label="Shell with start" code={shellWithStartCommand(monitor.ping_url)} />
-        <div className="flex flex-col gap-4 border-t border-border pt-5">
-          <h3 className="text-sm font-semibold text-text">Start, fail, and log</h3>
-          <CopySnippet label="Start" code={endpointCommand(monitor.ping_url, "/start")} compact />
-          <CopySnippet label="Fail" code={endpointCommand(monitor.ping_url, "/fail")} compact />
-          <CopySnippet label="Log" code={endpointCommand(monitor.ping_url, "/log")} compact />
-        </div>
+          <div className="flex flex-col gap-4 border-t border-border pt-5">
+            <h3 className="text-sm font-semibold text-text">Start, fail, and log</h3>
+            <CopySnippet label="Start" code={endpointCommand(monitor.ping_url, "/start")} compact />
+            <CopySnippet label="Fail" code={endpointCommand(monitor.ping_url, "/fail")} compact />
+            <CopySnippet label="Log" code={endpointCommand(monitor.ping_url, "/log")} compact />
+          </div>
         </PanelBody>
       </Panel>
       <KeywordFilteringForm id={id} monitor={monitor} onMonitor={onMonitor} />
@@ -548,12 +536,6 @@ function PingBody({ body }: { body: string | null }) {
   );
 }
 
-function tagBadgeUrl(monitor: Monitor, tag: string): string | null {
-  const match = monitor.tag_badges.find((item) => item.tag === tag);
-  if (!match?.badge_url) return null;
-  return match.badge_url;
-}
-
 function StatusLine({ monitor }: { monitor: Monitor }): ReactNode {
   const running = monitor.running && monitor.status !== "paused";
   if (monitor.status === "up") {
@@ -584,7 +566,112 @@ function StatusLine({ monitor }: { monitor: Monitor }): ReactNode {
   return "Paused.";
 }
 
-type MonitorAction = "pause" | "resume" | "delete" | "clone";
+function CloneMonitorDialog({
+  id,
+  open,
+  onClose,
+}: {
+  id: string;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const router = useRouter();
+  const fieldId = useId();
+  const pendingRef = useRef(false);
+  const requestRef = useRef(0);
+  const [slug, setSlug] = useState("");
+  const [fieldError, setFieldError] = useState<string | undefined>(undefined);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  useLayoutEffect(() => {
+    return () => {
+      requestRef.current += 1;
+      pendingRef.current = false;
+    };
+  }, []);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pendingRef.current) return;
+    const read = readSlug(slug);
+    if ("error" in read) {
+      setFieldError(read.error);
+      setFormError(null);
+      document.getElementById(fieldId)?.focus();
+      return;
+    }
+
+    pendingRef.current = true;
+    setPending(true);
+    setFieldError(undefined);
+    setFormError(null);
+    const request = requestRef.current + 1;
+    requestRef.current = request;
+    try {
+      const created = await cloneMonitor(id, read.slug);
+      if (request !== requestRef.current) return;
+      router.push(`/monitors/${created.ping_token}`);
+    } catch (caught) {
+      if (request !== requestRef.current) return;
+      const described = applyApiError(caught, ["slug"]);
+      setFieldError(described.fields.slug);
+      setFormError(described.form ?? (described.fields.slug ? null : messageOf(caught, "Could not clone this monitor.")));
+      if (described.fields.slug) document.getElementById(fieldId)?.focus();
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      title="Clone this monitor"
+      description="The copy keeps the schedule. Give it a slug, or leave the field blank."
+      onClose={onClose}
+      dismissible={!pending}
+      initialFocus="field"
+    >
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(event) => {
+          void onSubmit(event);
+        }}
+      >
+        <TextField
+          id={fieldId}
+          label="Slug"
+          name="slug"
+          value={slug}
+          disabled={pending}
+          maxLength={100}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          placeholder="nightly-backup"
+          error={fieldError}
+          hint={SLUG_HINT}
+          onChange={(value) => {
+            setSlug(value);
+            setFieldError(undefined);
+            setFormError(null);
+          }}
+        />
+        {formError ? (
+          <p role="alert" className="text-sm leading-6 text-text">
+            {formError}
+          </p>
+        ) : null}
+        <Button type="submit" className="w-full" pending={pending} pendingLabel="Cloning">
+          Clone monitor
+        </Button>
+      </form>
+    </Dialog>
+  );
+}
+
+type MonitorAction = "pause" | "resume" | "delete";
 
 function ProjectControl({
   id,
@@ -615,7 +702,7 @@ function ProjectControl({
   }, []);
 
   async function move(next: string) {
-    if (next === current || pendingRef.current) return;
+    if (!next || next === current || pendingRef.current) return;
     pendingRef.current = true;
     setDraft(next);
     setPending(true);
@@ -623,7 +710,7 @@ function ProjectControl({
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
-      const updated = await updateMonitor(id, { project_id: next === "" ? null : next });
+      const updated = await updateMonitor(id, { project_id: next });
       if (request !== requestRef.current) return;
       onMonitor(updated);
       setDraft(null);
@@ -662,13 +749,11 @@ function projectOptions(
   projects: Project[],
   projectId: string | null,
 ): Array<{ value: string; label: string }> {
-  const options = [
-    { value: "", label: "No project" },
-    ...projects.map((project) => ({ value: project.id, label: project.name })),
-  ];
+  const options = projects.map((project) => ({ value: project.id, label: project.name }));
   if (projectId && !options.some((option) => option.value === projectId)) {
-    options.push({ value: projectId, label: projectLabel(projects, projectId) });
+    options.unshift({ value: projectId, label: projectLabel(projects, projectId) });
   }
+  if (!projectId) options.unshift({ value: "", label: "Choose a project" });
   return options;
 }
 
@@ -684,6 +769,8 @@ function MonitorActions({
   const router = useRouter();
   const notify = useToast();
   const [pending, setPending] = useState<MonitorAction | null>(null);
+  const [cloneOpen, setCloneOpen] = useState(false);
+  const [cloneSession, setCloneSession] = useState(0);
   const requestRef = useRef(0);
 
   useLayoutEffect(() => {
@@ -704,24 +791,13 @@ function MonitorActions({
         router.push("/monitors");
         return;
       }
-      if (action === "clone") {
-        const created = await cloneMonitor(id);
-        if (request !== requestRef.current) return;
-        router.push(`/monitors/${created.id}`);
-        return;
-      }
       const updated = action === "pause" ? await pauseMonitor(id) : await resumeMonitor(id);
       if (request !== requestRef.current) return;
       onMonitor(updated);
       setPending(null);
     } catch (caught) {
       if (request !== requestRef.current) return;
-      notify?.error(
-        messageOf(
-          caught,
-          action === "clone" ? "Could not clone this monitor." : "Could not update this monitor.",
-        ),
-      );
+      notify?.error(messageOf(caught, "Could not update this monitor."));
       setPending(null);
     }
   }
@@ -765,16 +841,22 @@ function MonitorActions({
         <Button
           type="button"
           variant="secondary"
-          disabled={busy}
-          aria-busy={pending === "clone"}
-          pending={pending === "clone"}
-          pendingLabel="Cloning"
+          disabled={busy || cloneOpen}
           onClick={() => {
-            void run("clone");
+            setCloneSession((value) => value + 1);
+            setCloneOpen(true);
           }}
         >
           Clone
         </Button>
+        <CloneMonitorDialog
+          key={cloneSession}
+          id={id}
+          open={cloneOpen}
+          onClose={() => {
+            setCloneOpen(false);
+          }}
+        />
         <ConfirmAction
           label="Delete"
           question="Delete this monitor? Its ping URL will stop working."
