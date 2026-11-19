@@ -1,30 +1,24 @@
 "use client";
 
-import { CodeRow } from "@/components/ui/code-row";
 import { Page, PageHeader } from "@/components/ui/page";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
+import { BadgeGenerator } from "@/features/badges/badge-generator";
 import { useClientResource } from "@/lib/use-client-resource";
 import { listMonitors } from "@/features/monitors/api";
 import type { Monitor } from "@/features/monitors/types";
 import { listProjects } from "@/features/projects/api";
 
-type BadgeRow = {
+export type BadgeRow = {
   key: string;
   name: string;
   url: string;
 };
 
-type BadgePageData = {
+export type BadgePageData = {
   monitors: BadgeRow[];
   projects: BadgeRow[];
   tags: BadgeRow[];
 };
-
-const GROUPS: Array<{ key: keyof BadgePageData; title: string }> = [
-  { key: "monitors", title: "Monitors" },
-  { key: "projects", title: "Projects" },
-  { key: "tags", title: "Tags" },
-];
 
 async function loadBadges(signal: AbortSignal): Promise<BadgePageData> {
   const [monitors, projects] = await Promise.all([listMonitors(signal), listProjects(signal)]);
@@ -62,65 +56,11 @@ export function BadgeList() {
     <Page>
       <PageHeader
         title="Badges"
-        description="Status images for monitors, projects, and tags."
+        description="Public status images for a README or a dashboard."
       />
       {state.status === "loading" ? <LoadingSkeleton label="Loading badges" /> : null}
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
-      {state.status === "ready" ? <BadgeGroups data={state.data} /> : null}
+      {state.status === "ready" ? <BadgeGenerator data={state.data} /> : null}
     </Page>
-  );
-}
-
-function BadgeGroups({ data }: { data: BadgePageData }) {
-  return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface">
-      {GROUPS.map((group, index) => (
-        <BadgeGroup
-          key={group.key}
-          title={group.title}
-          rows={data[group.key]}
-          divided={index > 0}
-        />
-      ))}
-    </div>
-  );
-}
-
-function BadgeGroup({
-  title,
-  rows,
-  divided,
-}: {
-  title: string;
-  rows: BadgeRow[];
-  divided: boolean;
-}) {
-  return (
-    <section className={divided ? "border-t border-border" : undefined} aria-label={title}>
-      <h2 className="px-4 pt-4 text-xl font-semibold text-text sm:px-5">{title}</h2>
-      {rows.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-text-muted sm:px-5">Nothing to badge yet.</p>
-      ) : (
-        <ul>
-          {rows.map((row) => (
-            <BadgeEntry key={row.key} row={row} />
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function BadgeEntry({ row }: { row: BadgeRow }) {
-  return (
-    <li className="flex flex-col gap-3 border-t border-border px-4 py-4 sm:px-5">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-        <p className="min-w-0 text-sm font-medium break-words text-text">{row.name}</p>
-        {/* Badge hosts come from the API, so this cannot go through next/image. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={row.url} alt={`${row.name} badge`} className="h-5 w-auto max-w-full" />
-      </div>
-      <CodeRow label="Badge URL" code={row.url} appearance="light" />
-    </li>
   );
 }

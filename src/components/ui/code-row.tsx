@@ -11,11 +11,14 @@ export function CodeRow({
   label,
   code,
   appearance = "dark",
+  scroll = false,
   onCopied,
 }: {
   label: string;
   code: string;
   appearance?: "dark" | "light";
+  /** Keep the value on one line and scroll it sideways. Copy stays outside. */
+  scroll?: boolean;
   onCopied?: () => void;
 }) {
   const notify = useToast();
@@ -46,17 +49,22 @@ export function CodeRow({
     }
   }
 
+  const fieldClass = scroll
+    ? light
+      ? "block min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-md border border-border bg-surface-muted px-3 py-2 font-mono text-[13px] leading-5 text-text"
+      : "block min-w-0 flex-1 overflow-x-auto whitespace-nowrap rounded-md bg-code-bg px-3 py-2 font-mono text-[13px] leading-5 text-code-text"
+    : light
+      ? "min-w-0 flex-1 truncate rounded-md border border-border bg-surface-muted px-3 py-2 font-mono text-[13px] leading-5 text-text"
+      : "min-w-0 flex-1 truncate rounded-md bg-code-bg px-3 py-2 font-mono text-[13px] leading-5 text-code-text";
+
   return (
-    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-      <span className="shrink-0 text-xs font-medium tracking-wide text-text-muted uppercase">{label}</span>
-      <code
-        className={
-          light
-            ? "min-w-0 flex-1 truncate rounded-md border border-border bg-surface-muted px-3 py-2 font-mono text-[13px] leading-5 text-text"
-            : "min-w-0 flex-1 truncate rounded-md bg-code-bg px-3 py-2 font-mono text-[13px] leading-5 text-code-text"
-        }
-        title={code}
-      >
+    <div
+      className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center"
+    >
+      <span className="shrink-0 text-xs font-medium tracking-wide text-text-muted uppercase">
+        {label}
+      </span>
+      <code className={fieldClass} {...(scroll ? {} : { title: code })}>
         {code}
       </code>
       <div className="flex shrink-0 items-center gap-2">
