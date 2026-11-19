@@ -2,7 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, ListFilter, Plus, X } from "lucide-react";
+import { ChevronLeft, ListFilter, Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { BlipEmpty } from "@/components/ui/blip-empty";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,6 @@ import {
 } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SelectField } from "@/components/ui/field";
 import { Menu } from "@/components/ui/menu";
 import { Page, PageHeader } from "@/components/ui/page";
 import { StatusIndicator } from "@/components/ui/status-indicator";
@@ -50,12 +49,12 @@ type ScheduleFilter = "interval" | "cron";
 
 const COUNT_ORDER: MonitorStatus[] = ["up", "down", "new", "paused"];
 
-const STATUS_OPTIONS: Array<{ value: "" | MonitorStatus; label: string }> = [
+const STATUS_OPTIONS: Array<{ value: "" | MonitorStatus; label: string; tone?: MonitorStatus }> = [
   { value: "", label: "All statuses" },
-  { value: "up", label: "Up" },
-  { value: "down", label: "Down" },
-  { value: "new", label: "New" },
-  { value: "paused", label: "Paused" },
+  { value: "up", label: "Up", tone: "up" },
+  { value: "down", label: "Down", tone: "down" },
+  { value: "new", label: "New", tone: "new" },
+  { value: "paused", label: "Paused", tone: "paused" },
 ];
 
 const SCHEDULE_OPTIONS: Array<{ value: "" | ScheduleFilter; label: string }> = [
@@ -501,10 +500,6 @@ function MonitorFilterMenu({
   onChannel: (value: string) => void;
   onTag: (value: string) => void;
 }) {
-  const statusId = useId();
-  const scheduleId = useId();
-  const channelFieldId = useId();
-  const tagFieldId = useId();
   const channelOptions = [
     { value: "", label: "Any channel" },
     ...channels.map((channel) => ({ value: channel.id, label: channel.name })),
@@ -524,60 +519,92 @@ function MonitorFilterMenu({
     <Menu
       label="Filter monitors"
       popup="dialog"
-      fitViewport
       className="shrink-0"
       triggerClassName="border border-border bg-surface px-2.5"
-      panelClassName="right-0 w-72 max-w-[calc(100vw-2rem)] p-3"
-      trigger={(open) => (
+      panelClassName="right-0 !min-w-0 w-max overflow-visible p-0.5"
+      trigger={() => (
         <>
-          <ChevronDown
-            aria-hidden="true"
-            className={cx(
-              "size-4 shrink-0 text-text-muted motion-safe:transition-transform motion-safe:duration-150",
-              open && "rotate-180",
-            )}
-            strokeWidth={1.75}
-          />
           <ListFilter aria-hidden="true" className="size-4 shrink-0 text-text-muted" strokeWidth={1.75} />
           <span className="text-sm font-medium">Filter</span>
         </>
       )}
     >
-      <div className="flex flex-col gap-4">
-        <SelectField
-          id={statusId}
+      <div className="flex flex-col">
+        <FilterBranch
           label="Status"
-          name="status"
           value={status}
           options={STATUS_OPTIONS}
           onChange={(value) => onStatus(readStatus(value))}
         />
-        <SelectField
-          id={scheduleId}
+        <FilterBranch
           label="Schedule"
-          name="schedule"
           value={schedule}
           options={SCHEDULE_OPTIONS}
           onChange={(value) => onSchedule(readSchedule(value))}
         />
-        <SelectField
-          id={channelFieldId}
-          label="Channel"
-          name="channel"
-          value={channelId}
-          options={channelOptions}
-          onChange={onChannel}
-        />
-        <SelectField
-          id={tagFieldId}
-          label="Tag"
-          name="tag"
-          value={tag}
-          options={tagOptions}
-          onChange={onTag}
-        />
+        <FilterBranch label="Channel" value={channelId} options={channelOptions} onChange={onChannel} />
+        <FilterBranch label="Tag" value={tag} options={tagOptions} onChange={onTag} />
       </div>
     </Menu>
+  );
+}
+
+function FilterBranch({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: ReadonlyArray<{ value: string; label: string; tone?: MonitorStatus }>;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="group/filter relative">
+      <div className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-sm font-medium text-text group-hover/filter:bg-surface-muted group-focus-within/filter:bg-surface-muted">
+        <ChevronLeft aria-hidden="true" className="size-4 shrink-0 text-text-muted" strokeWidth={1.75} />
+        {label}
+      </div>
+      <div className="invisible absolute top-0 right-full z-10 pr-1 opacity-0 group-hover/filter:visible group-hover/filter:opacity-100 group-focus-within/filter:visible group-focus-within/filter:opacity-100">
+        <div
+          role="listbox"
+          aria-label={label}
+          className="max-h-64 w-max overflow-y-auto rounded-lg border border-border bg-surface py-0.5 shadow-md"
+        >
+          {options.map((option) => {
+            const selected = option.value === value;
+            const showIconSlot = options.some((item) => item.tone !== undefined);
+            return (
+              <button
+                key={option.value || "any"}
+                type="button"
+                role="option"
+                aria-selected={selected}
+                className={cx(
+                  "flex h-7 w-full cursor-pointer items-center whitespace-nowrap px-2 text-left text-sm",
+                  selected ? "font-medium text-text" : "text-text-muted hover:text-text",
+                )}
+                onClick={() => onChange(option.value)}
+              >
+                {showIconSlot ? (
+                  <span className="inline-flex items-center gap-2">
+                    {option.tone ? (
+                      <StatusIndicator tone={option.tone}>{null}</StatusIndicator>
+                    ) : (
+                      <span className="size-3.5 shrink-0" />
+                    )}
+                    {option.label}
+                  </span>
+                ) : (
+                  option.label
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }
 
