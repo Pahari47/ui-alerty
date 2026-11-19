@@ -38,6 +38,9 @@
   --blip-eye: #F4F7F4;
   --blip-pupil: #1C2B22;
   --blip-lid: #173224;
+  --night-sclera: var(--bg);
+  --night-pupil: var(--text);
+  --night-blip: color-mix(in srgb, var(--brand) 74%, var(--bg) 26%);
 
   --color-bg: var(--bg);
   --color-paper: var(--bg);
@@ -129,6 +132,9 @@
   --blip-eye: #F4F7F4;
   --blip-pupil: #14211A;
   --blip-lid: #1B3A2A;
+  --night-sclera: var(--text);
+  --night-pupil: var(--bg);
+  --night-blip: color-mix(in srgb, var(--brand) 34%, var(--brand-text) 66%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -166,6 +172,9 @@
     --blip-eye: #F4F7F4;
     --blip-pupil: #14211A;
     --blip-lid: #1B3A2A;
+    --night-sclera: var(--text);
+    --night-pupil: var(--bg);
+    --night-blip: color-mix(in srgb, var(--brand) 34%, var(--brand-text) 66%);
   }
 }
 

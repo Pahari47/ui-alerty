@@ -7,6 +7,7 @@ import { HeroIntro } from "@/features/marketing/hero-intro";
 import { HowItWorks } from "@/features/marketing/how-it-works";
 import { InteractiveGridBackground } from "@/features/marketing/interactive-grid-background";
 import { MonitoringTerminal } from "@/features/marketing/monitoring-terminal";
+import { NightShiftFooterArt } from "@/features/marketing/night-shift/night-shift-footer-art";
 import { SiteNav } from "@/features/marketing/site-nav";
 
 export function Landing() {
@@ -51,6 +52,7 @@ export function Landing() {
       </main>
 
       <footer className="border-t border-border">
+        <NightShiftFooterArt />
         <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 px-4 py-8 sm:px-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <Link href="/" className={`${wordmarkClass} shrink-0`}>
