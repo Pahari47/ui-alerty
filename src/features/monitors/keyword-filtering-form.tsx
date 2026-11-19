@@ -4,10 +4,10 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react"
 import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
-import { CheckboxField, TextAreaField } from "@/components/ui/field";
-import { fieldLabelClass, FieldError } from "@/components/ui/form-field";
+import { FieldError } from "@/components/ui/form-field";
 import { IconButton } from "@/components/ui/icon-button";
-import { notifyFormError, useToast } from "@/components/ui/toast";
+import { Input } from "@/components/ui/input";
+import { useToast } from "@/components/ui/toast";
 import { updateMonitor } from "@/features/monitors/api";
 import type { KeywordNoMatch, Monitor } from "@/features/monitors/types";
 import {
@@ -20,17 +20,22 @@ import {
 import { applyApiError } from "@/lib/form-error";
 
 const NO_MATCH_OPTIONS: ReadonlyArray<{ value: KeywordNoMatch; label: string }> = [
-  { value: "failure", label: "Failure" },
-  { value: "ignore", label: "Ignore" },
+  { value: "ignore", label: "Ignore the ping" },
+  { value: "failure", label: "Classify the ping as failure" },
 ];
+
+const KEYWORD_ROWS: ReadonlyArray<{
+  field: "start_keywords" | "success_keywords" | "failure_keywords";
+  label: string;
+}> = [
+  { field: "start_keywords", label: "Start keywords" },
+  { field: "success_keywords", label: "Success keywords" },
+  { field: "failure_keywords", label: "Failure keywords" },
+];
+
+type RulesDraft = KeywordFilterInput & { only_post: boolean };
 
 const FIELD_ORDER: readonly KeywordField[] = KEYWORD_FIELDS;
-
-const LIST_LINES: ReadonlyArray<{ field: "failure_keywords" | "success_keywords" | "start_keywords"; label: string }> = [
-  { field: "failure_keywords", label: "Failure" },
-  { field: "success_keywords", label: "Success" },
-  { field: "start_keywords", label: "Start" },
-];
 
 export function KeywordFilteringForm({
   id,
@@ -74,7 +79,7 @@ export function KeywordFilteringForm({
 }
 
 function FilteringSummary({ monitor, onEdit }: { monitor: Monitor; onEdit: () => void }) {
-  const lists = LIST_LINES.flatMap((line) => {
+  const lists = KEYWORD_ROWS.flatMap((line) => {
     const value = monitor[line.field].trim();
     return value ? [{ label: line.label, value }] : [];
   });
@@ -94,6 +99,7 @@ function FilteringSummary({ monitor, onEdit }: { monitor: Monitor; onEdit: () =>
             ? "A body that matches nothing is a failure."
             : "A body that matches nothing is ignored."}
         </p>
+        {monitor.only_post ? <p>Only POST requests count.</p> : null}
       </div>
       <IconButton label="Edit filtering rules" className="border border-border bg-surface sm:size-9" onClick={onEdit}>
         <Pencil aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -119,23 +125,31 @@ function KeywordFilteringDialog({
   const failureId = useId();
   const successId = useId();
   const startId = useId();
+  const methodName = useId();
   const noMatchName = useId();
+  const noMatchLabelId = useId();
   const noMatchErrorId = useId();
+  const methodErrorId = useId();
   const notify = useToast();
-  const saved = keywordInput(monitor);
-  const [draft, setDraft] = useState<KeywordFilterInput | null>(null);
+  const saved = rulesInput(monitor);
+  const [draft, setDraft] = useState<RulesDraft | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<KeywordField, string>>>({});
+  const [methodError, setMethodError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const value = draft ?? saved;
-  const dirty = !sameKeywords(value, saved);
-  const fieldIds: Record<KeywordField, string> = {
-    keyword_filtering: filteringId,
+  const dirty = !sameRules(value, saved);
+  const listsOpen = value.keyword_filtering;
+  const rowIds = {
     failure_keywords: failureId,
     success_keywords: successId,
     start_keywords: startId,
+  } as const;
+  const fieldIds: Record<KeywordField, string> = {
+    keyword_filtering: filteringId,
+    ...rowIds,
     keyword_no_match: `${noMatchName}-${value.keyword_no_match}`,
   };
 
@@ -146,9 +160,11 @@ function KeywordFilteringDialog({
     };
   }, []);
 
-  function edit(patch: Partial<KeywordFilterInput>, field: KeywordField) {
+  function edit(patch: Partial<RulesDraft>, field?: KeywordField) {
     setDraft({ ...value, ...patch });
     setFormError(null);
+    if (patch.only_post !== undefined) setMethodError(null);
+    if (!field) return;
     setFieldErrors((current) => {
       if (!current[field]) return current;
       const next = { ...current };
@@ -171,25 +187,34 @@ function KeywordFilteringDialog({
     pendingRef.current = true;
     setPending(true);
     setFieldErrors({});
+    setMethodError(null);
     setFormError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
-      const updated = await updateMonitor(id, read.body);
+      const updated = await updateMonitor(id, { ...read.body, only_post: value.only_post });
       if (request !== requestRef.current) return;
-      notify?.("Keyword filtering saved");
+      notify?.("Filtering rules saved");
       pendingRef.current = false;
       setPending(false);
       onMonitor(updated);
     } catch (caught) {
       if (request !== requestRef.current) return;
-      const described = applyApiError(caught, KEYWORD_FIELDS);
+      const described = applyApiError(caught, [...KEYWORD_FIELDS, "only_post"]);
       const errors = keywordFieldErrors(described.fields);
       setFieldErrors(errors);
+      setMethodError(described.fields.only_post ?? null);
       setFormError(
-        described.form ?? (Object.keys(errors).length > 0 ? null : "Could not save keyword filtering."),
+        described.form ??
+          (Object.keys(errors).length > 0 || described.fields.only_post
+            ? null
+            : "Could not save filtering rules."),
       );
-      focusKeywordField(errors, fieldIds);
+      if (described.fields.only_post) {
+        document.getElementById(`${methodName}-${value.only_post ? "post" : "any"}`)?.focus();
+      } else {
+        focusKeywordField(errors, fieldIds);
+      }
       pendingRef.current = false;
       setPending(false);
     }
@@ -199,115 +224,142 @@ function KeywordFilteringDialog({
     <Dialog
       open={open}
       title="Filtering rules"
-      description={KEYWORD_FILTERING_NOTE}
       onClose={onClose}
       dismissible={!pending}
       initialFocus="field"
     >
       <form
-        className="flex flex-col gap-4"
+        className="flex flex-col"
         noValidate
         aria-busy={pending || undefined}
         onSubmit={(event) => {
           void onSubmit(event);
         }}
       >
-        <CheckboxField
-          id={filteringId}
-          label="On"
-          checked={value.keyword_filtering}
-          disabled={pending}
-          error={fieldErrors.keyword_filtering}
-          onChange={(next) => {
-            edit({ keyword_filtering: next }, "keyword_filtering");
-          }}
-        />
-        <TextAreaField
-          id={failureId}
-          label="Failure keywords"
-          name="failure_keywords"
-          value={value.failure_keywords}
-          disabled={pending}
-          maxLength={2000}
-          rows={2}
-          spellCheck={false}
-          error={fieldErrors.failure_keywords}
-          onChange={(next) => {
-            edit({ failure_keywords: next }, "failure_keywords");
-          }}
-        />
-        <TextAreaField
-          id={successId}
-          label="Success keywords"
-          name="success_keywords"
-          value={value.success_keywords}
-          disabled={pending}
-          maxLength={2000}
-          rows={2}
-          spellCheck={false}
-          error={fieldErrors.success_keywords}
-          onChange={(next) => {
-            edit({ success_keywords: next }, "success_keywords");
-          }}
-        />
-        <TextAreaField
-          id={startId}
-          label="Start keywords"
-          name="start_keywords"
-          value={value.start_keywords}
-          disabled={pending}
-          maxLength={2000}
-          rows={2}
-          spellCheck={false}
-          error={fieldErrors.start_keywords}
-          onChange={(next) => {
-            edit({ start_keywords: next }, "start_keywords");
-          }}
-        />
-        <fieldset
-          disabled={pending}
-          aria-invalid={fieldErrors.keyword_no_match ? true : undefined}
-          aria-describedby={fieldErrors.keyword_no_match ? noMatchErrorId : undefined}
-          className="flex min-w-0 flex-col gap-1.5 border-0 p-0"
-        >
-          <legend className={fieldLabelClass}>When the body matches nothing</legend>
-          <div className="flex flex-col">
-            {NO_MATCH_OPTIONS.map((option) => (
-              <label
-                key={option.value}
-                className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-text"
-              >
-                <input
-                  id={`${noMatchName}-${option.value}`}
-                  type="radio"
-                  name={noMatchName}
-                  value={option.value}
-                  checked={value.keyword_no_match === option.value}
-                  disabled={pending}
-                  aria-describedby={fieldErrors.keyword_no_match ? noMatchErrorId : undefined}
-                  className="size-4 accent-accent disabled:cursor-not-allowed"
-                  onChange={() => {
-                    edit({ keyword_no_match: option.value }, "keyword_no_match");
-                  }}
-                />
-                {option.label}
-              </label>
-            ))}
+        <section className="flex flex-col gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-text">Allowed methods</h3>
+            <p className="mt-1 text-sm leading-5 text-text-muted">Accept a ping when the request method is</p>
           </div>
-          <FieldError id={noMatchErrorId} error={fieldErrors.keyword_no_match} />
-        </fieldset>
-        <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
+          <fieldset
+            disabled={pending}
+            aria-describedby={methodError ? methodErrorId : undefined}
+            className="flex flex-col border-0 p-0"
+          >
+            <legend className="sr-only">Allowed methods</legend>
+            <label className="inline-flex min-h-11 items-center gap-3 text-sm text-text">
+              <input
+                id={`${methodName}-any`}
+                type="radio"
+                name={methodName}
+                checked={!value.only_post}
+                className="size-4 accent-accent disabled:cursor-not-allowed"
+                onChange={() => edit({ only_post: false })}
+              />
+              HEAD, GET, POST, PUT
+            </label>
+            <label className="inline-flex min-h-11 items-start gap-3 py-2.5 text-sm text-text">
+              <input
+                id={`${methodName}-post`}
+                type="radio"
+                name={methodName}
+                checked={value.only_post}
+                className="mt-0.5 size-4 accent-accent disabled:cursor-not-allowed"
+                onChange={() => edit({ only_post: true })}
+              />
+              <span>
+                Only POST
+                <span className="mt-0.5 block leading-5 text-text-muted">
+                  Stops chat and email previews from checking the job in.
+                </span>
+              </span>
+            </label>
+            <FieldError id={methodErrorId} error={methodError ?? undefined} />
+          </fieldset>
+        </section>
+
+        <section className="mt-5 flex flex-col gap-4 border-t border-border pt-5">
+          <div>
+            <h3 className="text-sm font-semibold text-text">Content filtering</h3>
+            <p className="mt-1 max-w-[65ch] text-sm leading-5 text-text-muted">
+              Classify a ping as start, success, or failure by matching keywords in
+            </p>
+          </div>
+          <label htmlFor={filteringId} className="inline-flex min-h-11 items-center gap-3 text-sm text-text">
+            <input
+              id={filteringId}
+              type="checkbox"
+              checked={value.keyword_filtering}
+              disabled={pending}
+              aria-invalid={fieldErrors.keyword_filtering ? true : undefined}
+              aria-describedby={fieldErrors.keyword_filtering ? `${filteringId}-error` : undefined}
+              className="size-4 accent-accent disabled:cursor-not-allowed"
+              onChange={(event) => edit({ keyword_filtering: event.target.checked }, "keyword_filtering")}
+            />
+            Request body
+          </label>
+          <FieldError id={`${filteringId}-error`} error={fieldErrors.keyword_filtering} />
+
+          <div className="flex flex-col gap-3">
+            {KEYWORD_ROWS.map((row) => (
+              <KeywordRow
+                key={row.field}
+                id={rowIds[row.field]}
+                label={row.label}
+                name={row.field}
+                value={value[row.field]}
+                disabled={pending || !listsOpen}
+                error={fieldErrors[row.field]}
+                onChange={(next) => edit({ [row.field]: next }, row.field)}
+              />
+            ))}
+            <p className="text-sm leading-5 text-text-muted sm:pl-[10.5rem]">{KEYWORD_FILTERING_NOTE}</p>
+          </div>
+
+          <div className="grid gap-2 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:gap-4">
+            <p id={noMatchLabelId} className="text-sm font-semibold text-text sm:pt-2.5 sm:text-right">
+              If no keywords match
+            </p>
+            <fieldset
+              disabled={pending || !listsOpen}
+              aria-labelledby={noMatchLabelId}
+              aria-invalid={fieldErrors.keyword_no_match ? true : undefined}
+              aria-describedby={fieldErrors.keyword_no_match ? noMatchErrorId : undefined}
+              className="flex min-w-0 flex-col border-0 p-0"
+            >
+              {NO_MATCH_OPTIONS.map((option) => (
+                <label
+                  key={option.value}
+                  className="inline-flex min-h-11 items-center gap-3 text-sm text-text"
+                >
+                  <input
+                    id={`${noMatchName}-${option.value}`}
+                    type="radio"
+                    name={noMatchName}
+                    value={option.value}
+                    checked={value.keyword_no_match === option.value}
+                    className="size-4 accent-accent disabled:cursor-not-allowed"
+                    onChange={() => edit({ keyword_no_match: option.value }, "keyword_no_match")}
+                  />
+                  {option.label}
+                </label>
+              ))}
+              <FieldError id={noMatchErrorId} error={fieldErrors.keyword_no_match} />
+            </fieldset>
+          </div>
+        </section>
+
         {formError ? (
-          <p role="alert" className="text-sm leading-6 text-text">
+          <p role="alert" className="mt-4 text-sm leading-6 text-text">
             {formError}
           </p>
         ) : null}
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={!dirty} pending={pending} pendingLabel="Saving keyword filtering">
-            Save keyword filtering
-          </Button>
+        <div className="mt-5 flex justify-end gap-2 border-t border-border pt-4">
           <Button type="button" variant="secondary" disabled={pending} onClick={onClose}>
             Cancel
+          </Button>
+          <Button type="submit" disabled={!dirty} pending={pending} pendingLabel="Saving filtering rules">
+            Save
           </Button>
         </div>
       </form>
@@ -315,92 +367,68 @@ function KeywordFilteringDialog({
   );
 }
 
-function OnlyPostSetting({
+function KeywordRow({
   id,
-  monitor,
-  onMonitor,
+  label,
+  name,
+  value,
+  disabled,
+  error,
+  onChange,
 }: {
   id: string;
-  monitor: Monitor;
-  onMonitor: (monitor: Monitor) => void;
+  label: string;
+  name: string;
+  value: string;
+  disabled: boolean;
+  error?: string;
+  onChange: (value: string) => void;
 }) {
-  const fieldId = useId();
-  const notify = useToast();
-  const [pending, setPending] = useState(false);
-  const [draft, setDraft] = useState<boolean | null>(null);
-  const [fieldError, setFieldError] = useState<string | null>(null);
-  const pendingRef = useRef(false);
-  const requestRef = useRef(0);
-  const checked = draft ?? monitor.only_post;
-
-  useLayoutEffect(() => {
-    return () => {
-      requestRef.current += 1;
-    };
-  }, []);
-
-  async function save(next: boolean) {
-    if (pendingRef.current) return;
-    const previous = draft ?? monitor.only_post;
-    if (next === previous) return;
-    pendingRef.current = true;
-    setDraft(next);
-    setPending(true);
-    setFieldError(null);
-    const request = requestRef.current + 1;
-    requestRef.current = request;
-    try {
-      const updated = await updateMonitor(id, { only_post: next });
-      if (request !== requestRef.current) return;
-      onMonitor(updated);
-      setDraft(null);
-      pendingRef.current = false;
-      setPending(false);
-    } catch (caught) {
-      if (request !== requestRef.current) return;
-      const described = applyApiError(caught, ["only_post"]);
-      setFieldError(described.fields.only_post ?? null);
-      notifyFormError(notify, described.form, described.fields, "Could not update this monitor.");
-      setDraft(null);
-      pendingRef.current = false;
-      setPending(false);
-    }
-  }
-
   return (
-    <div className="border-t border-border pt-4" aria-busy={pending || undefined}>
-      <CheckboxField
-        id={fieldId}
-        label="Only POST"
-        checked={checked}
-        disabled={pending}
-        hint="Stops chat and email previews from checking the job in."
-        error={fieldError ?? undefined}
-        onChange={(value) => {
-          void save(value);
-        }}
+    <div className="grid gap-1.5 sm:grid-cols-[9.5rem_minmax(0,1fr)] sm:items-center sm:gap-4">
+      <label htmlFor={id} className="text-sm font-semibold text-text sm:text-right">
+        {label}
+      </label>
+      <Input
+        id={id}
+        name={name}
+        value={value}
+        disabled={disabled}
+        maxLength={2000}
+        spellCheck={false}
+        autoComplete="off"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        onChange={(event) => onChange(event.target.value)}
       />
+      {error ? (
+        <div className="sm:col-start-2">
+          <FieldError id={`${id}-error`} error={error} />
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function keywordInput(monitor: Monitor): KeywordFilterInput {
+function rulesInput(monitor: Monitor): RulesDraft {
   return {
     keyword_filtering: monitor.keyword_filtering,
     failure_keywords: monitor.failure_keywords,
     success_keywords: monitor.success_keywords,
     start_keywords: monitor.start_keywords,
     keyword_no_match: monitor.keyword_no_match,
+    only_post: monitor.only_post,
   };
 }
 
-function sameKeywords(left: KeywordFilterInput, right: KeywordFilterInput): boolean {
+function sameRules(left: RulesDraft, right: RulesDraft): boolean {
   return (
     left.keyword_filtering === right.keyword_filtering &&
     left.failure_keywords === right.failure_keywords &&
     left.success_keywords === right.success_keywords &&
     left.start_keywords === right.start_keywords &&
-    left.keyword_no_match === right.keyword_no_match
+    left.keyword_no_match === right.keyword_no_match &&
+    left.only_post === right.only_post
   );
 }
 
