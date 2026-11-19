@@ -13,6 +13,7 @@
   --text: #1A1A1A;
   --text-muted: #5F5F5F;
   --text-subtle: #6B6B6B;
+  --placeholder: #C8C4BC;
   --brand: #264F33;
   --brand-hover: #1E3F29;
   --brand-text: #264F33;
@@ -62,6 +63,7 @@
   --color-muted-foreground: var(--text-muted);
   --color-paused: var(--text-muted);
   --color-text-subtle: var(--text-subtle);
+  --color-placeholder: var(--placeholder);
   --color-accent: var(--brand);
   --color-blaze: var(--brand);
   --color-primary: var(--brand);
@@ -103,6 +105,7 @@
   --text: #ECEFEA;
   --text-muted: #9AA59D;
   --text-subtle: #8E9992;
+  --placeholder: #5A645D;
   --brand: #3F8F5B;
   --brand-hover: #4FA46C;
   --brand-text: #6CC38A;
@@ -139,6 +142,7 @@
     --text: #ECEFEA;
     --text-muted: #9AA59D;
     --text-subtle: #8E9992;
+    --placeholder: #5A645D;
     --brand: #3F8F5B;
     --brand-hover: #4FA46C;
     --brand-text: #6CC38A;
@@ -208,6 +212,7 @@
   --color-muted-foreground: var(--text-muted);
   --color-paused: var(--text-muted);
   --color-text-subtle: var(--text-subtle);
+  --color-placeholder: var(--placeholder);
 
   --color-accent: var(--brand);
   --color-blaze: var(--brand);

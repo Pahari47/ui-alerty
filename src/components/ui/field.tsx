@@ -114,7 +114,7 @@ export function TextAreaField({
         spellCheck={spellCheck}
         aria-invalid={error ? true : undefined}
         aria-describedby={fieldDescribedBy(id, hint, error)}
-        className={cx(controlClass, "resize-y py-2 leading-6 placeholder:text-text-subtle")}
+        className={cx(controlClass, "resize-y py-2 leading-6 placeholder:text-placeholder")}
         onChange={(event) => onChange(event.target.value)}
       />
     </FormField>
