@@ -24,7 +24,8 @@ export function LogoutButton() {
     setPending(true);
     try {
       await logOut();
-      router.replace("/login");
+      router.replace("/");
+      router.refresh();
     } catch (caught) {
       notify?.error(
         caught instanceof ApiError && caught.message.trim().length > 0
