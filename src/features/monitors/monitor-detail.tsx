@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { ArrowLeft, CircleAlert, CircleCheck } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowLeft, Check, CircleAlert, CircleCheck, Copy, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
 import { ConfirmAction } from "@/components/ui/confirm-action";
+import { copyText } from "@/components/ui/copy-text";
+import { cx } from "@/components/ui/cx";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog } from "@/components/ui/dialog";
-import { CheckboxField, SelectField, TextField } from "@/components/ui/field";
+import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
 import { Page, PageHeader } from "@/components/ui/page";
+import { IconButton } from "@/components/ui/icon-button";
 import { StatBlock } from "@/components/ui/stat-block";
 import { StatusIndicator } from "@/components/ui/status-indicator";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
@@ -30,7 +33,6 @@ import {
 } from "@/features/monitors/api";
 import type { Channel } from "@/features/channels/types";
 import { CopySnippet } from "@/features/monitors/copy-snippet";
-import { MonitorDescriptionForm } from "@/features/monitors/description-form";
 import { KeywordFilteringForm } from "@/features/monitors/keyword-filtering-form";
 import {
   formatDowntimeSeconds,
@@ -48,13 +50,37 @@ import {
   cronCommand,
   curlCommand,
   endpointCommand,
+  goCommand,
+  nodeCommand,
+  phpCommand,
+  powershellCommand,
   pythonCommand,
+  rubyCommand,
   shellCommand,
   shellWithStartCommand,
 } from "@/features/monitors/snippets";
-import { readSlug, SLUG_HINT } from "@/features/monitors/validation";
+import { DESCRIPTION_HINT, readDescription, readSlug, SLUG_HINT } from "@/features/monitors/validation";
 import type { Incident, Monitor, MonitorIncidents, MonthDowntime, Ping } from "@/features/monitors/types";
 import type { Project } from "@/features/projects/types";
+
+const EXAMPLES = [
+  { id: "shell", label: "Shell" },
+  { id: "shell-start", label: "Shell with start" },
+  { id: "curl", label: "curl" },
+  { id: "python", label: "Python" },
+  { id: "cron", label: "cron" },
+  { id: "ruby", label: "Ruby" },
+  { id: "php", label: "PHP" },
+  { id: "go", label: "Go" },
+  { id: "node", label: "Node" },
+  { id: "powershell", label: "PowerShell" },
+  { id: "start", label: "Start" },
+  { id: "fail", label: "Fail" },
+  { id: "log", label: "Log" },
+] as const;
+
+type ExampleId = (typeof EXAMPLES)[number]["id"];
+type PingMode = "uuid" | "slug";
 
 export function MonitorDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -185,143 +211,596 @@ function MonitorReady({
   onMonitor: (monitor: Monitor) => void;
 }) {
   const id = monitor.id;
-  const curl = curlCommand(monitor.ping_url);
-  const cron = cronCommand(monitor.schedule, monitor.ping_url);
   const statusText = runningStatusLabel(monitor.status, monitor.running);
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
-      <PageHeader
-        eyebrow={<BackLink />}
-        title={monitor.name}
-        description={<StatusLine monitor={monitor} />}
-        actions={
-          <>
-            <StatusIndicator tone={monitor.status}>{statusText}</StatusIndicator>
-            <MonitorActions id={id} monitor={monitor} onMonitor={onMonitor} />
-          </>
-        }
-      />
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
-        <StatBlock
-          label="Status"
-          value={<StatusIndicator tone={monitor.status}>{statusText}</StatusIndicator>}
-        />
-        <StatBlock
-          label="Last ping"
-          value={
-            monitor.last_ping_at ? (
-              <Timestamp value={monitor.last_ping_at} />
-            ) : (
-              <span aria-label="No last ping">—</span>
-            )
-          }
-        />
-        <StatBlock
-          label="Next expected"
-          value={
-            monitor.next_expected_at ? (
-              <Timestamp value={monitor.next_expected_at} />
-            ) : (
-              <span className="text-base font-medium text-text-muted">Not scheduled yet</span>
-            )
-          }
-        />
-        <StatBlock label="Schedule" value={scheduleInWords(monitor.schedule)} />
-      </div>
-      <div className="flex flex-col gap-4">
-        <ProjectControl id={id} monitor={monitor} projects={projects} onMonitor={onMonitor} />
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
-          <span>Grace {graceInWords(monitor.grace_period_seconds)}</span>
-          {monitor.tags.length > 0 ? (
-            <span className="flex flex-wrap gap-1">
-              {monitor.tags.map((tag) => (
-                <Badge key={tag}>{tag}</Badge>
-              ))}
-            </span>
-          ) : null}
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
+          <BackLink />
+          <div className="flex flex-col gap-2">
+            <NameEditor id={id} monitor={monitor} onMonitor={onMonitor} />
+            <DescriptionEditor id={id} monitor={monitor} onMonitor={onMonitor} />
+          </div>
         </div>
-      </div>
-      <HistoryBar pings={pings} />
-      <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
-      <Panel>
-        <PanelHeader title="Ping commands" description="Send a POST when the job finishes." />
-        <PanelBody className="flex flex-col gap-5">
-          <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
-          <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <CopySnippet label="Ping URL" code={monitor.ping_url} compact />
-            {monitor.slug_ping_url ? (
-              <CopySnippet label="Slug URL" code={monitor.slug_ping_url} compact />
+        <div className="flex w-full flex-col gap-4">
+          <ProjectControl id={id} monitor={monitor} projects={projects} onMonitor={onMonitor} />
+          <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
+            <span>Grace {graceInWords(monitor.grace_period_seconds)}</span>
+            {monitor.tags.length > 0 ? (
+              <span className="flex flex-wrap gap-1">
+                {monitor.tags.map((tag) => (
+                  <Badge key={tag}>{tag}</Badge>
+                ))}
+              </span>
             ) : null}
           </div>
-          {monitor.slug && !monitor.slug_ping_url ? (
-            <p className="max-w-[65ch] text-sm leading-6 text-text-muted">
-              Generate a ping key in{" "}
-              <Link href="/settings" className="font-medium text-text underline-offset-2 hover:underline">
-                Settings
-              </Link>{" "}
-              to use this URL.
-            </p>
-          ) : null}
-          <CopySnippet label="curl" code={curl} />
-          <CopySnippet label="Python" code={pythonCommand(monitor.ping_url)} />
-          <CopySnippet
-            label="cron"
-            code={cron.command}
-            note={cron.expressible ? undefined : "Cron cannot express that interval."}
-          />
-          <CopySnippet label="Shell" code={shellCommand(monitor.ping_url)} />
-          <CopySnippet label="Shell with start" code={shellWithStartCommand(monitor.ping_url)} />
-          <div className="flex flex-col gap-4 border-t border-border pt-5">
-            <h3 className="text-sm font-semibold text-text">Start, fail, and log</h3>
-            <CopySnippet label="Start" code={endpointCommand(monitor.ping_url, "/start")} compact />
-            <CopySnippet label="Fail" code={endpointCommand(monitor.ping_url, "/fail")} compact />
-            <CopySnippet label="Log" code={endpointCommand(monitor.ping_url, "/log")} compact />
+        </div>
+      </div>
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
+          <PingGuide id={id} monitor={monitor} onMonitor={onMonitor} />
+          <KeywordFilteringForm id={id} monitor={monitor} onMonitor={onMonitor} />
+          <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
+          <MonitorActions id={id} monitor={monitor} onMonitor={onMonitor} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-8">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-1">
+            <StatBlock
+              label="Status"
+              value={<StatusIndicator tone={monitor.status}>{statusText}</StatusIndicator>}
+            />
+            <StatBlock
+              label="Last ping"
+              value={
+                monitor.last_ping_at ? (
+                  <Timestamp value={monitor.last_ping_at} />
+                ) : (
+                  <span aria-label="No last ping">—</span>
+                )
+              }
+            />
+            <StatBlock
+              label="Next expected"
+              value={
+                monitor.next_expected_at ? (
+                  <Timestamp value={monitor.next_expected_at} />
+                ) : (
+                  <span className="text-base font-medium text-text-muted">Not scheduled yet</span>
+                )
+              }
+            />
+            <StatBlock label="Schedule" value={<span className="break-words">{scheduleInWords(monitor.schedule)}</span>} />
           </div>
-        </PanelBody>
-      </Panel>
-      <KeywordFilteringForm id={id} monitor={monitor} onMonitor={onMonitor} />
-      <MonitorDescriptionForm id={id} monitor={monitor} onMonitor={onMonitor} />
-      <Runbook description={monitor.description} />
-      <Panel>
-        <PanelHeader title="Ping history" />
-        <PanelBody>
-        {pings.length === 0 ? (
-          <p className="text-sm text-text">No pings yet.</p>
-        ) : (
-          <ul>
-            {pings.map((ping, index) => (
-              <li key={ping.id} className={index > 0 ? "border-t border-border" : undefined}>
-                <div className="py-3">
-                  <p className="text-sm font-medium text-text">
-                    {pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)}
-                  </p>
-                  <p className="mt-1 text-sm text-text-muted">
-                    <Timestamp value={ping.received_at} />
-                  </p>
-                  <PingBody body={ping.body} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        </PanelBody>
-      </Panel>
-      <Panel>
-        <PanelHeader title="Incidents" description="Each row is a period this monitor was down." />
-        <PanelBody className="flex flex-col gap-6">
-          <DowntimeSummary current={incidents.current_month} previous={incidents.previous_month} />
-          <div className="border-t border-border pt-5">
-            {incidents.incidents.length === 0 ? (
-              <p className="text-sm text-text">No incidents. A missed ping will show up here.</p>
-            ) : (
-              <IncidentTimeline incidents={incidents.incidents} />
-            )}
-          </div>
-        </PanelBody>
-      </Panel>
+          <Panel>
+            <PanelHeader title="Incidents" description="Each row is a period this monitor was down." />
+            <PanelBody className="flex flex-col gap-6">
+              <DowntimeSummary current={incidents.current_month} previous={incidents.previous_month} />
+              <div className="border-t border-border pt-5">
+                {incidents.incidents.length === 0 ? (
+                  <p className="text-sm text-text">No incidents. A missed ping will show up here.</p>
+                ) : (
+                  <IncidentTimeline incidents={incidents.incidents} />
+                )}
+              </div>
+            </PanelBody>
+          </Panel>
+          <Panel>
+            <PanelHeader title="Ping history" />
+            <PanelBody>
+              {pings.length === 0 ? (
+                <p className="text-sm text-text">No pings yet.</p>
+              ) : (
+                <ul>
+                  {pings.map((ping, index) => (
+                    <li key={ping.id} className={index > 0 ? "border-t border-border" : undefined}>
+                      <div className="py-3">
+                        <p className="text-sm font-medium text-text">
+                          {pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)}
+                        </p>
+                        <p className="mt-1 text-sm text-text-muted">
+                          <Timestamp value={ping.received_at} />
+                        </p>
+                        <PingBody body={ping.body} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </PanelBody>
+          </Panel>
+        </div>
+      </div>
     </div>
   );
+}
+
+function readName(value: string): { name: string } | { error: string } {
+  const name = value.trim();
+  if (!name) return { error: "Enter a name." };
+  if (name.length > 200) return { error: "Name must be between 1 and 200 characters." };
+  return { name };
+}
+
+function NameEditor({
+  id,
+  monitor,
+  onMonitor,
+}: {
+  id: string;
+  monitor: Monitor;
+  onMonitor: (monitor: Monitor) => void;
+}) {
+  const fieldId = useId();
+  const notify = useToast();
+  const renameRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  const pendingRef = useRef(false);
+  const requestRef = useRef(0);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(monitor.name);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  useLayoutEffect(() => {
+    return () => {
+      requestRef.current += 1;
+      pendingRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (editing) {
+      document.getElementById(fieldId)?.focus();
+      return;
+    }
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    renameRef.current?.focus();
+  }, [editing, fieldId]);
+
+  function begin() {
+    setDraft(monitor.name);
+    setError(null);
+    setEditing(true);
+  }
+
+  function cancel() {
+    if (pendingRef.current) return;
+    restoreFocus.current = true;
+    setDraft(monitor.name);
+    setError(null);
+    setEditing(false);
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pendingRef.current) return;
+    const read = readName(draft);
+    if ("error" in read) {
+      setError(read.error);
+      document.getElementById(fieldId)?.focus();
+      return;
+    }
+
+    pendingRef.current = true;
+    setPending(true);
+    setError(null);
+    const request = requestRef.current + 1;
+    requestRef.current = request;
+    try {
+      const updated = await updateMonitor(id, { name: read.name });
+      if (request !== requestRef.current) return;
+      onMonitor(updated);
+      notify?.("Name saved");
+      restoreFocus.current = true;
+      pendingRef.current = false;
+      setPending(false);
+      setEditing(false);
+    } catch (caught) {
+      if (request !== requestRef.current) return;
+      const described = applyApiError(caught, ["name"]);
+      setError(described.fields.name ?? described.form ?? "Could not rename this monitor.");
+      document.getElementById(fieldId)?.focus();
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <div className="flex min-w-0 items-start gap-1">
+        <h1 className="min-w-0 text-page font-semibold tracking-tight break-words text-text">{monitor.name}</h1>
+        <IconButton ref={renameRef} label="Rename name" className="sm:size-9" onClick={begin}>
+          <Pencil aria-hidden="true" className="size-4" strokeWidth={1.75} />
+        </IconButton>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="flex max-w-xl flex-col gap-3"
+      noValidate
+      onSubmit={(event) => {
+        void onSubmit(event);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          cancel();
+        }
+      }}
+    >
+      <h1 className="sr-only">{monitor.name}</h1>
+      <TextField
+        id={fieldId}
+        label="Name"
+        name="name"
+        value={draft}
+        disabled={pending}
+        maxLength={200}
+        autoComplete="off"
+        error={error ?? undefined}
+        onChange={(value) => {
+          setDraft(value);
+          setError(null);
+        }}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" pending={pending} pendingLabel="Saving name">
+          Save
+        </Button>
+        <Button type="button" variant="secondary" disabled={pending} onClick={cancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function DescriptionEditor({
+  id,
+  monitor,
+  onMonitor,
+}: {
+  id: string;
+  monitor: Monitor;
+  onMonitor: (monitor: Monitor) => void;
+}) {
+  const fieldId = useId();
+  const notify = useToast();
+  const renameRef = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef(false);
+  const pendingRef = useRef(false);
+  const requestRef = useRef(0);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(monitor.description ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const text = monitor.description?.trim() ?? "";
+
+  useLayoutEffect(() => {
+    return () => {
+      requestRef.current += 1;
+      pendingRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (editing) {
+      document.getElementById(fieldId)?.focus();
+      return;
+    }
+    if (!restoreFocus.current) return;
+    restoreFocus.current = false;
+    renameRef.current?.focus();
+  }, [editing, fieldId]);
+
+  function begin() {
+    setDraft(monitor.description ?? "");
+    setError(null);
+    setEditing(true);
+  }
+
+  function cancel() {
+    if (pendingRef.current) return;
+    restoreFocus.current = true;
+    setDraft(monitor.description ?? "");
+    setError(null);
+    setEditing(false);
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pendingRef.current) return;
+    const read = readDescription(draft);
+    if ("error" in read) {
+      setError(read.error);
+      document.getElementById(fieldId)?.focus();
+      return;
+    }
+
+    pendingRef.current = true;
+    setPending(true);
+    setError(null);
+    const request = requestRef.current + 1;
+    requestRef.current = request;
+    try {
+      const updated = await updateMonitor(id, { description: read.description });
+      if (request !== requestRef.current) return;
+      onMonitor(updated);
+      notify?.("Description saved");
+      restoreFocus.current = true;
+      pendingRef.current = false;
+      setPending(false);
+      setEditing(false);
+    } catch (caught) {
+      if (request !== requestRef.current) return;
+      const described = applyApiError(caught, ["description"]);
+      setError(described.fields.description ?? described.form ?? "Could not save the description.");
+      document.getElementById(fieldId)?.focus();
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <div className="flex min-w-0 items-start gap-1">
+        <p
+          className={cx(
+            "max-w-[65ch] text-sm leading-6",
+            text ? "break-words whitespace-pre-wrap text-text" : "text-text-muted",
+          )}
+        >
+          {text || "Add a description"}
+        </p>
+        <IconButton ref={renameRef} label="Rename description" className="sm:size-9" onClick={begin}>
+          <Pencil aria-hidden="true" className="size-4" strokeWidth={1.75} />
+        </IconButton>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="flex max-w-xl flex-col gap-3"
+      noValidate
+      onSubmit={(event) => {
+        void onSubmit(event);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          cancel();
+        }
+      }}
+    >
+      <TextAreaField
+        id={fieldId}
+        label="Description"
+        name="description"
+        value={draft}
+        disabled={pending}
+        maxLength={2000}
+        rows={3}
+        error={error ?? undefined}
+        hint={DESCRIPTION_HINT}
+        onChange={(value) => {
+          setDraft(value);
+          setError(null);
+        }}
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" pending={pending} pendingLabel="Saving description">
+          Save
+        </Button>
+        <Button type="button" variant="secondary" disabled={pending} onClick={cancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function PingGuide({
+  id,
+  monitor,
+  onMonitor,
+}: {
+  id: string;
+  monitor: Monitor;
+  onMonitor: (monitor: Monitor) => void;
+}) {
+  const exampleId = useId();
+  const [mode, setMode] = useState<PingMode>("uuid");
+  const [example, setExample] = useState<ExampleId>("shell");
+  const address = pingAddress(monitor, mode);
+  const selected = EXAMPLES.find((item) => item.id === example) ?? EXAMPLES[0];
+  const snippet = exampleSnippet(selected.id, monitor);
+
+  return (
+    <Panel>
+      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+        <h2 className="text-xl font-semibold text-text">Ping Guide</h2>
+        <UrlModeToggle mode={mode} onChange={setMode} />
+      </div>
+      <PanelBody className="flex flex-col gap-5">
+        <UrlRow text={address.text} copyable={address.copyable} />
+        <p className="max-w-[65ch] text-sm leading-6 text-text">Check in by sending an HTTP request.</p>
+        <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
+        <div className="flex flex-col gap-4 border-t border-border pt-5">
+          <div className="w-full max-w-xs">
+            <SelectField
+              id={exampleId}
+              label="Example"
+              name="example"
+              value={selected.id}
+              options={EXAMPLES.map((item) => ({ value: item.id, label: item.label }))}
+              onChange={(value) => {
+                if (isExampleId(value)) setExample(value);
+              }}
+            />
+          </div>
+          <CopySnippet key={selected.id} label={selected.label} code={snippet.code} note={snippet.note} />
+        </div>
+      </PanelBody>
+    </Panel>
+  );
+}
+
+function UrlModeToggle({ mode, onChange }: { mode: PingMode; onChange: (mode: PingMode) => void }) {
+  const options: Array<{ value: PingMode; label: string }> = [
+    { value: "uuid", label: "UUID" },
+    { value: "slug", label: "Slug" },
+  ];
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Ping URL"
+      className="inline-flex rounded-md border border-border bg-bg p-0.5"
+      onKeyDown={(event) => {
+        if (
+          event.key !== "ArrowRight" &&
+          event.key !== "ArrowLeft" &&
+          event.key !== "ArrowDown" &&
+          event.key !== "ArrowUp"
+        ) {
+          return;
+        }
+        event.preventDefault();
+        const next: PingMode = mode === "uuid" ? "slug" : "uuid";
+        onChange(next);
+        event.currentTarget.querySelector<HTMLButtonElement>(`[data-mode="${next}"]`)?.focus();
+      }}
+    >
+      {options.map((option) => {
+        const selected = mode === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            data-mode={option.value}
+            aria-checked={selected}
+            tabIndex={selected ? 0 : -1}
+            className={cx(
+              "min-h-11 rounded-md px-3 text-sm font-medium transition-colors duration-150 sm:min-h-8",
+              selected ? "bg-surface text-text" : "text-text-muted hover:text-text",
+            )}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function pingAddress(monitor: Monitor, mode: PingMode): { text: string; copyable: boolean } {
+  if (mode === "uuid") return { text: monitor.ping_url, copyable: true };
+  if (monitor.slug === null) return { text: "Slug was not created.", copyable: false };
+  if (monitor.slug_ping_url === null) return { text: `{pingkey}/${monitor.slug}`, copyable: true };
+  return { text: monitor.slug_ping_url, copyable: true };
+}
+
+function UrlRow({ text, copyable }: { text: string; copyable: boolean }) {
+  const notify = useToast();
+  const [copiedText, setCopiedText] = useState<string | null>(null);
+  const copied = copiedText === text;
+
+  useEffect(() => {
+    if (copiedText === null) return;
+    const timer = window.setTimeout(() => setCopiedText(null), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copiedText]);
+
+  async function onCopy() {
+    if (!copyable) return;
+    try {
+      await copyText(text);
+      setCopiedText(text);
+    } catch {
+      setCopiedText(null);
+      notify?.error("Could not copy. Select the text and copy it manually.");
+    }
+  }
+
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <code
+        className="min-h-9 min-w-0 flex-1 truncate rounded-md border border-border bg-surface-muted px-3 py-2 font-mono text-[13px] leading-5 text-text"
+        title={text}
+      >
+        {text}
+      </code>
+      <div className="flex shrink-0 items-center gap-2">
+        <IconButton
+          label={copied ? "Copied ping URL" : "Copy ping URL"}
+          className="border border-border bg-surface sm:size-9"
+          disabled={!copyable}
+          onClick={() => {
+            void onCopy();
+          }}
+        >
+          {copied ? (
+            <Check aria-hidden="true" className="size-4" strokeWidth={1.75} />
+          ) : (
+            <Copy aria-hidden="true" className="size-4" strokeWidth={1.75} />
+          )}
+        </IconButton>
+        {copied ? (
+          <span role="status" className="text-sm font-medium text-text">
+            Copied
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function isExampleId(value: string): value is ExampleId {
+  return EXAMPLES.some((item) => item.id === value);
+}
+
+function exampleSnippet(example: ExampleId, monitor: Monitor): { code: string; note?: string } {
+  const url = monitor.ping_url;
+  switch (example) {
+    case "shell":
+      return { code: shellCommand(url) };
+    case "shell-start":
+      return { code: shellWithStartCommand(url) };
+    case "curl":
+      return { code: curlCommand(url) };
+    case "python":
+      return { code: pythonCommand(url) };
+    case "cron": {
+      const cron = cronCommand(monitor.schedule, url);
+      return {
+        code: cron.command,
+        note: cron.expressible ? undefined : "Cron cannot express that interval.",
+      };
+    }
+    case "ruby":
+      return { code: rubyCommand(url) };
+    case "php":
+      return { code: phpCommand(url) };
+    case "go":
+      return { code: goCommand(url) };
+    case "node":
+      return { code: nodeCommand(url) };
+    case "powershell":
+      return { code: powershellCommand(url) };
+    case "start":
+      return { code: endpointCommand(url, "/start") };
+    case "fail":
+      return { code: endpointCommand(url, "/fail") };
+    case "log":
+      return { code: endpointCommand(url, "/log") };
+  }
 }
 
 function DowntimeSummary({
@@ -414,51 +893,6 @@ function incidentDuration(incident: Incident, now: number | null): string | null
   return formatDuration(Math.max(0, end - start));
 }
 
-function Runbook({ description }: { description: string | null }) {
-  const titleId = useId();
-  const text = description?.trim() ?? "";
-  if (!text) return null;
-
-  return (
-    <Panel aria-labelledby={titleId}>
-      <PanelHeader id={titleId} title="Runbook" />
-      <PanelBody>
-        <p className="max-w-[65ch] text-sm leading-6 whitespace-pre-wrap break-words text-text">{text}</p>
-      </PanelBody>
-    </Panel>
-  );
-}
-
-function HistoryBar({ pings }: { pings: Ping[] }) {
-  const recent = pings.slice(0, 40);
-  if (recent.length === 0) return null;
-
-  return (
-    <div>
-      <h2 className="text-xs font-medium tracking-wide text-text-muted uppercase">Recent checks</h2>
-      <div className="mt-2 flex h-8 overflow-hidden rounded-md border border-border" role="list">
-        {recent.map((ping) => (
-          <span
-            key={ping.id}
-            role="listitem"
-            title={`${pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)} · ${ping.received_at}`}
-            className={`min-w-1 flex-1 ${pingBarClass(ping.kind)}`}
-          >
-            <span className="sr-only">{pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)}</span>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function pingBarClass(kind: Ping["kind"]): string {
-  if (kind === "success") return "bg-up";
-  if (kind === "fail") return "bg-down";
-  if (kind === "start") return "bg-warning";
-  return "bg-pending";
-}
-
 function OnlyPostSetting({
   id,
   monitor,
@@ -530,40 +964,10 @@ function OnlyPostSetting({
 function PingBody({ body }: { body: string | null }) {
   if (!body) return null;
   return (
-    <pre className="mt-3 max-h-48 max-w-full min-w-0 overflow-auto rounded-lg bg-code-bg px-3 py-2 font-mono text-[13px] leading-6 whitespace-pre-wrap break-words text-code-text">
+    <pre className="mt-3 max-h-48 max-w-full min-w-0 overflow-auto rounded-lg bg-code-bg px-3 py-2 font-mono text-[13px] leading-6 break-words whitespace-pre-wrap text-code-text">
       <code>{body}</code>
     </pre>
   );
-}
-
-function StatusLine({ monitor }: { monitor: Monitor }): ReactNode {
-  const running = monitor.running && monitor.status !== "paused";
-  if (monitor.status === "up") {
-    return monitor.last_ping_at ? (
-      <>
-        {running ? "Up, running." : "Up."} Last ping <Timestamp value={monitor.last_ping_at} />.
-      </>
-    ) : running ? (
-      "Up, running."
-    ) : (
-      "Up."
-    );
-  }
-  if (monitor.status === "new") {
-    return running ? "New, running. Waiting for the first ping." : "New. Waiting for the first ping.";
-  }
-  if (monitor.status === "down") {
-    return monitor.last_ping_at ? (
-      <>
-        {running ? "Down, running." : "Down."} Last ping <Timestamp value={monitor.last_ping_at} />.
-      </>
-    ) : running ? (
-      "Down, running."
-    ) : (
-      "Down."
-    );
-  }
-  return "Paused.";
 }
 
 function CloneMonitorDialog({
@@ -808,66 +1212,66 @@ function MonitorActions({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-        {canPause ? (
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={busy}
-            aria-busy={pending === "pause"}
-            pending={pending === "pause"}
-            pendingLabel="Pausing"
-            onClick={() => {
-              void run("pause");
-            }}
-          >
-            Pause
-          </Button>
-        ) : null}
-        {monitor.status === "paused" ? (
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={busy}
-            aria-busy={pending === "resume"}
-            pending={pending === "resume"}
-            pendingLabel="Resuming"
-            onClick={() => {
-              void run("resume");
-            }}
-          >
-            Resume
-          </Button>
-        ) : null}
+      {canPause ? (
         <Button
           type="button"
           variant="secondary"
-          disabled={busy || cloneOpen}
+          disabled={busy}
+          aria-busy={pending === "pause"}
+          pending={pending === "pause"}
+          pendingLabel="Pausing"
           onClick={() => {
-            setCloneSession((value) => value + 1);
-            setCloneOpen(true);
+            void run("pause");
           }}
         >
-          Clone
+          Pause
         </Button>
-        <CloneMonitorDialog
-          key={cloneSession}
-          id={id}
-          open={cloneOpen}
-          onClose={() => {
-            setCloneOpen(false);
+      ) : null}
+      {monitor.status === "paused" ? (
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={busy}
+          aria-busy={pending === "resume"}
+          pending={pending === "resume"}
+          pendingLabel="Resuming"
+          onClick={() => {
+            void run("resume");
           }}
-        />
-        <ConfirmAction
-          label="Delete"
-          question="Delete this monitor? Its ping URL will stop working."
-          confirmLabel="Delete monitor"
-          pendingLabel="Deleting"
-          pending={pending === "delete"}
-          disabled={busy && pending !== "delete"}
-          onConfirm={() => {
-            void run("delete");
-          }}
-        />
+        >
+          Resume
+        </Button>
+      ) : null}
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={busy || cloneOpen}
+        onClick={() => {
+          setCloneSession((value) => value + 1);
+          setCloneOpen(true);
+        }}
+      >
+        Clone
+      </Button>
+      <CloneMonitorDialog
+        key={cloneSession}
+        id={id}
+        open={cloneOpen}
+        onClose={() => {
+          setCloneOpen(false);
+        }}
+      />
+      <ConfirmAction
+        label="Delete"
+        question="Delete this monitor? Its ping URL will stop working."
+        confirmLabel="Delete monitor"
+        pendingLabel="Deleting"
+        pending={pending === "delete"}
+        disabled={busy && pending !== "delete"}
+        onConfirm={() => {
+          void run("delete");
+        }}
+      />
     </div>
   );
 }

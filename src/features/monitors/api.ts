@@ -51,6 +51,7 @@ export async function cloneMonitor(id: string, slug: string | null): Promise<Mon
 
 export async function updateMonitor(id: string, body: UpdateMonitorBody): Promise<Monitor> {
   const json: UpdateMonitorBody = {};
+  if (body.name !== undefined) json.name = body.name;
   if (body.only_post !== undefined) json.only_post = body.only_post;
   if (body.project_id !== undefined) json.project_id = body.project_id;
   if (body.description !== undefined) json.description = body.description;

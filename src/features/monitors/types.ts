@@ -113,6 +113,7 @@ export type CreateMonitorBody = {
 };
 
 export type UpdateMonitorBody = {
+  name?: string;
   only_post?: boolean;
   project_id?: string;
   description?: string | null;
