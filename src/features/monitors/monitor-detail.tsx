@@ -28,7 +28,9 @@ import {
   loadMonitorView,
   pauseMonitor,
   resumeMonitor,
+  testMonitor,
   updateMonitor,
+  type MonitorView,
 } from "@/features/monitors/api";
 import type { Channel } from "@/features/channels/types";
 import { KeywordFilteringForm } from "@/features/monitors/keyword-filtering-form";
@@ -83,6 +85,7 @@ type PingMode = "uuid" | "slug";
 export function MonitorDetail({ id }: { id: string }) {
   const router = useRouter();
   const routerRef = useRef(router);
+  const viewEpoch = useRef(0);
   const { state, replace, retry } = useClientResource((signal) => loadMonitorView(id, signal));
 
   useLayoutEffect(() => {
@@ -111,9 +114,10 @@ export function MonitorDetail({ id }: { id: string }) {
       controller?.abort();
       const next = new AbortController();
       controller = next;
+      const epoch = viewEpoch.current;
       void loadMonitorView(id, next.signal)
         .then((data) => {
-          if (!active) return;
+          if (!active || epoch !== viewEpoch.current) return;
           replace({ status: "ready", data });
         })
         .catch((error: unknown) => {
@@ -147,12 +151,20 @@ export function MonitorDetail({ id }: { id: string }) {
           projects={view.projects}
           channels={view.channels}
           onMonitor={(monitor) => {
+            viewEpoch.current += 1;
             replace((current) => {
               if (current.status !== "ready" || !current.data.found) return current;
               return {
                 status: "ready",
                 data: { ...current.data, monitor },
               };
+            });
+          }}
+          onView={(data) => {
+            viewEpoch.current += 1;
+            replace((current) => {
+              if (current.status !== "ready") return current;
+              return { status: "ready", data };
             });
           }}
         />
@@ -200,6 +212,7 @@ function MonitorReady({
   projects,
   channels,
   onMonitor,
+  onView,
 }: {
   monitor: Monitor;
   pings: Ping[];
@@ -207,6 +220,7 @@ function MonitorReady({
   projects: Project[];
   channels: Channel[];
   onMonitor: (monitor: Monitor) => void;
+  onView: (data: MonitorView) => void;
 }) {
   const id = monitor.id;
   const statusText = runningStatusLabel(monitor.status, monitor.running);
@@ -262,7 +276,7 @@ function MonitorReady({
       </div>
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
-          <PingGuide monitor={monitor} />
+          <PingGuide monitor={monitor} onMonitor={onMonitor} onView={onView} />
           <KeywordFilteringForm id={id} monitor={monitor} onMonitor={onMonitor} />
           <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
           <MonitorActions id={id} monitor={monitor} projects={projects} onMonitor={onMonitor} />
@@ -601,11 +615,62 @@ function DescriptionEditor({
   );
 }
 
-function PingGuide({ monitor }: { monitor: Monitor }) {
+function PingGuide({
+  monitor,
+  onMonitor,
+  onView,
+}: {
+  monitor: Monitor;
+  onMonitor: (monitor: Monitor) => void;
+  onView: (data: MonitorView) => void;
+}) {
+  const notify = useToast();
+  const router = useRouter();
+  const noteId = useId();
   const [mode, setMode] = useState<PingMode>("uuid");
   const [example, setExample] = useState<ExampleId>("shell");
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
+  const mountedRef = useRef(true);
   const address = pingAddress(monitor, mode);
   const snippet = exampleSnippet(example, monitor, address.copyable ? address.text : monitor.ping_url);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  async function onTest() {
+    if (pendingRef.current) return;
+    pendingRef.current = true;
+    setPending(true);
+    try {
+      const updated = await testMonitor(monitor.id);
+      notify?.("Test ping sent");
+      if (!mountedRef.current) return;
+      try {
+        const data = await loadMonitorView(monitor.id);
+        if (!mountedRef.current) return;
+        onView(data);
+      } catch (error) {
+        if (!mountedRef.current) return;
+        onMonitor(updated);
+        if (error instanceof ApiError && error.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        notify?.error(messageOf(error, "Could not refresh this monitor."));
+      }
+    } catch (error) {
+      if (!mountedRef.current) return;
+      notify?.error(messageOf(error, "Could not send a test ping. Try again."));
+    } finally {
+      pendingRef.current = false;
+      if (mountedRef.current) setPending(false);
+    }
+  }
 
   return (
     <section className="flex min-w-0 flex-col gap-5">
@@ -615,6 +680,23 @@ function PingGuide({ monitor }: { monitor: Monitor }) {
       </div>
       <UrlRow text={address.text} copyable={address.copyable} />
       <p className="max-w-[65ch] text-sm leading-6 text-text">Check in by sending an HTTP request.</p>
+      <div className="flex flex-col items-start gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          pending={pending}
+          pendingLabel="Sending ping"
+          aria-describedby={noteId}
+          onClick={() => {
+            void onTest();
+          }}
+        >
+          Test ping
+        </Button>
+        <p id={noteId} className="max-w-[65ch] text-sm leading-6 text-text-muted">
+          Records a success ping. A down monitor recovers.
+        </p>
+      </div>
       <ExampleSwitcher example={example} code={snippet.code} note={snippet.note} onChange={setExample} />
     </section>
   );

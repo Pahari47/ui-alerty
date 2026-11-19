@@ -39,6 +39,10 @@ export async function pauseMonitor(id: string): Promise<Monitor> {
   return parseMonitor(await api(monitorPath(id, "/pause"), { method: "POST" }));
 }
 
+export async function testMonitor(id: string): Promise<Monitor> {
+  return parseMonitor(await api(monitorPath(id, "/test"), { method: "POST" }));
+}
+
 export async function resumeMonitor(id: string): Promise<Monitor> {
   return parseMonitor(await api(monitorPath(id, "/resume"), { method: "POST" }));
 }
