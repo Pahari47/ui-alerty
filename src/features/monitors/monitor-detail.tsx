@@ -1091,7 +1091,7 @@ function incidentDuration(incident: Incident, now: number | null): string | null
 function PingBody({ body }: { body: string | null }) {
   if (!body) return null;
   return (
-    <pre className="mt-3 max-h-48 max-w-full min-w-0 overflow-auto rounded-lg bg-code-bg px-3 py-2 font-mono text-[13px] leading-6 break-words whitespace-pre-wrap text-code-text">
+    <pre className="mt-3 max-h-48 max-w-full min-w-0 overflow-auto rounded-lg border border-border bg-surface px-3 py-2 font-mono text-[13px] leading-6 break-words whitespace-pre-wrap text-text dark:border-transparent dark:bg-code-bg dark:text-code-text">
       <code>{body}</code>
     </pre>
   );
