@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, Check, CircleAlert, CircleCheck, Copy, Pencil } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Copy, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClass } from "@/components/ui/button";
@@ -11,13 +11,13 @@ import { copyText } from "@/components/ui/copy-text";
 import { cx } from "@/components/ui/cx";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog } from "@/components/ui/dialog";
-import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/ui/field";
+import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { Page, PageHeader } from "@/components/ui/page";
 import { IconButton } from "@/components/ui/icon-button";
 import { StatBlock } from "@/components/ui/stat-block";
 import { StatusIndicator } from "@/components/ui/status-indicator";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
-import { notifyFormError, useToast } from "@/components/ui/toast";
+import { useToast } from "@/components/ui/toast";
 import { Timestamp } from "@/components/ui/timestamp";
 import { ApiError, isAbortError } from "@/lib/api";
 import { applyApiError } from "@/lib/form-error";
@@ -31,7 +31,6 @@ import {
   updateMonitor,
 } from "@/features/monitors/api";
 import type { Channel } from "@/features/channels/types";
-import { CopySnippet } from "@/features/monitors/copy-snippet";
 import { KeywordFilteringForm } from "@/features/monitors/keyword-filtering-form";
 import {
   formatDowntimeSeconds,
@@ -263,7 +262,7 @@ function MonitorReady({
       </div>
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
         <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
-          <PingGuide id={id} monitor={monitor} onMonitor={onMonitor} />
+          <PingGuide monitor={monitor} />
           <KeywordFilteringForm id={id} monitor={monitor} onMonitor={onMonitor} />
           <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
           <MonitorActions id={id} monitor={monitor} projects={projects} onMonitor={onMonitor} />
@@ -602,21 +601,11 @@ function DescriptionEditor({
   );
 }
 
-function PingGuide({
-  id,
-  monitor,
-  onMonitor,
-}: {
-  id: string;
-  monitor: Monitor;
-  onMonitor: (monitor: Monitor) => void;
-}) {
-  const exampleId = useId();
+function PingGuide({ monitor }: { monitor: Monitor }) {
   const [mode, setMode] = useState<PingMode>("uuid");
   const [example, setExample] = useState<ExampleId>("shell");
   const address = pingAddress(monitor, mode);
-  const selected = EXAMPLES.find((item) => item.id === example) ?? EXAMPLES[0];
-  const snippet = exampleSnippet(selected.id, monitor);
+  const snippet = exampleSnippet(example, monitor);
 
   return (
     <section className="flex min-w-0 flex-col gap-5">
@@ -626,23 +615,151 @@ function PingGuide({
       </div>
       <UrlRow text={address.text} copyable={address.copyable} />
       <p className="max-w-[65ch] text-sm leading-6 text-text">Check in by sending an HTTP request.</p>
-      <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
-      <div className="flex flex-col gap-4 border-t border-border pt-5">
-        <div className="w-full max-w-xs">
-          <SelectField
-            id={exampleId}
-            label="Example"
-            name="example"
-            value={selected.id}
-            options={EXAMPLES.map((item) => ({ value: item.id, label: item.label }))}
-            onChange={(value) => {
-              if (isExampleId(value)) setExample(value);
-            }}
-          />
-        </div>
-        <CopySnippet key={selected.id} label={selected.label} code={snippet.code} note={snippet.note} />
-      </div>
+      <ExampleSwitcher example={example} code={snippet.code} note={snippet.note} onChange={setExample} />
     </section>
+  );
+}
+
+function ExampleSwitcher({
+  example,
+  code,
+  note,
+  onChange,
+}: {
+  example: ExampleId;
+  code: string;
+  note?: string;
+  onChange: (example: ExampleId) => void;
+}) {
+  const notify = useToast();
+  const listRef = useRef<HTMLDivElement>(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  useEffect(() => {
+    setCopied(false);
+  }, [code]);
+
+  useEffect(() => {
+    listRef.current
+      ?.querySelector<HTMLButtonElement>(`[data-example="${example}"]`)
+      ?.scrollIntoView({ inline: "nearest", block: "nearest" });
+  }, [example]);
+
+  function step(direction: -1 | 1) {
+    const index = EXAMPLES.findIndex((item) => item.id === example);
+    const next = (index + direction + EXAMPLES.length) % EXAMPLES.length;
+    onChange(EXAMPLES[next].id);
+  }
+
+  async function onCopy() {
+    try {
+      await copyText(code);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+      notify?.error("Could not copy. Select the text and copy it manually.");
+    }
+  }
+
+  return (
+    <figure className="min-w-0">
+      <div className="min-w-0 overflow-hidden rounded-lg bg-code-bg text-code-text">
+        <div className="flex items-end gap-1 bg-white/[0.06] px-1 pt-1">
+          <button
+            type="button"
+            className="mb-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-code-text/70 transition-colors duration-150 hover:bg-white/10 hover:text-code-text"
+            aria-label="Previous example"
+            onClick={() => step(-1)}
+          >
+            <ChevronLeft aria-hidden="true" className="size-4" strokeWidth={1.75} />
+          </button>
+          <div
+            ref={listRef}
+            role="tablist"
+            aria-label="Example"
+            className="flex min-w-0 flex-1 items-end gap-3 overflow-x-auto px-3"
+            onKeyDown={(event) => {
+              const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
+              const backward = event.key === "ArrowLeft" || event.key === "ArrowUp";
+              if (!forward && !backward && event.key !== "Home" && event.key !== "End") return;
+              event.preventDefault();
+              const index = EXAMPLES.findIndex((item) => item.id === example);
+              const last = EXAMPLES.length - 1;
+              const nextIndex = forward
+                ? (index + 1) % EXAMPLES.length
+                : backward
+                  ? (index - 1 + EXAMPLES.length) % EXAMPLES.length
+                  : event.key === "Home"
+                    ? 0
+                    : last;
+              const next = EXAMPLES[nextIndex].id;
+              onChange(next);
+              event.currentTarget.querySelector<HTMLButtonElement>(`[data-example="${next}"]`)?.focus();
+            }}
+          >
+            {EXAMPLES.map((item) => {
+              const selected = item.id === example;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  data-example={item.id}
+                  aria-selected={selected}
+                  tabIndex={selected ? 0 : -1}
+                  className={cx(
+                    "min-h-11 shrink-0 cursor-pointer px-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 sm:min-h-9",
+                    selected
+                      ? "relative z-10 -mb-px rounded-t-2xl bg-code-bg text-code-text before:pointer-events-none before:absolute before:bottom-0 before:-left-3 before:size-3 before:content-[''] before:bg-[radial-gradient(circle_at_0_0,transparent_12px,var(--color-code-bg)_13px)] after:pointer-events-none after:absolute after:bottom-0 after:-right-3 after:size-3 after:content-[''] after:bg-[radial-gradient(circle_at_100%_0,transparent_12px,var(--color-code-bg)_13px)]"
+                      : "text-code-text/60 hover:text-code-text",
+                  )}
+                  onClick={() => onChange(item.id)}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+          <button
+            type="button"
+            className="mb-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-code-text/70 transition-colors duration-150 hover:bg-white/10 hover:text-code-text"
+            aria-label="Next example"
+            onClick={() => step(1)}
+          >
+            <ChevronRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            className="mb-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-code-text/80 transition-colors duration-150 hover:bg-white/10 hover:text-code-text"
+            aria-label={copied ? "Copied example" : "Copy code"}
+            onClick={() => {
+              void onCopy();
+            }}
+          >
+            {copied ? (
+              <Check aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            ) : (
+              <Copy aria-hidden="true" className="size-4" strokeWidth={1.75} />
+            )}
+          </button>
+        </div>
+        <pre className="max-w-full overflow-x-auto px-4 py-3 font-mono text-[13px] leading-6">
+          <code>{code}</code>
+        </pre>
+      </div>
+      {note ? <p className="mt-2 max-w-[65ch] text-sm leading-6 text-text-muted">{note}</p> : null}
+      {copied ? (
+        <p role="status" className="sr-only">
+          Copied
+        </p>
+      ) : null}
+    </figure>
   );
 }
 
@@ -756,10 +873,6 @@ function UrlRow({ text, copyable }: { text: string; copyable: boolean }) {
       </div>
     </div>
   );
-}
-
-function isExampleId(value: string): value is ExampleId {
-  return EXAMPLES.some((item) => item.id === value);
 }
 
 function exampleSnippet(example: ExampleId, monitor: Monitor): { code: string; note?: string } {
@@ -887,74 +1000,6 @@ function incidentDuration(incident: Incident, now: number | null): string | null
   const end = incident.resolved_at ? Date.parse(incident.resolved_at) : now;
   if (end === null || Number.isNaN(end)) return null;
   return formatDuration(Math.max(0, end - start));
-}
-
-function OnlyPostSetting({
-  id,
-  monitor,
-  onMonitor,
-}: {
-  id: string;
-  monitor: Monitor;
-  onMonitor: (monitor: Monitor) => void;
-}) {
-  const notify = useToast();
-  const [pending, setPending] = useState(false);
-  const [draft, setDraft] = useState<boolean | null>(null);
-  const [fieldError, setFieldError] = useState<string | null>(null);
-  const pendingRef = useRef(false);
-  const requestRef = useRef(0);
-  const checked = draft ?? monitor.only_post;
-
-  useLayoutEffect(() => {
-    return () => {
-      requestRef.current += 1;
-    };
-  }, []);
-
-  async function save(next: boolean) {
-    if (pendingRef.current) return;
-    const previous = draft ?? monitor.only_post;
-    if (next === previous) return;
-    pendingRef.current = true;
-    setDraft(next);
-    setPending(true);
-    setFieldError(null);
-    const request = requestRef.current + 1;
-    requestRef.current = request;
-    try {
-      const updated = await updateMonitor(id, { only_post: next });
-      if (request !== requestRef.current) return;
-      onMonitor(updated);
-      setDraft(null);
-      pendingRef.current = false;
-      setPending(false);
-    } catch (caught) {
-      if (request !== requestRef.current) return;
-      const described = applyApiError(caught, ["only_post"]);
-      setFieldError(described.fields.only_post ?? null);
-      notifyFormError(notify, described.form, described.fields, "Could not update this monitor.");
-      setDraft(null);
-      pendingRef.current = false;
-      setPending(false);
-    }
-  }
-
-  return (
-    <div className="flex flex-col gap-1.5" aria-busy={pending || undefined}>
-      <CheckboxField
-        id="monitor-only-post"
-        label="Only POST"
-        checked={checked}
-        disabled={pending}
-        hint="Stops chat and email previews from checking the job in."
-        error={fieldError ?? undefined}
-        onChange={(value) => {
-          void save(value);
-        }}
-      />
-    </div>
-  );
 }
 
 function PingBody({ body }: { body: string | null }) {

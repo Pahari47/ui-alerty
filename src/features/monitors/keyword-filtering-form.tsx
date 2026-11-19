@@ -7,7 +7,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { CheckboxField, TextAreaField } from "@/components/ui/field";
 import { fieldLabelClass, FieldError } from "@/components/ui/form-field";
 import { IconButton } from "@/components/ui/icon-button";
-import { useToast } from "@/components/ui/toast";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { updateMonitor } from "@/features/monitors/api";
 import type { KeywordNoMatch, Monitor } from "@/features/monitors/types";
 import {
@@ -296,6 +296,7 @@ function KeywordFilteringDialog({
           </div>
           <FieldError id={noMatchErrorId} error={fieldErrors.keyword_no_match} />
         </fieldset>
+        <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
         {formError ? (
           <p role="alert" className="text-sm leading-6 text-text">
             {formError}
@@ -311,6 +312,75 @@ function KeywordFilteringDialog({
         </div>
       </form>
     </Dialog>
+  );
+}
+
+function OnlyPostSetting({
+  id,
+  monitor,
+  onMonitor,
+}: {
+  id: string;
+  monitor: Monitor;
+  onMonitor: (monitor: Monitor) => void;
+}) {
+  const fieldId = useId();
+  const notify = useToast();
+  const [pending, setPending] = useState(false);
+  const [draft, setDraft] = useState<boolean | null>(null);
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const pendingRef = useRef(false);
+  const requestRef = useRef(0);
+  const checked = draft ?? monitor.only_post;
+
+  useLayoutEffect(() => {
+    return () => {
+      requestRef.current += 1;
+    };
+  }, []);
+
+  async function save(next: boolean) {
+    if (pendingRef.current) return;
+    const previous = draft ?? monitor.only_post;
+    if (next === previous) return;
+    pendingRef.current = true;
+    setDraft(next);
+    setPending(true);
+    setFieldError(null);
+    const request = requestRef.current + 1;
+    requestRef.current = request;
+    try {
+      const updated = await updateMonitor(id, { only_post: next });
+      if (request !== requestRef.current) return;
+      onMonitor(updated);
+      setDraft(null);
+      pendingRef.current = false;
+      setPending(false);
+    } catch (caught) {
+      if (request !== requestRef.current) return;
+      const described = applyApiError(caught, ["only_post"]);
+      setFieldError(described.fields.only_post ?? null);
+      notifyFormError(notify, described.form, described.fields, "Could not update this monitor.");
+      setDraft(null);
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <div className="border-t border-border pt-4" aria-busy={pending || undefined}>
+      <CheckboxField
+        id={fieldId}
+        label="Only POST"
+        checked={checked}
+        disabled={pending}
+        hint="Stops chat and email previews from checking the job in."
+        error={fieldError ?? undefined}
+        onChange={(value) => {
+          void save(value);
+        }}
+      />
+    </div>
   );
 }
 
