@@ -669,11 +669,11 @@ function ExampleSwitcher({
 
   return (
     <figure className="min-w-0">
-      <div className="min-w-0 overflow-hidden rounded-lg bg-code-bg text-code-text">
-        <div className="flex items-end gap-1 bg-white/[0.06] px-1 pt-1">
+      <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-surface text-text [--example-bg:var(--color-surface)] dark:border-transparent dark:bg-code-bg dark:text-code-text dark:[--example-bg:var(--color-code-bg)]">
+        <div className="flex items-end gap-1 bg-surface-muted px-1 pt-1 dark:bg-white/[0.06]">
           <button
             type="button"
-            className="mb-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-code-text/70 transition-colors duration-150 hover:bg-white/10 hover:text-code-text"
+            className="mb-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-muted transition-colors duration-150 hover:bg-bg hover:text-text dark:text-code-text/70 dark:hover:bg-white/10 dark:hover:text-code-text"
             aria-label="Previous example"
             onClick={() => step(-1)}
           >
@@ -716,8 +716,8 @@ function ExampleSwitcher({
                   className={cx(
                     "min-h-11 shrink-0 cursor-pointer px-3.5 text-sm font-medium whitespace-nowrap transition-colors duration-150 sm:min-h-9",
                     selected
-                      ? "relative z-10 -mb-px rounded-t-2xl bg-code-bg text-code-text before:pointer-events-none before:absolute before:bottom-0 before:-left-3 before:size-3 before:content-[''] before:bg-[radial-gradient(circle_at_0_0,transparent_12px,var(--color-code-bg)_13px)] after:pointer-events-none after:absolute after:bottom-0 after:-right-3 after:size-3 after:content-[''] after:bg-[radial-gradient(circle_at_100%_0,transparent_12px,var(--color-code-bg)_13px)]"
-                      : "text-code-text/60 hover:text-code-text",
+                      ? "relative z-10 -mb-px rounded-t-2xl bg-surface text-text before:pointer-events-none before:absolute before:bottom-0 before:-left-3 before:size-3 before:content-[''] before:bg-[radial-gradient(circle_at_0_0,transparent_12px,var(--example-bg)_13px)] after:pointer-events-none after:absolute after:bottom-0 after:-right-3 after:size-3 after:content-[''] after:bg-[radial-gradient(circle_at_100%_0,transparent_12px,var(--example-bg)_13px)] dark:bg-code-bg dark:text-code-text"
+                      : "text-text-muted hover:text-text dark:text-code-text/60 dark:hover:text-code-text",
                   )}
                   onClick={() => onChange(item.id)}
                 >
@@ -728,7 +728,7 @@ function ExampleSwitcher({
           </div>
           <button
             type="button"
-            className="mb-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-code-text/70 transition-colors duration-150 hover:bg-white/10 hover:text-code-text"
+            className="mb-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-muted transition-colors duration-150 hover:bg-bg hover:text-text dark:text-code-text/70 dark:hover:bg-white/10 dark:hover:text-code-text"
             aria-label="Next example"
             onClick={() => step(1)}
           >
@@ -736,7 +736,7 @@ function ExampleSwitcher({
           </button>
           <button
             type="button"
-            className="mb-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-code-text/80 transition-colors duration-150 hover:bg-white/10 hover:text-code-text"
+            className="mb-1 inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-text transition-colors duration-150 hover:bg-bg dark:text-code-text/80 dark:hover:bg-white/10 dark:hover:text-code-text"
             aria-label={copied ? "Copied example" : "Copy code"}
             onClick={() => {
               void onCopy();
