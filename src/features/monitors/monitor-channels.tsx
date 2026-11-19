@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CheckboxField } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
@@ -160,13 +159,16 @@ export function MonitorChannels({
   }
 
   return (
-    <Panel aria-labelledby={titleId} aria-busy={pending || undefined}>
-      <PanelHeader
-        id={titleId}
-        title="Alert channels"
-        description="Choose where a down alert and a recovery alert go."
-      />
-      <PanelBody>
+    <section aria-labelledby={titleId} aria-busy={pending || undefined} className="flex min-w-0 flex-col gap-4">
+      <div>
+        <h2 id={titleId} className="text-xl font-semibold text-text">
+          Alert channels
+        </h2>
+        <p className="mt-1 max-w-[65ch] text-sm leading-6 text-text-muted">
+          Choose where a down alert and a recovery alert go.
+        </p>
+      </div>
+      <div>
         {channels.length > 0 && groupsState.status === "loading" && groupsOutstanding ? (
           <div aria-busy="true" className="flex flex-col gap-3">
             <p role="status" className="sr-only">
@@ -238,7 +240,7 @@ export function MonitorChannels({
             </p>
           </div>
         )}
-      </PanelBody>
-    </Panel>
+      </div>
+    </section>
   );
 }

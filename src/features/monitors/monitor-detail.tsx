@@ -12,7 +12,6 @@ import { cx } from "@/components/ui/cx";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog } from "@/components/ui/dialog";
 import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/ui/field";
-import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
 import { Page, PageHeader } from "@/components/ui/page";
 import { IconButton } from "@/components/ui/icon-button";
 import { StatBlock } from "@/components/ui/stat-block";
@@ -270,43 +269,44 @@ function MonitorReady({
           <MonitorActions id={id} monitor={monitor} projects={projects} onMonitor={onMonitor} />
         </div>
         <div className="flex min-w-0 flex-col gap-8">
-          <Panel>
-            <PanelHeader title="Incidents" description="Each row is a period this monitor was down." />
-            <PanelBody className="flex flex-col gap-6">
-              <DowntimeSummary current={incidents.current_month} previous={incidents.previous_month} />
-              <div className="border-t border-border pt-5">
-                {incidents.incidents.length === 0 ? (
-                  <p className="text-sm text-text">No incidents. A missed ping will show up here.</p>
-                ) : (
-                  <IncidentTimeline incidents={incidents.incidents} />
-                )}
-              </div>
-            </PanelBody>
-          </Panel>
-          <Panel>
-            <PanelHeader title="Ping history" />
-            <PanelBody>
-              {pings.length === 0 ? (
-                <p className="text-sm text-text">No pings yet.</p>
+          <section className="flex min-w-0 flex-col gap-5">
+            <div>
+              <h2 className="text-xl font-semibold text-text">Incidents</h2>
+              <p className="mt-1 text-sm leading-6 text-text-muted">
+                Each row is a period this monitor was down.
+              </p>
+            </div>
+            <DowntimeSummary current={incidents.current_month} previous={incidents.previous_month} />
+            <div className="border-t border-border pt-5">
+              {incidents.incidents.length === 0 ? (
+                <p className="text-sm text-text">No incidents. A missed ping will show up here.</p>
               ) : (
-                <ul>
-                  {pings.map((ping, index) => (
-                    <li key={ping.id} className={index > 0 ? "border-t border-border" : undefined}>
-                      <div className="py-3">
-                        <p className="text-sm font-medium text-text">
-                          {pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)}
-                        </p>
-                        <p className="mt-1 text-sm text-text-muted">
-                          <Timestamp value={ping.received_at} />
-                        </p>
-                        <PingBody body={ping.body} />
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                <IncidentTimeline incidents={incidents.incidents} />
               )}
-            </PanelBody>
-          </Panel>
+            </div>
+          </section>
+          <section className="flex min-w-0 flex-col gap-4">
+            <h2 className="text-xl font-semibold text-text">Ping history</h2>
+            {pings.length === 0 ? (
+              <p className="text-sm text-text">No pings yet.</p>
+            ) : (
+              <ul>
+                {pings.map((ping, index) => (
+                  <li key={ping.id} className={index > 0 ? "border-t border-border" : undefined}>
+                    <div className="py-3">
+                      <p className="text-sm font-medium text-text">
+                        {pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)}
+                      </p>
+                      <p className="mt-1 text-sm text-text-muted">
+                        <Timestamp value={ping.received_at} />
+                      </p>
+                      <PingBody body={ping.body} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       </div>
     </div>
@@ -619,32 +619,30 @@ function PingGuide({
   const snippet = exampleSnippet(selected.id, monitor);
 
   return (
-    <Panel>
-      <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+    <section className="flex min-w-0 flex-col gap-5">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-text">Ping Guide</h2>
         <UrlModeToggle mode={mode} onChange={setMode} />
       </div>
-      <PanelBody className="flex flex-col gap-5">
-        <UrlRow text={address.text} copyable={address.copyable} />
-        <p className="max-w-[65ch] text-sm leading-6 text-text">Check in by sending an HTTP request.</p>
-        <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
-        <div className="flex flex-col gap-4 border-t border-border pt-5">
-          <div className="w-full max-w-xs">
-            <SelectField
-              id={exampleId}
-              label="Example"
-              name="example"
-              value={selected.id}
-              options={EXAMPLES.map((item) => ({ value: item.id, label: item.label }))}
-              onChange={(value) => {
-                if (isExampleId(value)) setExample(value);
-              }}
-            />
-          </div>
-          <CopySnippet key={selected.id} label={selected.label} code={snippet.code} note={snippet.note} />
+      <UrlRow text={address.text} copyable={address.copyable} />
+      <p className="max-w-[65ch] text-sm leading-6 text-text">Check in by sending an HTTP request.</p>
+      <OnlyPostSetting id={id} monitor={monitor} onMonitor={onMonitor} />
+      <div className="flex flex-col gap-4 border-t border-border pt-5">
+        <div className="w-full max-w-xs">
+          <SelectField
+            id={exampleId}
+            label="Example"
+            name="example"
+            value={selected.id}
+            options={EXAMPLES.map((item) => ({ value: item.id, label: item.label }))}
+            onChange={(value) => {
+              if (isExampleId(value)) setExample(value);
+            }}
+          />
         </div>
-      </PanelBody>
-    </Panel>
+        <CopySnippet key={selected.id} label={selected.label} code={snippet.code} note={snippet.note} />
+      </div>
+    </section>
   );
 }
 
