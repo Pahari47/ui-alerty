@@ -3,6 +3,7 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ChevronRight, Circle, FolderMinus, Pencil, Plus, Trash2 } from "lucide-react";
+import { BlipEmpty } from "@/components/ui/blip-empty";
 import { Button } from "@/components/ui/button";
 import { CodeRow } from "@/components/ui/code-row";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -98,6 +99,7 @@ export function ProjectList() {
   }
 
   const ready = state.status === "ready";
+  const hasProjects = state.status === "ready" && state.data.projects.length > 0;
 
   return (
     <Page>
@@ -105,7 +107,7 @@ export function ProjectList() {
         title="Projects"
         description="Group monitors under a client name. A project is optional."
         actions={
-          ready ? (
+          hasProjects ? (
             <Button type="button" onClick={() => setCreateOpen(true)}>
               <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
               Create project
@@ -170,15 +172,10 @@ function ProjectListReady({
   return (
     <div className="flex min-w-0 flex-col gap-6">
       {projects.length === 0 ? (
-        <EmptyState
-          title="No projects yet"
-          description="Create a project when a client needs its own badge and monitor group."
-          action={
-            <Button type="button" onClick={onCreateOpen}>
-              <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              Create project
-            </Button>
-          }
+        <BlipEmpty
+          title="Nothing here but me. Create a project already!"
+          cta={{ label: "Create project", onClick: onCreateOpen }}
+          mood="bored"
         />
       ) : (
         <>

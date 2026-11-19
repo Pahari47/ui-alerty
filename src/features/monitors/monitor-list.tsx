@@ -4,6 +4,7 @@ import { useId, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ListFilter, Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { BlipEmpty } from "@/components/ui/blip-empty";
 import { Button } from "@/components/ui/button";
 import { cx } from "@/components/ui/cx";
 import {
@@ -121,6 +122,7 @@ export function MonitorList() {
   const [createOpen, setCreateOpen] = useState(false);
   const groups = groupsState.status === "ready" ? groupsState.data : [];
   const ready = state.status === "ready";
+  const hasMonitors = state.status === "ready" && state.data.monitors.length > 0;
 
   return (
     <Page>
@@ -128,7 +130,7 @@ export function MonitorList() {
         title="Monitors"
         description="Heartbeats Alerty is watching. A missed ping marks the monitor down."
         actions={
-          ready ? (
+          hasMonitors ? (
             <Button type="button" onClick={() => setCreateOpen(true)}>
               <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
               Create monitor
@@ -228,15 +230,10 @@ function MonitorListReady({
   return (
     <div className="flex min-w-0 flex-col gap-8">
       {monitors.length === 0 ? (
-        <EmptyState
-          title="No monitors yet"
-          description="Create a monitor, then paste its ping command into the job you want watched."
-          action={
-            <Button type="button" onClick={onCreateOpen}>
-              <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              Create monitor
-            </Button>
-          }
+        <BlipEmpty
+          title="Flatline. Add a monitor and give me a pulse."
+          cta={{ label: "Add monitor", onClick: onCreateOpen }}
+          mood="flatlined"
         />
       ) : (
         <>

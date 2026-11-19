@@ -32,6 +32,11 @@
   --pending-soft: #F1EFEC;
   --code-bg: #2A2726;
   --code-text: #F4F1EE;
+  --blip-shine: #E8F5EC;
+  --blip-shade: #1A3A26;
+  --blip-eye: #F4F7F4;
+  --blip-pupil: #1C2B22;
+  --blip-lid: #173224;
 
   --color-bg: var(--bg);
   --color-paper: var(--bg);
@@ -81,6 +86,11 @@
   --color-pending-soft: var(--pending-soft);
   --color-code-bg: var(--code-bg);
   --color-code-text: var(--code-text);
+  --color-blip-shine: var(--blip-shine);
+  --color-blip-shade: var(--blip-shade);
+  --color-blip-eye: var(--blip-eye);
+  --color-blip-pupil: var(--blip-pupil);
+  --color-blip-lid: var(--blip-lid);
 }
 
 :root[data-theme="dark"] {
@@ -111,6 +121,11 @@
   --pending-soft: #141A16;
   --code-bg: #0A0D0B;
   --code-text: #ECEFEA;
+  --blip-shine: #9ED4B4;
+  --blip-shade: #13261C;
+  --blip-eye: #F4F7F4;
+  --blip-pupil: #14211A;
+  --blip-lid: #1B3A2A;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -142,6 +157,11 @@
     --pending-soft: #141A16;
     --code-bg: #0A0D0B;
     --code-text: #ECEFEA;
+    --blip-shine: #9ED4B4;
+    --blip-shade: #13261C;
+    --blip-eye: #F4F7F4;
+    --blip-pupil: #14211A;
+    --blip-lid: #1B3A2A;
   }
 }
 
@@ -215,6 +235,11 @@
   --color-pending-soft: var(--pending-soft);
   --color-code-bg: var(--code-bg);
   --color-code-text: var(--code-text);
+  --color-blip-shine: var(--blip-shine);
+  --color-blip-shade: var(--blip-shade);
+  --color-blip-eye: var(--blip-eye);
+  --color-blip-pupil: var(--blip-pupil);
+  --color-blip-lid: var(--blip-lid);
 
   --default-border-color: var(--border);
 }
