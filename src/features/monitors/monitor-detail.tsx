@@ -605,7 +605,7 @@ function PingGuide({ monitor }: { monitor: Monitor }) {
   const [mode, setMode] = useState<PingMode>("uuid");
   const [example, setExample] = useState<ExampleId>("shell");
   const address = pingAddress(monitor, mode);
-  const snippet = exampleSnippet(example, monitor);
+  const snippet = exampleSnippet(example, monitor, address.copyable ? address.text : monitor.ping_url);
 
   return (
     <section className="flex min-w-0 flex-col gap-5">
@@ -816,8 +816,13 @@ function UrlModeToggle({ mode, onChange }: { mode: PingMode; onChange: (mode: Pi
 function pingAddress(monitor: Monitor, mode: PingMode): { text: string; copyable: boolean } {
   if (mode === "uuid") return { text: monitor.ping_url, copyable: true };
   if (monitor.slug === null) return { text: "Slug was not created.", copyable: false };
-  if (monitor.slug_ping_url === null) return { text: `{pingkey}/${monitor.slug}`, copyable: true };
-  return { text: monitor.slug_ping_url, copyable: true };
+  if (monitor.slug_ping_url) return { text: monitor.slug_ping_url, copyable: true };
+  return { text: `${pingBase(monitor.ping_url)}/{pingkey}/${monitor.slug}`, copyable: true };
+}
+
+function pingBase(pingUrl: string): string {
+  const slash = pingUrl.lastIndexOf("/");
+  return slash === -1 ? pingUrl : pingUrl.slice(0, slash);
 }
 
 function UrlRow({ text, copyable }: { text: string; copyable: boolean }) {
@@ -875,8 +880,7 @@ function UrlRow({ text, copyable }: { text: string; copyable: boolean }) {
   );
 }
 
-function exampleSnippet(example: ExampleId, monitor: Monitor): { code: string; note?: string } {
-  const url = monitor.ping_url;
+function exampleSnippet(example: ExampleId, monitor: Monitor, url: string): { code: string; note?: string } {
   switch (example) {
     case "shell":
       return { code: shellCommand(url) };
