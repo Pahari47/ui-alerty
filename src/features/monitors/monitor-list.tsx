@@ -340,13 +340,12 @@ function StatusStrip({
       <div
         role="group"
         aria-label="Monitor status"
-        className="grid min-w-[36rem] grid-cols-5 rounded-lg border border-dashed border-border bg-surface"
+        className="grid min-w-[36rem] grid-cols-5 overflow-hidden rounded-lg border border-dashed border-border bg-surface"
       >
         {segments.map((segment, index) => (
           <StatusSegment
             key={segment.key}
             index={index}
-            last={segments.length - 1}
             label={segment.label}
             value={segment.value}
             pressed={segment.pressed}
@@ -359,16 +358,8 @@ function StatusStrip({
   );
 }
 
-function segmentBleed(index: number, last: number): string {
-  if (index === 0 && last === 0) return "inset-x-1.5";
-  if (index === 0) return "left-1.5 -right-2.5";
-  if (index === last) return "-left-2.5 right-1.5";
-  return "-inset-x-2.5";
-}
-
 function StatusSegment({
   index,
-  last,
   label,
   value,
   pressed,
@@ -376,7 +367,6 @@ function StatusSegment({
   onClick,
 }: {
   index: number;
-  last: number;
   label: ReactNode;
   value: number;
   pressed: boolean;
@@ -389,8 +379,7 @@ function StatusSegment({
       aria-pressed={toggle ? pressed : undefined}
       className={cx(
         "group relative flex min-h-16 w-full cursor-pointer flex-col items-start justify-center gap-1 px-3 py-3 text-left sm:px-4",
-        "hover:z-10 focus-visible:z-20",
-        pressed && "z-10",
+        "focus-visible:z-20",
         index > 0 && "border-l border-solid border-border/70",
       )}
       onClick={onClick}
@@ -398,9 +387,8 @@ function StatusSegment({
       <span
         aria-hidden="true"
         className={cx(
-          "pointer-events-none absolute top-1.5 bottom-1.5 rounded-md motion-reduce:transition-none",
+          "pointer-events-none absolute inset-1.5 rounded-md motion-reduce:transition-none",
           "transition-colors duration-150",
-          segmentBleed(index, last),
           pressed ? "bg-surface-muted" : "bg-transparent group-hover:bg-surface-muted",
         )}
       />
