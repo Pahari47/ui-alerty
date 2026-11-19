@@ -223,18 +223,15 @@ function MonitorReady({
             <DescriptionEditor id={id} monitor={monitor} onMonitor={onMonitor} />
           </div>
         </div>
-        <div className="flex w-full flex-col gap-4">
-          <ProjectControl id={id} monitor={monitor} projects={projects} onMonitor={onMonitor} />
-          <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
-            <span>Grace {graceInWords(monitor.grace_period_seconds)}</span>
-            {monitor.tags.length > 0 ? (
-              <span className="flex flex-wrap gap-1">
-                {monitor.tags.map((tag) => (
-                  <Badge key={tag}>{tag}</Badge>
-                ))}
-              </span>
-            ) : null}
-          </div>
+        <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
+          <span>Grace {graceInWords(monitor.grace_period_seconds)}</span>
+          {monitor.tags.length > 0 ? (
+            <span className="flex flex-wrap gap-1">
+              {monitor.tags.map((tag) => (
+                <Badge key={tag}>{tag}</Badge>
+              ))}
+            </span>
+          ) : null}
         </div>
       </div>
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
@@ -242,7 +239,7 @@ function MonitorReady({
           <PingGuide id={id} monitor={monitor} onMonitor={onMonitor} />
           <KeywordFilteringForm id={id} monitor={monitor} onMonitor={onMonitor} />
           <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
-          <MonitorActions id={id} monitor={monitor} onMonitor={onMonitor} />
+          <MonitorActions id={id} monitor={monitor} projects={projects} onMonitor={onMonitor} />
         </div>
         <div className="flex min-w-0 flex-col gap-8">
           <div className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-1">
@@ -1077,7 +1074,127 @@ function CloneMonitorDialog({
 
 type MonitorAction = "pause" | "resume" | "delete";
 
-function ProjectControl({
+function TransferMonitorDialog({
+  id,
+  monitor,
+  projects,
+  open,
+  onClose,
+  onMonitor,
+}: {
+  id: string;
+  monitor: Monitor;
+  projects: Project[];
+  open: boolean;
+  onClose: () => void;
+  onMonitor: (monitor: Monitor) => void;
+}) {
+  const fieldId = useId();
+  const destinations = projects.filter((project) => project.id !== monitor.project_id);
+  const [projectId, setProjectId] = useState(destinations[0]?.id ?? "");
+  const [fieldError, setFieldError] = useState<string | undefined>(undefined);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const pendingRef = useRef(false);
+  const requestRef = useRef(0);
+  const placed = monitor.project_id
+    ? `This monitor is in ${projectLabel(projects, monitor.project_id)}.`
+    : "This monitor is not in a project.";
+
+  useLayoutEffect(() => {
+    return () => {
+      requestRef.current += 1;
+      pendingRef.current = false;
+    };
+  }, []);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pendingRef.current) return;
+    if (!projectId || projectId === monitor.project_id) {
+      setFieldError("Choose a project.");
+      setFormError(null);
+      document.getElementById(fieldId)?.focus();
+      return;
+    }
+
+    pendingRef.current = true;
+    setPending(true);
+    setFieldError(undefined);
+    setFormError(null);
+    const request = requestRef.current + 1;
+    requestRef.current = request;
+    try {
+      const updated = await updateMonitor(id, { project_id: projectId });
+      if (request !== requestRef.current) return;
+      onMonitor(updated);
+      pendingRef.current = false;
+      setPending(false);
+      onClose();
+    } catch (caught) {
+      if (request !== requestRef.current) return;
+      const described = applyApiError(caught, ["project_id"]);
+      setFieldError(described.fields.project_id);
+      setFormError(
+        described.form ??
+          (described.fields.project_id ? null : messageOf(caught, "Could not transfer this monitor.")),
+      );
+      if (described.fields.project_id) document.getElementById(fieldId)?.focus();
+      pendingRef.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      title="Transfer to another project"
+      description={
+        destinations.length === 0
+          ? `${placed} Create another project before transferring it.`
+          : `${placed} The ping URL and schedule stay the same.`
+      }
+      onClose={onClose}
+      dismissible={!pending}
+      initialFocus="field"
+    >
+      {destinations.length === 0 ? null : (
+        <form
+          className="flex flex-col gap-4"
+          noValidate
+          onSubmit={(event) => {
+            void onSubmit(event);
+          }}
+        >
+          <SelectField
+            id={fieldId}
+            label="Project"
+            name="project_id"
+            value={projectId}
+            options={destinations.map((project) => ({ value: project.id, label: project.name }))}
+            disabled={pending}
+            error={fieldError}
+            onChange={(value) => {
+              setProjectId(value);
+              setFieldError(undefined);
+              setFormError(null);
+            }}
+          />
+          {formError ? (
+            <p role="alert" className="text-sm leading-6 text-text">
+              {formError}
+            </p>
+          ) : null}
+          <Button type="submit" className="w-full" pending={pending} pendingLabel="Transferring">
+            Transfer
+          </Button>
+        </form>
+      )}
+    </Dialog>
+  );
+}
+
+function MonitorActions({
   id,
   monitor,
   projects,
@@ -1088,93 +1205,13 @@ function ProjectControl({
   projects: Project[];
   onMonitor: (monitor: Monitor) => void;
 }) {
-  const selectId = useId();
-  const notify = useToast();
-  const [pending, setPending] = useState(false);
-  const [fieldError, setFieldError] = useState<string | null>(null);
-  const [draft, setDraft] = useState<string | null>(null);
-  const pendingRef = useRef(false);
-  const requestRef = useRef(0);
-  const current = monitor.project_id ?? "";
-  const value = draft ?? current;
-  const options = projectOptions(projects, monitor.project_id);
-
-  useLayoutEffect(() => {
-    return () => {
-      requestRef.current += 1;
-    };
-  }, []);
-
-  async function move(next: string) {
-    if (!next || next === current || pendingRef.current) return;
-    pendingRef.current = true;
-    setDraft(next);
-    setPending(true);
-    setFieldError(null);
-    const request = requestRef.current + 1;
-    requestRef.current = request;
-    try {
-      const updated = await updateMonitor(id, { project_id: next });
-      if (request !== requestRef.current) return;
-      onMonitor(updated);
-      setDraft(null);
-      pendingRef.current = false;
-      setPending(false);
-    } catch (caught) {
-      if (request !== requestRef.current) return;
-      setDraft(null);
-      const described = applyApiError(caught, ["project_id"]);
-      setFieldError(described.fields.project_id ?? null);
-      notifyFormError(notify, described.form, described.fields, "Could not move this monitor.");
-      pendingRef.current = false;
-      setPending(false);
-    }
-  }
-
-  return (
-    <div className="w-full max-w-xs" aria-busy={pending || undefined}>
-      <SelectField
-        id={selectId}
-        label="Project"
-        name="project_id"
-        value={value}
-        options={options}
-        disabled={pending}
-        error={fieldError ?? undefined}
-        onChange={(next) => {
-          void move(next);
-        }}
-      />
-    </div>
-  );
-}
-
-function projectOptions(
-  projects: Project[],
-  projectId: string | null,
-): Array<{ value: string; label: string }> {
-  const options = projects.map((project) => ({ value: project.id, label: project.name }));
-  if (projectId && !options.some((option) => option.value === projectId)) {
-    options.unshift({ value: projectId, label: projectLabel(projects, projectId) });
-  }
-  if (!projectId) options.unshift({ value: "", label: "Choose a project" });
-  return options;
-}
-
-function MonitorActions({
-  id,
-  monitor,
-  onMonitor,
-}: {
-  id: string;
-  monitor: Monitor;
-  onMonitor: (monitor: Monitor) => void;
-}) {
   const router = useRouter();
   const notify = useToast();
   const [pending, setPending] = useState<MonitorAction | null>(null);
   const [cloneOpen, setCloneOpen] = useState(false);
   const [cloneSession, setCloneSession] = useState(0);
+  const [transferOpen, setTransferOpen] = useState(false);
+  const [transferSession, setTransferSession] = useState(0);
   const requestRef = useRef(0);
 
   useLayoutEffect(() => {
@@ -1259,6 +1296,28 @@ function MonitorActions({
         open={cloneOpen}
         onClose={() => {
           setCloneOpen(false);
+        }}
+      />
+      <Button
+        type="button"
+        variant="secondary"
+        disabled={busy || transferOpen}
+        onClick={() => {
+          setTransferSession((value) => value + 1);
+          setTransferOpen(true);
+        }}
+      >
+        Transfer to another project
+      </Button>
+      <TransferMonitorDialog
+        key={transferSession}
+        id={id}
+        monitor={monitor}
+        projects={projects}
+        open={transferOpen}
+        onMonitor={onMonitor}
+        onClose={() => {
+          setTransferOpen(false);
         }}
       />
       <ConfirmAction
