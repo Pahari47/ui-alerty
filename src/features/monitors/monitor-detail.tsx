@@ -215,38 +215,26 @@ function MonitorReady({
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-col gap-3">
-          <BackLink />
-          <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-4">
+        <BackLink />
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between lg:gap-24">
+          <div className="flex min-w-0 flex-col gap-2 lg:max-w-sm lg:shrink-0">
             <NameEditor id={id} monitor={monitor} onMonitor={onMonitor} />
             <DescriptionEditor id={id} monitor={monitor} onMonitor={onMonitor} />
+            {monitor.tags.length > 0 ? (
+              <span className="flex flex-wrap gap-1">
+                {monitor.tags.map((tag) => (
+                  <Badge key={tag}>{tag}</Badge>
+                ))}
+              </span>
+            ) : null}
           </div>
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 text-sm text-text-muted">
-          <span>Grace {graceInWords(monitor.grace_period_seconds)}</span>
-          {monitor.tags.length > 0 ? (
-            <span className="flex flex-wrap gap-1">
-              {monitor.tags.map((tag) => (
-                <Badge key={tag}>{tag}</Badge>
-              ))}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
-          <PingGuide id={id} monitor={monitor} onMonitor={onMonitor} />
-          <KeywordFilteringForm id={id} monitor={monitor} onMonitor={onMonitor} />
-          <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
-          <MonitorActions id={id} monitor={monitor} projects={projects} onMonitor={onMonitor} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-8">
-          <div className="grid grid-cols-2 gap-x-6 gap-y-5 lg:grid-cols-1">
+          <div className="flex min-w-0 flex-row flex-nowrap items-start gap-x-8 overflow-x-auto lg:ml-auto lg:overflow-visible">
             <StatBlock
               label="Status"
               value={<StatusIndicator tone={monitor.status}>{statusText}</StatusIndicator>}
             />
+            <StatBlock label="Grace" value={graceInWords(monitor.grace_period_seconds)} />
             <StatBlock
               label="Last ping"
               value={
@@ -267,8 +255,21 @@ function MonitorReady({
                 )
               }
             />
-            <StatBlock label="Schedule" value={<span className="break-words">{scheduleInWords(monitor.schedule)}</span>} />
+            <StatBlock
+              label="Schedule"
+              value={<span className="break-words">{scheduleInWords(monitor.schedule)}</span>}
+            />
           </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-8 lg:col-span-2">
+          <PingGuide id={id} monitor={monitor} onMonitor={onMonitor} />
+          <KeywordFilteringForm id={id} monitor={monitor} onMonitor={onMonitor} />
+          <MonitorChannels id={id} monitor={monitor} channels={channels} onMonitor={onMonitor} />
+          <MonitorActions id={id} monitor={monitor} projects={projects} onMonitor={onMonitor} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-8">
           <Panel>
             <PanelHeader title="Incidents" description="Each row is a period this monitor was down." />
             <PanelBody className="flex flex-col gap-6">
