@@ -2,13 +2,11 @@
 
 import { useLayoutEffect, useState } from "react";
 import { LogOut } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { logOut } from "@/features/auth/api";
 
 export function LogoutButton() {
-  const router = useRouter();
   const notify = useToast();
   const [pending, setPending] = useState(false);
 
@@ -24,8 +22,8 @@ export function LogoutButton() {
     setPending(true);
     try {
       await logOut();
-      router.replace("/");
-      router.refresh();
+      // A client transition can stay on the dashboard with "Logging out" set.
+      window.location.assign("/");
     } catch (caught) {
       notify?.error(
         caught instanceof ApiError && caught.message.trim().length > 0
