@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { CircleAlert } from "lucide-react";
+import { Check, CircleAlert } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -49,6 +49,12 @@ type AccountState =
 
 function isPaidPlan(code: PlanCode): code is PaidPlan {
   return code === "pro" || code === "agency";
+}
+
+function channelDetail(codes: readonly string[]): string {
+  const names = includedChannels(codes);
+  if (names.length === 0) return "This plan does not send a late ping anywhere.";
+  return `Where a late ping is sent: ${joinNames(names)}.`;
 }
 
 function activeMessage(billing: BillingState, plans: readonly CatalogPlan[]): string {
@@ -162,7 +168,7 @@ export function PricingCatalog() {
         <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col px-4 py-10 sm:px-6 sm:py-14">
           <h1 className="text-page font-semibold tracking-tight text-text">Pricing</h1>
           <p className="mt-2 max-w-[65ch] text-sm leading-6 text-text-muted">
-            Monitor limits, history, and price for each plan.
+            How many jobs you can watch, how often they can check in, and where a late ping is sent.
           </p>
 
           {plansState.status === "loading" ? <PricingSkeleton /> : null}
@@ -215,7 +221,7 @@ export function PricingCatalog() {
                 <div
                   role="radiogroup"
                   aria-label="Billing period"
-                  className="inline-flex max-w-full flex-wrap rounded-lg border border-border bg-surface p-1"
+                  className="inline-flex max-w-full flex-wrap items-center rounded-full border border-border bg-surface-muted p-1"
                 >
                   {INTERVALS.map((value) => {
                     const selected = interval === value;
@@ -223,8 +229,10 @@ export function PricingCatalog() {
                       <label
                         key={value}
                         className={cx(
-                          "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors duration-150 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
-                          selected ? "bg-surface-muted text-text" : "text-text-muted hover:text-text",
+                          "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-150 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+                          selected
+                            ? "border border-accent bg-surface text-brand-text"
+                            : "border border-transparent text-text-muted hover:text-text",
                         )}
                       >
                         <input
@@ -240,7 +248,9 @@ export function PricingCatalog() {
                         />
                         {value === "month" ? "Monthly" : "Yearly"}
                         {value === "year" && discount ? (
-                          <span className="font-normal text-text">{discount}</span>
+                          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-brand-text">
+                            {discount}
+                          </span>
                         ) : null}
                       </label>
                     );
@@ -248,13 +258,12 @@ export function PricingCatalog() {
                 </div>
               </fieldset>
 
-              <div className="mt-6 overflow-hidden rounded-lg border border-border bg-surface md:grid md:grid-cols-3">
-                {plans.map((plan, index) => (
+              <div className="mt-6 grid gap-4 md:grid-cols-3">
+                {plans.map((plan) => (
                   <PlanColumn
                     key={plan.code}
                     plan={plan}
                     interval={interval}
-                    divided={index > 0}
                     billing={signedIn}
                     pendingPlan={pendingPlan}
                     onUpgrade={upgrade}
@@ -292,28 +301,43 @@ export function PricingCatalog() {
 function PlanColumn({
   plan,
   interval,
-  divided,
   billing,
   pendingPlan,
   onUpgrade,
 }: {
   plan: CatalogPlan;
   interval: BillingInterval;
-  divided: boolean;
   billing: BillingState | null;
   pendingPlan: PaidPlan | null;
   onUpgrade: (plan: PaidPlan) => void;
 }) {
   const current = billing !== null && billing.plan.code === plan.code;
+  const popular = plan.code === "pro";
   const higher =
     billing !== null &&
     isPaidPlan(plan.code) &&
     planRank(plan.code) > planRank(billing.plan.code);
   const facts = [
-    { id: "monitors", text: monitorFact(plan.max_monitors) },
-    { id: "interval", text: `Every ${checkLabel(plan.min_interval_seconds)}` },
-    { id: "history", text: `${historyLabel(plan.history_retention_days)} of history` },
-    { id: "channels", text: joinNames(includedChannels(plan.allowed_channels)) },
+    {
+      id: "monitors",
+      title: monitorFact(plan.max_monitors),
+      detail: "Jobs you can watch at the same time.",
+    },
+    {
+      id: "interval",
+      title: `Every ${checkLabel(plan.min_interval_seconds)}`,
+      detail: "The fastest a job can check in. Faster than this is not allowed.",
+    },
+    {
+      id: "history",
+      title: `${historyLabel(plan.history_retention_days)} of history`,
+      detail: "How long past pings stay listed.",
+    },
+    {
+      id: "channels",
+      title: "Alert channels",
+      detail: channelDetail(plan.allowed_channels),
+    },
   ];
   const amount = formatPlanPrice(priceCents(plan, interval));
   const pending = pendingPlan === plan.code;
@@ -322,47 +346,57 @@ function PlanColumn({
     <article
       aria-current={current ? "true" : undefined}
       className={cx(
-        "flex min-w-0 flex-col",
-        divided && "border-t border-border md:border-t-0 md:border-l",
-        current && "bg-accent-soft ring-1 ring-inset ring-accent",
+        "flex min-w-0 flex-col rounded-lg border bg-surface p-6",
+        popular ? "border-accent" : "border-border",
       )}
     >
-      <header className="px-5 pt-6 pb-5">
-        <h2 className="text-xl font-semibold text-text">{plan.name}</h2>
+      <header>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-xl font-semibold text-text">{plan.name}</h2>
+          {popular ? (
+            <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-on-accent">
+              Popular
+            </span>
+          ) : null}
+        </div>
         <p className="mt-3 flex items-baseline gap-1.5 text-text">
           <span className="text-page font-semibold tabular-nums">{amount}</span>
           <span className="text-sm text-text-muted">/ {periodLabel(interval)}</span>
         </p>
       </header>
-      <ul className="border-t border-border">
+      <ul className="mt-6 flex flex-col gap-4">
         {facts.map((fact) => (
-          <li
-            key={fact.id}
-            className="border-b border-border px-5 py-3 text-sm leading-6 text-text tabular-nums last:border-b-0"
-          >
-            {fact.text}
+          <li key={fact.id} className="flex gap-3">
+            <span
+              aria-hidden="true"
+              className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent"
+            >
+              <Check className="size-2.5" strokeWidth={3} />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-text">{fact.title}</p>
+              <p className="mt-0.5 text-sm leading-6 text-text-muted">{fact.detail}</p>
+            </div>
           </li>
         ))}
       </ul>
-      {current ? (
-        <p className="mt-auto border-t border-border px-5 py-4 text-sm font-medium text-brand-text">
-          Current plan
-        </p>
-      ) : null}
-      {higher ? (
-        <div className="mt-auto border-t border-border px-5 py-4">
-          <Button
-            type="button"
-            className="w-full"
-            pending={pending}
-            pendingLabel="Upgrading"
-            disabled={pendingPlan !== null && !pending}
-            onClick={() => {
-              if (isPaidPlan(plan.code)) onUpgrade(plan.code);
-            }}
-          >
-            Upgrade
-          </Button>
+      {current || higher ? (
+        <div className="mt-auto pt-6">
+          {current ? <p className="text-sm font-medium text-brand-text">Current plan</p> : null}
+          {higher ? (
+            <Button
+              type="button"
+              className="w-full"
+              pending={pending}
+              pendingLabel="Upgrading"
+              disabled={pendingPlan !== null && !pending}
+              onClick={() => {
+                if (isPaidPlan(plan.code)) onUpgrade(plan.code);
+              }}
+            >
+              Upgrade
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </article>
@@ -371,29 +405,22 @@ function PlanColumn({
 
 function PricingSkeleton() {
   return (
-    <div
-      aria-busy="true"
-      className="mt-8 overflow-hidden rounded-lg border border-border md:grid md:grid-cols-3"
-    >
+    <div className="mt-8">
       <p role="status" className="sr-only">
         Loading plans
       </p>
-      {Array.from({ length: 3 }, (_, index) => (
-        <div
-          key={index}
-          className={cx(
-            "flex flex-col gap-4 px-5 py-6",
-            index > 0 && "border-t border-border md:border-t-0 md:border-l",
-          )}
-        >
-          <Skeleton className="h-6 w-24" />
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-4/5" />
-          <Skeleton className="h-4 w-3/5" />
-          <Skeleton className="h-4 w-full" />
-        </div>
-      ))}
+      <div aria-busy="true" className="grid gap-4 md:grid-cols-3">
+        {Array.from({ length: 3 }, (_, index) => (
+          <div key={index} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-6">
+            <Skeleton className="h-6 w-24" />
+            <Skeleton className="h-8 w-28" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-4 w-3/5" />
+            <Skeleton className="h-4 w-full" />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

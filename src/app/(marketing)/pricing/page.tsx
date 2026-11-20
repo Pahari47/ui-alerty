@@ -5,7 +5,8 @@ import { PricingCatalog } from "@/features/pricing/pricing-catalog";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "Monitor limits, history, and price for each Alerty plan.",
+  description:
+    "How many jobs you can watch, how often they can check in, and where a late ping is sent.",
 };
 
 function PricingFallback() {
