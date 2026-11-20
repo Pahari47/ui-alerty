@@ -50,10 +50,12 @@ export function LegalSection({
 export function LegalDocument({
   title,
   current,
+  updated = "18 November 2026",
   children,
 }: {
   title: string;
   current: "/privacy" | "/terms";
+  updated?: string;
   children: ReactNode;
 }) {
   return (
@@ -71,7 +73,7 @@ export function LegalDocument({
             <h1 className="text-[2rem] font-semibold leading-[1.15] tracking-[-0.03em] text-text">
               {title}
             </h1>
-            <p className="mt-3 text-base text-text-muted">Last updated 18 November 2026</p>
+            <p className="mt-3 text-base text-text-muted">Last updated {updated}</p>
             <div className="mt-8 flex flex-col gap-8">{children}</div>
           </div>
         </article>

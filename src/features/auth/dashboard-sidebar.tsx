@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Building2, ChevronDown, CircleUser, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Building2, ChevronDown, CircleUser, Menu, PanelLeftClose, PanelLeftOpen, Rocket } from "lucide-react";
 import { Logo } from "@/features/brand/logo";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
 import { DashboardNav } from "@/features/auth/dashboard-nav";
@@ -190,29 +190,38 @@ export function DashboardSidebar({
         <Link
           href="/monitors"
           aria-label="Alerty"
-          className="flex min-h-11 shrink-0 items-center rounded-md"
+          className="flex min-h-11 w-16 shrink items-center overflow-hidden rounded-md sm:w-auto sm:shrink-0"
         >
           <Logo height={28} alt="" priority />
         </Link>
-        <div className="ml-auto flex min-w-0 items-center">
+        <div className="ml-auto flex min-w-0 flex-1 items-center justify-end">
+          {planName.trim() !== "MAX" ? (
+            <Link
+              href="/pricing"
+              aria-label="Upgrade"
+              className="mr-1 inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:w-auto sm:px-2.5"
+            >
+              <Rocket aria-hidden="true" className="size-4 -rotate-45 text-accent" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Upgrade</span>
+            </Link>
+          ) : null}
           <ThemeToggle />
+          {shownName ? (
+            <span
+              title={userName}
+              className="min-w-16 shrink truncate px-1.5 text-sm font-medium text-text"
+            >
+              {shownName}
+            </span>
+          ) : null}
           <AccountMenu
             label="Account"
-            className="min-w-0 max-w-full"
+            className="shrink-0"
             panelClassName="top-full right-0 mt-1 w-[260px]"
             trigger={(menuOpen) => (
               <>
                 <span className="sr-only">{userName.trim() ? userName : "Account"}</span>
                 <AccountMark name={userName} pictureUrl={pictureUrl} />
-                {shownName ? (
-                  <span
-                    aria-hidden="true"
-                    title={userName}
-                    className="min-w-0 truncate text-sm font-medium text-text"
-                  >
-                    {shownName}
-                  </span>
-                ) : null}
                 <ChevronDown
                   aria-hidden="true"
                   className={cx(

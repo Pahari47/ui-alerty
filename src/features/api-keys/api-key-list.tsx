@@ -21,6 +21,7 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { notifyFormError, useToast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/dashboard-providers";
 import type { WorkspaceRole } from "@/features/auth/types";
+import { BillingSummary } from "@/features/billing/billing-summary";
 import { DownReminder } from "@/features/reports/down-reminder";
 import { EmailReport } from "@/features/reports/email-report";
 import { PingKeySection } from "@/features/workspace/ping-key";
@@ -89,7 +90,7 @@ export function ApiKeyList() {
         title="Settings"
         description={
           session
-            ? "Account, workspace, and API keys for this session."
+            ? "Account, workspace, billing, and API keys for this session."
             : "API keys let scripts call Alerty. A new key is shown once."
         }
       />
@@ -165,6 +166,7 @@ export function ApiKeyList() {
             </>
           ) : null}
         </section>
+        <BillingSummary />
         <EmailReport />
         <DownReminder />
       </div>
