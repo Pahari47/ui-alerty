@@ -2,7 +2,7 @@ import { LegalDocument, LegalLink, LegalSection } from "@/features/marketing/leg
 
 export function TermsOfService() {
   return (
-    <LegalDocument title="Terms of service" current="/terms">
+    <LegalDocument title="Terms of service" current="/terms" updated="21 November 2026">
       <LegalSection id="agreement" title="Agreement">
         <p>
           Using Alerty (the website at alerty.in, the dashboard, the ping URLs, and the alerts)
@@ -53,10 +53,11 @@ export function TermsOfService() {
         </p>
       </LegalSection>
 
-      <LegalSection id="no-fees" title="No fees in this version">
+      <LegalSection id="plans" title="Plans and payment">
         <p>
-          There is no paid plan and no payment data. If that changes, these terms will change first
-          and the date on this page will change.
+          A workspace is on Free, Pro, or Agency. The owner changes the plan from Settings. Checkout
+          and the billing portal are handled by the payment provider. Alerty stores the plan and the
+          subscription status. It does not store card numbers. A member cannot change the plan.
         </p>
       </LegalSection>
 

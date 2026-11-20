@@ -2,6 +2,7 @@
 
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/features/brand/logo";
 import { navLinkClass, pillClass, textLinkClass, wordmarkClass } from "@/features/marketing/classes";
@@ -10,9 +11,17 @@ import { ThemeToggle } from "@/features/theme/theme-toggle";
 const SECTION_LINKS = [
   { href: "/#how-it-works", label: "How it works" },
   { href: "/#alerts", label: "Alerts" },
+  { href: "/pricing", label: "Pricing" },
 ] as const;
 
+function sectionLinkClass(current: boolean): string {
+  return current
+    ? "inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium text-accent"
+    : navLinkClass;
+}
+
 export function SiteNav() {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -48,12 +57,24 @@ export function SiteNav() {
         </Link>
         <nav aria-label="Site" className="flex shrink-0 items-center gap-1 sm:gap-2">
           <div className="hidden items-center md:flex">
-            {SECTION_LINKS.map((link) => (
-              <a key={link.href} href={link.href} className={navLinkClass}>
-                {link.label}
-              </a>
-            ))}
-            <Link href="/docs" className={navLinkClass}>
+            {SECTION_LINKS.map((link) => {
+              const current = link.href === pathname;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={current ? "page" : undefined}
+                  className={sectionLinkClass(current)}
+                >
+                  {link.label}
+                </Link>
+              );
+            })}
+            <Link
+              href="/docs"
+              aria-current={pathname === "/docs" || pathname.startsWith("/docs/") ? "page" : undefined}
+              className={sectionLinkClass(pathname === "/docs" || pathname.startsWith("/docs/"))}
+            >
               Docs
             </Link>
           </div>
@@ -82,17 +103,26 @@ export function SiteNav() {
       </div>
       {open ? (
         <nav id="site-menu" aria-label="Sections" className="border-t border-border px-4 py-2 md:hidden">
-          {SECTION_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              className={`${navLinkClass} w-full`}
-              onClick={() => setOpen(false)}
-            >
-              {link.label}
-            </a>
-          ))}
-          <Link href="/docs" className={`${navLinkClass} w-full`} onClick={() => setOpen(false)}>
+          {SECTION_LINKS.map((link) => {
+            const current = link.href === pathname;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={current ? "page" : undefined}
+                className={`${sectionLinkClass(current)} w-full`}
+                onClick={() => setOpen(false)}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+          <Link
+            href="/docs"
+            aria-current={pathname === "/docs" || pathname.startsWith("/docs/") ? "page" : undefined}
+            className={`${sectionLinkClass(pathname === "/docs" || pathname.startsWith("/docs/"))} w-full`}
+            onClick={() => setOpen(false)}
+          >
             Docs
           </Link>
           <Link href="/login" className={`${textLinkClass} w-full sm:hidden`} onClick={() => setOpen(false)}>
