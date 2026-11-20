@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Building2, ChevronDown, CircleUser, Menu, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Building2, ChevronDown, CircleUser, Menu, PanelLeftClose, PanelLeftOpen, Rocket } from "lucide-react";
 import { Logo } from "@/features/brand/logo";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
 import { DashboardNav } from "@/features/auth/dashboard-nav";
@@ -195,6 +195,16 @@ export function DashboardSidebar({
           <Logo height={28} alt="" priority />
         </Link>
         <div className="ml-auto flex min-w-0 flex-1 items-center justify-end">
+          {planName.trim() !== "MAX" ? (
+            <Link
+              href="/pricing"
+              aria-label="Upgrade"
+              className="mr-1 inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:w-auto sm:px-2.5"
+            >
+              <Rocket aria-hidden="true" className="size-4 -rotate-45 text-accent" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Upgrade</span>
+            </Link>
+          ) : null}
           <ThemeToggle />
           {shownName ? (
             <span
@@ -203,14 +213,6 @@ export function DashboardSidebar({
             >
               {shownName}
             </span>
-          ) : null}
-          {planName.trim() !== "MAX" ? (
-            <Link
-              href="/pricing"
-              className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-sm font-medium text-accent transition-colors duration-150 hover:text-accent-hover"
-            >
-              Upgrade
-            </Link>
           ) : null}
           <AccountMenu
             label="Account"
