@@ -1,0 +1,25 @@
+## Open the monitor
+
+Start from a monitor that already exists. New monitors start with Only POST off. On the monitor, click Filtering rules.
+
+## Choose Only POST
+
+Under Allowed methods, choose Only POST. The note says this stops chat and email previews from checking the job in. Click Save. `only_post` null on update is 422.
+
+When this is on, only POST records a ping on the success, start, fail, log, and exit-code paths. GET and HEAD do not record a ping. They do not change status, the last ping time, the deadline, incidents, or events. The command samples stay POST. The dashboard test ping is not blocked by it.
+
+## Send a success POST
+
+<DocsSnippet kind="curl" />
+
+A recorded success is 200 with the body `ok` and a trailing newline.
+
+## Send a GET
+
+A browser, chat app, or email client that previews the URL sends GET. The response is 200 with the body `Only POST` and a trailing newline. Nothing is recorded.
+
+```text
+GET https://ping.alerty.in/your-token
+```
+
+The rate limit still applies, so an ignored request can return 429. A bad `rid` and a bad exit code are still 400 before lookup. An unknown token is still 404. `GET /log` stays 405 and records nothing whether Only POST is on or off.

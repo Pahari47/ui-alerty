@@ -1,0 +1,25 @@
+## Open Channels
+
+Open Channels. Channel types are `email`, `slack`, `telegram`, `webhook`, `discord`, `ntfy`, `pagerduty`, `msteams`, and `apprise`. Signal, Matrix, and Gotify are not channel types. Those three are reached with one [Apprise](/docs/apprise) URL. Creating `signal`, `matrix`, or `gotify` is invalid and stores nothing.
+
+## Create the channel
+
+Turn on the type, enter its fields, and click Create channel. `enabled` defaults to true. Alert mode is `down_and_recovery` (the default) or `down_only`. The test button still sends `Alerty test alert.` and ignores `alert_mode`. The test writes no event and no notification. A permanent failure is 400. A retryable delivery failure is 502.
+
+## Send the test
+
+On the channel, click Send test alert. You should see `Alerty test alert.` at that destination. Down only does not change the test.
+
+## Attach it to a monitor
+
+Open the monitor and use Alert channels. Until that set is replaced and no group is attached, every enabled channel in the workspace is included. A project-scoped Telegram channel is only in the default set of monitors in that project. After a replace, or when a group is attached, each distinct channel that is still enabled and is either stored on the monitor or a current member of an attached group gets a notification. A disabled channel stays stored and is skipped until it is enabled. An empty result sends nothing.
+
+`PUT /v1/monitors/{id}/channels` replaces the explicit set. An empty list stores an empty set and sends nothing. `PUT /v1/monitors/{id}/groups` attaches groups and does not copy members into the explicit set.
+
+## Read what arrived
+
+A fail, or a missed deadline, marks the monitor down, opens one incident, and sends one down alert. A later success while the monitor is down marks it recovered and sends one recovery alert. A success that leaves the monitor up, and a start, send nothing. A monitor that stays down does not alert every minute. Pause and resume do not alert.
+
+The alert text includes the monitor name, the runbook line when a description exists, and the latest ping body when one was stored. Duration is not copied into the alert. Down only skips the recovery alert.
+
+Retries are five attempts, with delays of 1, 2, 4, 8, and 16 minutes. Connection errors, timeouts, HTTP 429, and HTTP 5xx are retried. Other HTTP 4xx responses and invalid config fail immediately.

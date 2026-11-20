@@ -13,6 +13,7 @@ export function CodeBlock({
   note,
   compact = false,
   wrap = false,
+  surface,
   onCopied,
 }: {
   label: string;
@@ -20,6 +21,7 @@ export function CodeBlock({
   note?: string;
   compact?: boolean;
   wrap?: boolean;
+  surface?: "docs";
   onCopied?: () => void;
 }) {
   const notify = useToast();
@@ -69,7 +71,10 @@ export function CodeBlock({
       </figcaption>
       <pre
         className={cx(
-          "max-w-full rounded-lg bg-code-bg font-mono text-[13px] leading-6 text-code-text",
+          "max-w-full rounded-lg font-mono text-[13px] leading-6",
+          surface === "docs"
+            ? "border border-docs-code-border bg-docs-code-bg text-docs-code-text"
+            : "bg-code-bg text-code-text",
           wrap ? "whitespace-pre-wrap [overflow-wrap:anywhere]" : "overflow-x-auto",
           compact ? "px-3 py-2" : "px-4 py-3",
         )}

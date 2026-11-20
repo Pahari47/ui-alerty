@@ -8,8 +8,8 @@ import { navLinkClass, pillClass, textLinkClass, wordmarkClass } from "@/feature
 import { ThemeToggle } from "@/features/theme/theme-toggle";
 
 const SECTION_LINKS = [
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#alerts", label: "Alerts" },
+  { href: "/#how-it-works", label: "How it works" },
+  { href: "/#alerts", label: "Alerts" },
 ] as const;
 
 export function SiteNav() {
@@ -53,6 +53,9 @@ export function SiteNav() {
                 {link.label}
               </a>
             ))}
+            <Link href="/docs" className={navLinkClass}>
+              Docs
+            </Link>
           </div>
           <Link href="/login" className={`${textLinkClass} max-sm:hidden`}>
             Log in
@@ -89,6 +92,9 @@ export function SiteNav() {
               {link.label}
             </a>
           ))}
+          <Link href="/docs" className={`${navLinkClass} w-full`} onClick={() => setOpen(false)}>
+            Docs
+          </Link>
           <Link href="/login" className={`${textLinkClass} w-full sm:hidden`} onClick={() => setOpen(false)}>
             Log in
           </Link>

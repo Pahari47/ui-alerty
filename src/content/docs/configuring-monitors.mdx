@@ -1,0 +1,44 @@
+## Create the monitor
+
+Open Monitors and click Create monitor.
+
+1. Choose a project. Every monitor belongs to a project. A new account starts with Default.
+2. Enter a name, from 1 to 200 characters.
+3. Choose Interval or Cron. An interval is a whole number of minutes or hours. Cron is five fields plus an IANA time zone, such as `UTC`.
+4. Set Grace period (minutes). The form submits seconds. Grace is a whole number from 0 through 604800, and it is already part of the deadline.
+5. Tags are optional: at most 10, unique, each 1 to 32 characters of lowercase letters, digits, and single hyphens.
+6. Slug is optional. Description is optional, at most 2000 characters, and a blank value is stored as null.
+7. Click Create monitor.
+
+The description is the runbook line in email, Slack, Telegram, Discord, Teams, and the webhook JSON field `description`.
+
+A script can send the same fields to `POST /v1/monitors`. Replace `project_id` with the project's id. Success is 201 and the monitor JSON. Missing `project_id` is 400 `A monitor must belong to a project`.
+
+```json
+{
+  "name": "Nightly backup",
+  "project_id": "00000000-0000-0000-0000-000000000000",
+  "grace_period_seconds": 300,
+  "schedule": { "type": "interval", "every": 30, "unit": "minutes" },
+  "tags": ["nightly-backup"],
+  "description": "Restore from the latest dump."
+}
+```
+
+## Pause and resume
+
+On the monitor, click Pause. Pause and resume do not send an alert. Pause clears the deadline. A ping that arrives while the monitor is paused leaves it paused. Click Resume to continue. Resume with an open incident comes back down, with no deadline. A monitor that has never checked in comes back new. Anything else comes back up, with a fresh deadline from that moment. Pausing a monitor that is already paused is 409 `Monitor is already paused`. Resuming one that is not paused is 409 `Monitor is not paused`.
+
+## Clone
+
+Click Clone. The dialog is Clone this monitor. Leave Slug blank or set a new one, then click Clone monitor. Clone copies the schedule, grace, tags, Only POST, the description, and the keyword fields. The name is `Copy of ` plus the original name, truncated to 200 characters. The slug is not copied. The clone stays in the same project. At the monitor cap, clone creates nothing.
+
+## Move to another project
+
+Click Transfer to another project, choose the project, and click Transfer. Moving keeps the ping token, the badge, the pings, the incidents, and the slug. `project_id` null is rejected with `A monitor must belong to a project`.
+
+## What the new monitor looks like
+
+Status is new. It has its own ping token and badge. Only POST is off and keyword filtering is off. The clone is also status new, with a new ping token and a new badge, and it has no pings and no incidents.
+
+Until the channel set is replaced, and while no group is attached, the monitor alerts every enabled channel in the workspace. A project-scoped Telegram channel is only in the default set of monitors in that project. Replacing channels stores that explicit list and does not change groups. Attaching groups does not copy members into the explicit list. An empty channel list stores an empty set and sends nothing. See [Alerts](/docs/alerts).

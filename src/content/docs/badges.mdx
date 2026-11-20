@@ -1,0 +1,29 @@
+## Open Badges
+
+Open Badges. Choose A monitor, A project, or A tag. Creating a monitor or a project creates its badge. Saving a tag creates that workspace tag's badge if needed. Removing a tag does not delete the badge. Deleting a monitor or a project deletes its badge.
+
+## Copy the SVG
+
+Leave the format on SVG. The badge URL is public `GET /badge/{token}`. It is not under `/v1`. It needs no session and no API key. The badge URL is not a ping URL, and the response contains no ping token. SVG uses the URL with no query. SVG is `image/svg+xml`. On the public host that is:
+
+```text
+https://alerty.in/badge/{token}
+```
+
+## Copy JSON or Shields
+
+Choose JSON or Shields.io. JSON is `?format=json`. Shields is `?format=shields`.
+
+```text
+https://alerty.in/badge/{token}?format=json
+```
+
+```text
+https://alerty.in/badge/{token}?format=shields
+```
+
+JSON is `{"label","status"}` with status `up`, `down`, or `no monitors`. Shields is `{"schemaVersion":1,"label","message","color"}` using `brightgreen`, `red`, and `lightgrey`. The label is the monitor name, the project name, or the tag. `Cache-Control` is `no-cache`.
+
+## Read the status
+
+The badge is down when any matching monitor is down. A new, up, or paused monitor leaves it up. A tag or project with no matching monitors is `no monitors`. An unknown token is 404 `{"detail":"Badge not found"}`. An unknown format is 400.

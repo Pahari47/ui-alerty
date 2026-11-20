@@ -1,0 +1,21 @@
+## Open Channels
+
+Open Channels. Telegram connect is the dashboard flow, not a script API.
+
+## Create the channel
+
+Invite `@AlertyNotificationsBot`, or message it, or add it to a channel as an admin that can post. Send `/start`. From a forum topic, send it inside the topic. The bot replies with a link to `/channels/telegram?connect=...` that stays valid for 24 hours. Open that link, pick a project and a name, and finish Create channel.
+
+A connected row stores the chat id, the chat title, the chat type, the project, and a topic id when the command was sent inside a topic. It does not store a bot token. A legacy row still has a bot token and a chat id.
+
+## Send the test
+
+Click Send test alert. The test button posts `Alerty test alert.` The test writes no event and no notification.
+
+## Attach it to a monitor
+
+Open the monitor, find Alert channels, and select this Telegram channel. A project-scoped Telegram channel is only in the default set of monitors in that project.
+
+## What the message contains
+
+The text is the same alert Slack sends, cut at 4096 characters, keeping the start. That text is the monitor name, the runbook line when a description exists, and the latest ping body when one was stored. Duration is not copied into the alert.

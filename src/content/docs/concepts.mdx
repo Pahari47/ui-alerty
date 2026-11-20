@@ -1,0 +1,37 @@
+## Create a monitor
+
+A **workspace** is the account boundary. Projects, monitors, channels, API keys, and the ping key belong to one workspace.
+
+A **project** groups monitors. A new account has one project named Default. Every monitor belongs to a project.
+
+A **monitor** is one job. It has a name, a schedule, a grace period, a status, and its own ping token.
+
+Open [Configuring monitors](/docs/configuring-monitors) and create one.
+
+## Send the ping
+
+A **ping URL** is how the job checks in. The token URL is `https://ping.alerty.in/` plus the monitor token. A slug URL uses the workspace ping key and the monitor slug. Check-in is an HTTP request to that host. Samples in this handbook use `your-token` and `your-ping-key`.
+
+**Grace** is already inside the deadline, `next_expected_at`. When that deadline passes, a monitor that was up or new goes down and one incident opens. There is no Late status.
+
+The stored **status** is `new`, `up`, `down`, or `paused`.
+
+**Running** is derived, not stored. It is true only when the status is new, up, or down, the latest start ping is still open, and now is before that start's `received_at` plus `grace_period_seconds`. A paused monitor is never running. The dashboard shows `Up · Running`, `New · Running`, or `Down · Running`.
+
+An **incident** opens when the monitor goes down and closes when a later success marks it recovered.
+
+Open a language page, such as [curl](/docs/curl), and send the ping.
+
+## Add a channel
+
+A **channel** is one destination for an alert: email, Slack, Telegram, webhook, Discord, ntfy, PagerDuty, Microsoft Teams, or Apprise. A **group** is a named set of channels a monitor can attach. Attaching a group does not copy those channels into the monitor's explicit list.
+
+Open [Alerts](/docs/alerts) and attach a channel.
+
+## Read the pinging API
+
+A **badge** is a public status image or JSON document. It is not a ping URL, and the response contains no ping token.
+
+An **API key** calls the [management API](/docs/management-api). A **ping key** is the workspace secret in the middle of a slug URL. A project does not have a ping key.
+
+The check-in rules are on the [Pinging API](/docs/pinging-api).

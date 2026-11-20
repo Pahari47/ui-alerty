@@ -1,0 +1,19 @@
+## Open Channels
+
+Open Channels and turn on PagerDuty.
+
+## Create the channel
+
+Enter a name and Integration key. `integration_key` is 1 to 64 characters, with no whitespace. The key is not written to logs. Click Create channel.
+
+## Send the test
+
+Click Send test alert. The test sends one trigger with severity `info` and `dedup_key` `alerty-test-` plus the channel id. The summary is `Alerty test alert.` The test writes no event and no notification.
+
+## Attach it to a monitor
+
+Open the monitor, find Alert channels, and select this PagerDuty channel.
+
+## What the message contains
+
+The send is Events API v2 at `https://events.pagerduty.com/v2/enqueue`. `routing_key` is the integration key. A down alert sends `event_action` `trigger` with `dedup_key` set to the monitor id. The trigger payload has `summary` (the alert subject), `source` `alerty`, `severity` `critical`, and `custom_details.message` (the email text, cut to 1024 UTF-8 bytes). A recovery sends `event_action` `resolve` with the same `dedup_key` and no payload. A second down is not a second event. Duration is not copied into the alert.

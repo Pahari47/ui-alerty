@@ -1,0 +1,107 @@
+Check-in is an HTTP request. The hosts are `https://ping.alerty.in/your-token` and `https://ping.alerty.in/your-ping-key/your-slug`. Legacy `https://alerty.in/ping/...` still works. Samples use `your-token` and `your-ping-key`.
+
+## Follow this once
+
+Send these four requests in order on the monitor's ping URL. The dashboard shows the real URL. Samples use `https://ping.alerty.in/your-token`.
+
+<DocsSnippet kind="curl" />
+
+<DocsSnippet kind="curl" path="/start" />
+
+<DocsSnippet kind="curl" path="/fail" />
+
+<DocsSnippet kind="curl" path="/log" />
+
+## Methods
+
+Success, start, fail, and exit-code paths accept GET, HEAD, and POST. `/log` accepts POST only. `GET /log` is 405 and records nothing.
+
+HEAD follows GET and records a ping when GET would. [Only POST](/docs/only-post) changes that for GET and HEAD.
+
+## Success URL
+
+The success URL means the job finished, or a continuous process is still alive. The token URL identifies the monitor by its ping token. The slug URL identifies it by the workspace ping key plus the slug.
+
+<DocsSnippet kind="curl" />
+
+A success that leaves the monitor up writes no event and sends no alert. A success while the monitor is down marks it recovered and sends one recovery alert. A paused monitor stays paused.
+
+## Start
+
+`/start` means the job started. It is optional. It enables a duration when a later success or fail pairs with it, and it can turn on the derived running label.
+
+<DocsSnippet kind="start" />
+
+A start writes no event and sends no alert.
+
+## Fail
+
+`/fail` is a failure now, so the alert does not wait for the deadline. The monitor goes down, one incident opens, and the forwarder sends one down alert.
+
+<DocsSnippet kind="fail" />
+
+## Exit code
+
+`/{code}` is a decimal integer from 0 through 255, with no sign. `0` is a success ping and stores `exit_code` 0. `1` through `255` is a fail ping and stores that code. The body and `rid` follow the same rules as a success or fail.
+
+A non-integer segment that is not `start`, `fail`, `log`, or a legal slug is 400 `Invalid exit code` and does not read a monitor. A code outside 0 through 255 is the same 400.
+
+On a two-segment path, a monitor token wins when the second segment is an exit code. If the first segment is not a monitor token and it is a ping key, the second segment is a slug, even when that slug is a number.
+
+The rate limit is checked first, then the code, then `rid`, then the token.
+
+## POST body
+
+On POST, the first 102400 bytes are stored on the ping and copied into the down alert and the recovery alert when a body exists. Extra bytes are dropped. GET stores no body. The body is not logged.
+
+## Run id
+
+`rid` is optional. One canonical UUID, 8-4-4-4-12, upper or lower case, no braces, and no surrounding space. Empty, braces, a repeated `rid`, or anything else is 400 `Invalid rid` and records nothing.
+
+The rate limit is checked first, then `rid`, before the token lookup. A bad `rid` does not read the monitor. On an exit-code path the code is checked before `rid`.
+
+A start and the later success or fail that share that `rid` are one run. `duration_ms` is the whole milliseconds from the start's `received_at` to the completion's `received_at`. Zero is valid. A missing `rid` pairs only with a start that also has none. A log stores `rid` and never stores a duration. A second success or fail with the same `rid` and no new start stores a null duration.
+
+`rid` does not change status, the deadline, incidents, or alerts. The ping list does not return `rid`. Duration is not copied into alert payloads.
+
+## Slug URL
+
+The slug URL is the ping host, the workspace ping key, and the slug. The slug matches `^[a-z0-9_-]+$`, is at most 100 characters, requires a project, is unique in the workspace, is set on create, and cannot be changed or cleared. The slug URL is null until the workspace has a ping key. See [Slugs](/docs/slugs).
+
+An unknown ping key is 404 `Ping key not found`. An unknown slug without `create=1` is 404 `Slug not found`. Two or more monitors with that slug is 409 `Ambiguous slug` and records nothing, including when `create=1` is present.
+
+## Create on first ping
+
+`create=1` on a slug URL with no matching monitor creates the monitor in the same transaction. The name and the slug are the slug. The project is the workspace's earliest project. A new account's earliest project is Default. The interval is the plan minimum. The seeded free plan is 60 seconds. Grace is 300 seconds. Tags are empty, Only POST is false, the description is null, and the channel set is the default set. The monitor gets its own ping token and badge. The ping then marks it up. The response is 201 with the body `ok` and a trailing newline.
+
+Any other `create` value does not create. A later ping to the same URL is 200 `ok`. No project is 400 `A monitor must belong to a project`. At the monitor cap, `create=1` creates nothing and returns 400 with the plan limit message. A workspace with no project hits that 400.
+
+## Only POST
+
+When Only POST is on, only POST records a ping on the success, start, fail, log, and exit-code paths. GET and HEAD do not record a ping and return 200 with the body `Only POST` and a trailing newline. The rate limit still applies. A bad `rid` and a bad exit code are still 400 before lookup. An unknown token is still 404. `GET /log` stays 405 whether Only POST is on or off. New monitors start with it off. See [Only POST](/docs/only-post).
+
+## Keyword filtering
+
+Filtering applies only when it is on, and only to a POST of the success URL. GET and HEAD on that URL stay a success ping. `/start`, `/fail`, `/log`, and `/{code}` keep the path meaning.
+
+Matching is a case-sensitive substring of the stored body. Lists are comma-separated and trimmed, and empty pieces are skipped. The first matching list wins: failure, then success, then start. A failure match is a fail ping, a success match is a success ping, and a start match is a start ping. When nothing matches, `keyword_no_match` `failure` records a fail ping and `ignore` records an ignored ping.
+
+Filtering off classifies the success URL as success, including a POST body. The dashboard test ping is not filtered. See [Keyword filtering](/docs/keyword-filtering).
+
+## Rate limit
+
+The limit is 60 requests per minute per secret in the first path segment, the token or the ping key. It is checked first. Over the limit is 429, including a request that Only POST would otherwise ignore.
+
+## What a ping changes
+
+A success that leaves the monitor up, and a start, write no event and send no alert. A fail, or a missed deadline, marks the monitor down, opens one incident, and the forwarder sends one down alert. A later success while down marks it recovered and sends one recovery alert. Staying down does not alert every minute.
+
+A log stores a row and changes nothing else: no status change, no deadline change, no incident, and no alert. An ignored ping does the same. An ignored ping does not close a running start and stores no duration.
+
+<DocsSnippet kind="log" />
+
+A paused monitor stays paused when a ping arrives.
+
+## Responses
+
+A recorded success is 200 with the body `ok` and a trailing newline. The first response of `create=1` is 201 with the same body. Treat the token and the ping key as secrets.

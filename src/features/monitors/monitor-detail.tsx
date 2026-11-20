@@ -681,6 +681,12 @@ function PingGuide({
       </div>
       <UrlRow text={address.text} copyable={address.copyable} />
       <p className="max-w-[65ch] text-sm leading-6 text-text">Check in by sending an HTTP request.</p>
+      <Link
+        href="/docs/pinging-api"
+        className="inline-flex min-h-11 items-center self-start text-sm font-medium text-accent underline decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-accent-hover"
+      >
+        Pinging API
+      </Link>
       <div className="flex flex-col items-start gap-2">
         <Button
           type="button"

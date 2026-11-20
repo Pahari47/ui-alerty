@@ -1,0 +1,19 @@
+## Open Channels
+
+Open Channels and turn on ntfy.
+
+## Create the channel
+
+Enter a name. `server_url` is http or https, a host only, with no path. The form starts at `https://ntfy.sh`. The topic matches `^[-_A-Za-z0-9]{1,64}$`. Access token is optional. A stored token sends `Authorization: Bearer`. The token is not written to logs. Click Create channel.
+
+## Send the test
+
+Click Send test alert. The test publishes `Alerty test alert.` as both title and message. HTTP 401 and 403 fail immediately and are not retried.
+
+## Attach it to a monitor
+
+Open the monitor, find Alert channels, and select this ntfy channel.
+
+## What the message contains
+
+The send is `POST {server}/{topic}` with JSON `title` and `message`. `title` is the alert subject. `message` is the email text, cut to 4096 UTF-8 bytes, keeping the start and not splitting a code point. The email text is the monitor name, the runbook line when a description exists, and the latest ping body when one was stored. Duration is not copied into the alert.
