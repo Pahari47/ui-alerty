@@ -84,10 +84,44 @@ export type MsTeamsChannel = ChannelBase & {
   config: { webhook_url: string };
 };
 
+export type TelegramChatType = "private" | "group" | "supergroup" | "channel";
+
+export type TelegramLegacyConfig = {
+  bot_token: string;
+  chat_id: string;
+};
+
+export type TelegramConnectedConfig = {
+  chat_id: string;
+  chat_title: string;
+  chat_type: TelegramChatType;
+  project_id: string;
+  message_thread_id?: string;
+};
+
+export type TelegramPending = {
+  chat_title: string;
+  chat_type: TelegramChatType;
+  message_thread_id?: string;
+};
+
 export type TelegramChannel = ChannelBase & {
   type: "telegram";
-  config: { bot_token: string; chat_id: string };
+  config: TelegramLegacyConfig | TelegramConnectedConfig;
 };
+
+const TELEGRAM_CHAT_TYPES = new Set<TelegramChatType>([
+  "private",
+  "group",
+  "supergroup",
+  "channel",
+]);
+
+export function isLegacyTelegramConfig(
+  config: TelegramLegacyConfig | TelegramConnectedConfig,
+): config is TelegramLegacyConfig {
+  return "bot_token" in config;
+}
 
 export type NtfyChannel = ChannelBase & {
   type: "ntfy";
@@ -199,6 +233,42 @@ function parseSlackConfig(
   return { webhook_url: requireString(config, "webhook_url") };
 }
 
+function requireTelegramChatType(
+  record: Record<string, unknown>,
+  field: string,
+): TelegramChatType {
+  const value = requireString(record, field);
+  if (!TELEGRAM_CHAT_TYPES.has(value as TelegramChatType)) missing(field);
+  return value as TelegramChatType;
+}
+
+function optionalThreadId(record: Record<string, unknown>): string | undefined {
+  if (!("message_thread_id" in record)) return undefined;
+  const value = record.message_thread_id;
+  if (value == null) return undefined;
+  if (typeof value !== "string") return undefined;
+  return value;
+}
+
+function parseTelegramConfig(
+  config: Record<string, unknown>,
+): TelegramLegacyConfig | TelegramConnectedConfig {
+  if (typeof config.bot_token === "string") {
+    return {
+      bot_token: config.bot_token,
+      chat_id: requireString(config, "chat_id"),
+    };
+  }
+  const thread = optionalThreadId(config);
+  return {
+    chat_id: requireString(config, "chat_id"),
+    chat_title: requireString(config, "chat_title"),
+    chat_type: requireTelegramChatType(config, "chat_type"),
+    project_id: requireString(config, "project_id"),
+    ...(thread !== undefined ? { message_thread_id: thread } : {}),
+  };
+}
+
 function parseDiscordConfig(
   config: Record<string, unknown>,
 ): DiscordWebhookConfig | DiscordBotConfig {
@@ -277,6 +347,29 @@ export function parseDiscordChannels(value: unknown): { id: string; name: string
   return parseIdNameList(value, "channels");
 }
 
+export function parseTelegramBot(value: unknown): { username: string } {
+  if (!isRecord(value)) missing("username");
+  const username = requireString(value, "username").trim().replace(/^@+/, "");
+  if (username === "") missing("username");
+  return { username };
+}
+
+export function parseTelegramPending(value: unknown): TelegramPending {
+  if (!isRecord(value)) missing("chat_title");
+  const thread = optionalThreadId(value);
+  return {
+    chat_title: requireString(value, "chat_title"),
+    chat_type: requireTelegramChatType(value, "chat_type"),
+    ...(thread !== undefined ? { message_thread_id: thread } : {}),
+  };
+}
+
+export function telegramChatTypeLabel(type: TelegramChatType): string {
+  if (type === "private") return "Direct message";
+  if (type === "channel") return "Channel";
+  return "Group";
+}
+
 function parseChannel(value: unknown): Channel {
   if (!isRecord(value)) missing("channel");
   const type = requireString(value, "type");
@@ -308,14 +401,7 @@ function parseChannel(value: unknown): Channel {
     return { ...base, type, config: parseDiscordConfig(config) };
   }
   if (type === "telegram") {
-    return {
-      ...base,
-      type,
-      config: {
-        bot_token: requireString(config, "bot_token"),
-        chat_id: requireString(config, "chat_id"),
-      },
-    };
+    return { ...base, type, config: parseTelegramConfig(config) };
   }
   if (type === "ntfy") {
     const token = optionalConfigString(config, "token");

@@ -1,12 +1,11 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ApiError } from "@/lib/api";
 import { getMe } from "@/features/auth/api";
 import { DashboardFrame } from "@/features/auth/dashboard-frame";
 import { DashboardStatus } from "@/features/auth/dashboard-status";
 import { PreservedPage } from "@/features/auth/preserved-page";
-import { SessionGate } from "@/features/auth/session-gate";
+import { RedirectToLogin, SessionGate } from "@/features/auth/session-gate";
 import type { AuthSession } from "@/features/auth/types";
 
 async function DashboardGuard({ children }: { children: React.ReactNode }) {
@@ -34,7 +33,7 @@ async function DashboardGuard({ children }: { children: React.ReactNode }) {
   }
 
   if (failure?.status === 401) {
-    redirect("/login");
+    return <RedirectToLogin />;
   }
 
   if (failure || !session) {

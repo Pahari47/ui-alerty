@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { loginHrefFromLocation } from "@/features/auth/return-path";
 import { ApiError, isAbortError } from "@/lib/api";
 
 export type ResourceState<T> =
@@ -48,7 +49,7 @@ export function useClientResource<T>(load: (signal: AbortSignal) => Promise<T>) 
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          routerRef.current.replace("/login");
+          routerRef.current.replace(loginHrefFromLocation());
           return;
         }
         setState({ status: "error", message: messageOf(error) });

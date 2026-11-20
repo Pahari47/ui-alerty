@@ -23,7 +23,8 @@ import {
 import { ChannelGroups } from "@/features/channels/channel-groups";
 import { ChannelFields } from "@/features/channels/channel-fields";
 import { ChannelMark } from "@/features/channels/channel-icons";
-import type { Channel, ChannelConfig, ChannelType } from "@/features/channels/types";
+import { TelegramSetup } from "@/features/channels/telegram-setup";
+import { isLegacyTelegramConfig, type Channel, type ChannelConfig, type ChannelType } from "@/features/channels/types";
 import {
   CHANNEL_FIELDS,
   alertModeLabel,
@@ -326,12 +327,14 @@ export function ChannelList() {
       ) : null}
       <Dialog
         open={createType !== null}
-        title="Create a channel"
-        description={CHANNELS_INTRO}
+        title={createType === "telegram" ? "Connect Telegram" : "Create a channel"}
+        description={createType === "telegram" ? undefined : CHANNELS_INTRO}
         onClose={closeCreate}
         initialFocus="field"
       >
-        {createType ? (
+        {createType === "telegram" ? (
+          <TelegramSetup />
+        ) : createType ? (
           <CreateChannelForm
             key={`${createType}:${createGuildId ?? ""}:${createInstallId ?? ""}`}
             type={createType}
@@ -381,7 +384,11 @@ function destinationOf(channel: Channel): string | null {
   if (channel.type === "slack") return slackDestination(channel);
   if (channel.type === "msteams") return channel.config.webhook_url;
   if (channel.type === "discord") return discordDestination(channel);
-  if (channel.type === "telegram") return channel.config.chat_id;
+  if (channel.type === "telegram") {
+    return isLegacyTelegramConfig(channel.config)
+      ? channel.config.chat_id
+      : channel.config.chat_title;
+  }
   if (channel.type === "ntfy") {
     const server = channel.config.server_url.replace(/\/+$/, "");
     return `${server}/${channel.config.topic}`;
@@ -393,6 +400,7 @@ function destinationOf(channel: Channel): string | null {
 function destinationMono(channel: Channel): boolean {
   if (channel.type === "slack") return !("channel_name" in channel.config);
   if (channel.type === "discord") return "webhook_url" in channel.config;
+  if (channel.type === "telegram") return isLegacyTelegramConfig(channel.config);
   return destinationOf(channel) !== null;
 }
 
@@ -404,6 +412,7 @@ function writtenConfig(channel: Channel): ChannelConfig | undefined {
       channel_id: channel.config.channel_id,
     };
   }
+  if (channel.type === "telegram" && !isLegacyTelegramConfig(channel.config)) return undefined;
   return channel.config;
 }
 

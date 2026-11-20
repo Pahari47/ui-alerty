@@ -1,4 +1,10 @@
-import type { AlertMode, Channel, ChannelConfig, ChannelType } from "@/features/channels/types";
+import {
+  isLegacyTelegramConfig,
+  type AlertMode,
+  type Channel,
+  type ChannelConfig,
+  type ChannelType,
+} from "@/features/channels/types";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NTFY_TOPIC_PATTERN = /^[-_A-Za-z0-9]{1,64}$/;
@@ -51,6 +57,8 @@ export type DiscordDraftKind = "bot" | "webhook";
 
 export type SlackDraftKind = "connect" | "webhook";
 
+export type TelegramDraftKind = "legacy" | "connected";
+
 export type ChannelDraft = {
   name: string;
   type: ChannelType;
@@ -76,6 +84,7 @@ export type ChannelDraft = {
   slackTeamId: string;
   slackChannelName: string;
   slackTeamName: string;
+  telegramKind: TelegramDraftKind;
 };
 
 export function emptyChannelDraft(): ChannelDraft {
@@ -104,6 +113,7 @@ export function emptyChannelDraft(): ChannelDraft {
     slackTeamId: "",
     slackChannelName: "",
     slackTeamName: "",
+    telegramKind: "legacy",
   };
 }
 
@@ -142,8 +152,13 @@ export function draftFromChannel(channel: Channel): ChannelDraft {
     }
   }
   if (channel.type === "telegram") {
-    draft.botToken = channel.config.bot_token;
-    draft.chatId = channel.config.chat_id;
+    if (isLegacyTelegramConfig(channel.config)) {
+      draft.telegramKind = "legacy";
+      draft.botToken = channel.config.bot_token;
+      draft.chatId = channel.config.chat_id;
+    } else {
+      draft.telegramKind = "connected";
+    }
   }
   if (channel.type === "ntfy") {
     draft.serverUrl = channel.config.server_url;
@@ -269,11 +284,15 @@ export function validateChannelDraft(
       if (guildId && channelId) config = { guild_id: guildId, channel_id: channelId };
     }
   } else if (draft.type === "telegram") {
-    const botToken = draft.botToken.trim();
-    const chatId = draft.chatId.trim();
-    if (!botToken) errors.bot_token = "Enter a bot token.";
-    if (!chatId) errors.chat_id = "Enter a chat id.";
-    if (botToken && chatId) config = { bot_token: botToken, chat_id: chatId };
+    if (draft.telegramKind === "connected") {
+      omitConfig = true;
+    } else {
+      const botToken = draft.botToken.trim();
+      const chatId = draft.chatId.trim();
+      if (!botToken) errors.bot_token = "Enter a bot token.";
+      if (!chatId) errors.chat_id = "Enter a chat id.";
+      if (botToken && chatId) config = { bot_token: botToken, chat_id: chatId };
+    }
   } else if (draft.type === "ntfy") {
     const topic = draft.topic.trim();
     const server = ntfyServerUrl(draft.serverUrl.trim());

@@ -21,6 +21,7 @@ import {
   type ChannelDraft,
   type ChannelFieldErrors,
 } from "@/features/channels/validation";
+import { loginHrefFromLocation } from "@/features/auth/return-path";
 import { ApiError, isAbortError } from "@/lib/api";
 import { messageOf } from "@/lib/use-client-resource";
 
@@ -203,7 +204,7 @@ export function ChannelFields({
           onChange={onChange}
         />
       ) : null}
-      {draft.type === "telegram" ? (
+      {draft.type === "telegram" && draft.telegramKind === "legacy" ? (
         <>
           <TextField
             id={`${idPrefix}-token`}
@@ -399,7 +400,7 @@ function useDiscordGuilds() {
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          router.replace("/login");
+          router.replace(loginHrefFromLocation());
           return;
         }
         setState({
@@ -466,7 +467,7 @@ function useDiscordChannelList(
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          router.replace("/login");
+          router.replace(loginHrefFromLocation());
           return;
         }
         setLoaded({
@@ -564,7 +565,7 @@ function useSlackInstalls(
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          router.replace("/login");
+          router.replace(loginHrefFromLocation());
           return;
         }
         setState({

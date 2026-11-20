@@ -9,12 +9,15 @@ import {
   parseDiscordGuilds,
   parseSlackConnect,
   parseSlackInstalls,
+  parseTelegramBot,
+  parseTelegramPending,
   type AlertMode,
   type Channel,
   type ChannelConfig,
   type ChannelGroup,
   type ChannelType,
   type SlackInstall,
+  type TelegramPending,
 } from "@/features/channels/types";
 
 export async function listChannels(signal?: AbortSignal): Promise<Channel[]> {
@@ -86,6 +89,28 @@ export async function listDiscordChannels(
   return parseDiscordChannels(
     await api(`/v1/discord/guilds/${encodeURIComponent(guildId)}/channels`, { signal }),
   );
+}
+
+export async function getTelegramBot(signal?: AbortSignal): Promise<{ username: string }> {
+  return parseTelegramBot(await api("/v1/telegram/bot", { signal }));
+}
+
+export async function getTelegramPending(
+  token: string,
+  signal?: AbortSignal,
+): Promise<TelegramPending> {
+  const query = new URLSearchParams({ token });
+  return parseTelegramPending(
+    await api(`/v1/telegram/pending?${query.toString()}`, { signal }),
+  );
+}
+
+export async function connectTelegram(input: {
+  token: string;
+  project_id: string;
+  name: string;
+}): Promise<void> {
+  await api("/v1/telegram/connect", { method: "POST", json: input });
 }
 
 export async function listChannelGroups(signal?: AbortSignal): Promise<ChannelGroup[]> {

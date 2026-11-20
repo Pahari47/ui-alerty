@@ -33,6 +33,7 @@ import {
   type MonitorView,
 } from "@/features/monitors/api";
 import type { Channel } from "@/features/channels/types";
+import { loginHrefFromLocation } from "@/features/auth/return-path";
 import { KeywordFilteringForm } from "@/features/monitors/keyword-filtering-form";
 import {
   formatDowntimeSeconds,
@@ -123,7 +124,7 @@ export function MonitorDetail({ id }: { id: string }) {
         .catch((error: unknown) => {
           if (!active || isAbortError(error)) return;
           if (error instanceof ApiError && error.status === 401) {
-            routerRef.current.replace("/login");
+            routerRef.current.replace(loginHrefFromLocation());
             return;
           }
           replace({
@@ -658,7 +659,7 @@ function PingGuide({
         if (!mountedRef.current) return;
         onMonitor(updated);
         if (error instanceof ApiError && error.status === 401) {
-          router.replace("/login");
+          router.replace(loginHrefFromLocation());
           return;
         }
         notify?.error(messageOf(error, "Could not refresh this monitor."));

@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, isAbortError } from "@/lib/api";
 import { getMe } from "@/features/auth/api";
+import { loginHrefFromLocation } from "@/features/auth/return-path";
 import { DashboardFrame } from "@/features/auth/dashboard-frame";
 import { DashboardStatus } from "@/features/auth/dashboard-status";
 import { PreservedPage } from "@/features/auth/preserved-page";
@@ -36,7 +37,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          routerRef.current.replace("/login");
+          routerRef.current.replace(loginHrefFromLocation());
           return;
         }
         setState({
@@ -76,4 +77,14 @@ export function SessionGate({ children }: { children: ReactNode }) {
       <PreservedPage>{children}</PreservedPage>
     </>
   );
+}
+
+export function RedirectToLogin() {
+  const router = useRouter();
+
+  useLayoutEffect(() => {
+    router.replace(loginHrefFromLocation());
+  }, [router]);
+
+  return <DashboardStatus status="loading" />;
 }

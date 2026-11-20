@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ApiError } from "@/lib/api";
 import { getMe } from "@/features/auth/api";
 import { AuthLayoutShell } from "@/features/auth/auth-layout";
+import { ReplaceWithNext } from "@/features/auth/replace-with-next";
 import { SessionRedirect } from "@/features/marketing/session-redirect";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
@@ -33,7 +33,7 @@ async function SignedInRedirect({ children }: { children: ReactNode }) {
       }
     }
     if (signedIn) {
-      redirect("/monitors");
+      return <ReplaceWithNext />;
     }
   }
 

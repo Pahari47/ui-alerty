@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api";
 import { googleClientId } from "@/lib/env";
 import { logIn, signInWithGoogle, signUp } from "@/features/auth/api";
 import { GoogleButton } from "@/features/auth/google-button";
+import { safeNextPath } from "@/features/auth/return-path";
 import type { AuthMode } from "@/features/auth/types";
 import {
   validateCredentials,
@@ -46,9 +47,11 @@ function describeError(error: unknown): { form: string | null; fields: FieldErro
 export function CredentialsForm({
   mode,
   labelledBy,
+  next,
 }: {
   mode: AuthMode;
   labelledBy: string;
+  next?: string;
 }) {
   const router = useRouter();
   const notify = useToast();
@@ -123,7 +126,7 @@ export function CredentialsForm({
       } else {
         await logIn({ email: email.trim(), password });
       }
-      router.replace("/monitors");
+      router.replace(safeNextPath(next));
     } catch (error) {
       showFailure(error);
       release();
@@ -136,7 +139,7 @@ export function CredentialsForm({
     setPending("google");
     try {
       await signInWithGoogle(credential);
-      router.replace("/monitors");
+      router.replace(safeNextPath(next));
     } catch (error) {
       showFailure(error);
       release();

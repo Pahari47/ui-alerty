@@ -1,7 +1,12 @@
+"use client";
+
+import { Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Logo } from "@/features/brand/logo";
 import { CredentialsForm } from "@/features/auth/credentials-form";
 import { authLinkClass } from "@/features/auth/classes";
+import { authHref } from "@/features/auth/return-path";
 import type { AuthMode } from "@/features/auth/types";
 import { googleClientId } from "@/lib/env";
 
@@ -35,6 +40,19 @@ const COPY: Record<
 };
 
 export function AuthScreen({ mode }: { mode: AuthMode }) {
+  return (
+    <Suspense fallback={<AuthScreenView mode={mode} />}>
+      <AuthScreenFromQuery mode={mode} />
+    </Suspense>
+  );
+}
+
+function AuthScreenFromQuery({ mode }: { mode: AuthMode }) {
+  const next = useSearchParams().get("next") ?? undefined;
+  return <AuthScreenView mode={mode} next={next} />;
+}
+
+function AuthScreenView({ mode, next }: { mode: AuthMode; next?: string }) {
   const copy = COPY[mode];
   const titleId = `${mode}-title`;
   const google = googleClientId() !== undefined;
@@ -50,10 +68,10 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
       <p className="mt-2 text-base leading-6 text-text-muted">
         {google ? copy.ledeWithGoogle : copy.lede}
       </p>
-      <CredentialsForm mode={mode} labelledBy={titleId} />
+      <CredentialsForm mode={mode} labelledBy={titleId} next={next} />
       <p className="mt-6 text-sm text-text-muted">
         {copy.prompt}{" "}
-        <Link href={copy.href} className={authLinkClass}>
+        <Link href={authHref(copy.href, next)} className={authLinkClass}>
           {copy.label}
         </Link>
       </p>
