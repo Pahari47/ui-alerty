@@ -4,6 +4,9 @@ import {
   parseChannelGroup,
   parseChannelGroups,
   parseChannels,
+  parseDiscordChannels,
+  parseDiscordConnect,
+  parseDiscordGuilds,
   type AlertMode,
   type Channel,
   type ChannelConfig,
@@ -53,6 +56,25 @@ export async function deleteChannel(id: string): Promise<void> {
 
 export async function testChannel(id: string): Promise<void> {
   await api(`/v1/channels/${encodeURIComponent(id)}/test`, { method: "POST" });
+}
+
+export async function discordConnect(): Promise<{ url: string }> {
+  return parseDiscordConnect(await api("/v1/discord/connect"));
+}
+
+export async function listDiscordGuilds(
+  signal?: AbortSignal,
+): Promise<{ id: string; name: string }[]> {
+  return parseDiscordGuilds(await api("/v1/discord/guilds", { signal }));
+}
+
+export async function listDiscordChannels(
+  guildId: string,
+  signal?: AbortSignal,
+): Promise<{ id: string; name: string }[]> {
+  return parseDiscordChannels(
+    await api(`/v1/discord/guilds/${encodeURIComponent(guildId)}/channels`, { signal }),
+  );
 }
 
 export async function listChannelGroups(signal?: AbortSignal): Promise<ChannelGroup[]> {

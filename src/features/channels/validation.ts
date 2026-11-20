@@ -17,6 +17,8 @@ export type ChannelField =
   | "integration_key"
   | "url"
   | "secret"
+  | "guild_id"
+  | "channel_id"
   | "enabled"
   | "alert_mode";
 
@@ -35,9 +37,13 @@ export const CHANNEL_FIELDS: readonly ChannelField[] = [
   "integration_key",
   "url",
   "secret",
+  "guild_id",
+  "channel_id",
   "enabled",
   "alert_mode",
 ];
+
+export type DiscordDraftKind = "bot" | "webhook";
 
 export type ChannelDraft = {
   name: string;
@@ -54,6 +60,9 @@ export type ChannelDraft = {
   integrationKey: string;
   url: string;
   secret: string;
+  discordKind: DiscordDraftKind;
+  guildId: string;
+  channelId: string;
 };
 
 export function emptyChannelDraft(): ChannelDraft {
@@ -72,6 +81,9 @@ export function emptyChannelDraft(): ChannelDraft {
     integrationKey: "",
     url: "",
     secret: "",
+    discordKind: "bot",
+    guildId: "",
+    channelId: "",
   };
 }
 
@@ -82,8 +94,18 @@ export function draftFromChannel(channel: Channel): ChannelDraft {
   draft.enabled = channel.enabled;
   draft.alertMode = channel.alert_mode;
   if (channel.type === "email") draft.to = channel.config.to;
-  if (channel.type === "slack" || channel.type === "discord" || channel.type === "msteams") {
+  if (channel.type === "slack" || channel.type === "msteams") {
     draft.webhookUrl = channel.config.webhook_url;
+  }
+  if (channel.type === "discord") {
+    if ("webhook_url" in channel.config) {
+      draft.discordKind = "webhook";
+      draft.webhookUrl = channel.config.webhook_url;
+    } else {
+      draft.discordKind = "bot";
+      draft.guildId = channel.config.guild_id;
+      draft.channelId = channel.config.channel_id;
+    }
   }
   if (channel.type === "telegram") {
     draft.botToken = channel.config.bot_token;
@@ -155,12 +177,27 @@ export function validateChannelDraft(draft: ChannelDraft): {
     if (!to) errors.to = "Enter an email address.";
     else if (!EMAIL_PATTERN.test(to)) errors.to = "Enter a valid email address.";
     else config = { to };
-  } else if (draft.type === "slack" || draft.type === "discord" || draft.type === "msteams") {
+  } else if (draft.type === "slack" || draft.type === "msteams") {
     const webhookUrl = draft.webhookUrl.trim();
     if (!isUrl(webhookUrl, ["https:"])) {
       errors.webhook_url = "Enter an https URL.";
     } else {
       config = { webhook_url: webhookUrl };
+    }
+  } else if (draft.type === "discord") {
+    if (draft.discordKind === "webhook") {
+      const webhookUrl = draft.webhookUrl.trim();
+      if (!isUrl(webhookUrl, ["https:"])) {
+        errors.webhook_url = "Enter an https URL.";
+      } else {
+        config = { webhook_url: webhookUrl };
+      }
+    } else {
+      const guildId = draft.guildId.trim();
+      const channelId = draft.channelId.trim();
+      if (!guildId) errors.guild_id = "Choose a server.";
+      if (!channelId) errors.channel_id = "Choose a channel.";
+      if (guildId && channelId) config = { guild_id: guildId, channel_id: channelId };
     }
   } else if (draft.type === "telegram") {
     const botToken = draft.botToken.trim();
@@ -212,6 +249,14 @@ export function validateChannelDraft(draft: ChannelDraft): {
     return { errors, name: null, config: null, alertMode: null };
   }
   return { errors, name, config, alertMode: draft.alertMode };
+}
+
+export function discordBotIncomplete(draft: ChannelDraft): boolean {
+  return (
+    draft.type === "discord" &&
+    draft.discordKind === "bot" &&
+    (draft.name.trim() === "" || draft.guildId.trim() === "" || draft.channelId.trim() === "")
+  );
 }
 
 export function alertModeLabel(mode: AlertMode): string {

@@ -40,9 +40,23 @@ export type SlackChannel = ChannelBase & {
   config: { webhook_url: string };
 };
 
+export type DiscordWebhookConfig = { webhook_url: string };
+
+export type DiscordBotConfig = {
+  guild_id: string;
+  guild_name: string;
+  channel_id: string;
+  channel_name: string;
+};
+
+export type DiscordBotWriteConfig = {
+  guild_id: string;
+  channel_id: string;
+};
+
 export type DiscordChannel = ChannelBase & {
   type: "discord";
-  config: { webhook_url: string };
+  config: DiscordWebhookConfig | DiscordBotConfig;
 };
 
 export type MsTeamsChannel = ChannelBase & {
@@ -90,6 +104,7 @@ export type ChannelConfig =
   | EmailChannel["config"]
   | SlackChannel["config"]
   | DiscordChannel["config"]
+  | DiscordBotWriteConfig
   | MsTeamsChannel["config"]
   | TelegramChannel["config"]
   | NtfyChannel["config"]
@@ -132,6 +147,53 @@ function optionalConfigString(
   return value;
 }
 
+function parseDiscordConfig(
+  config: Record<string, unknown>,
+): DiscordWebhookConfig | DiscordBotConfig {
+  const channelId = config.channel_id;
+  if (channelId != null && channelId !== "") {
+    if (typeof channelId !== "string") missing("config.channel_id");
+    return {
+      guild_id: requireString(config, "guild_id"),
+      guild_name: requireString(config, "guild_name"),
+      channel_id: channelId,
+      channel_name: requireString(config, "channel_name"),
+    };
+  }
+  return { webhook_url: requireString(config, "webhook_url") };
+}
+
+function parseIdNameList(
+  value: unknown,
+  key: "guilds" | "channels",
+): { id: string; name: string }[] {
+  if (!isRecord(value)) missing(key);
+  const list = value[key];
+  if (!Array.isArray(list)) missing(key);
+  return list.map((item) => {
+    if (!isRecord(item)) missing(key);
+    const id = requireString(item, "id");
+    const name = requireString(item, "name");
+    if (id.trim() === "" || name.trim() === "") missing(key);
+    return { id, name };
+  });
+}
+
+export function parseDiscordConnect(value: unknown): { url: string } {
+  if (!isRecord(value)) missing("url");
+  const url = requireString(value, "url");
+  if (url.trim() === "") missing("url");
+  return { url };
+}
+
+export function parseDiscordGuilds(value: unknown): { id: string; name: string }[] {
+  return parseIdNameList(value, "guilds");
+}
+
+export function parseDiscordChannels(value: unknown): { id: string; name: string }[] {
+  return parseIdNameList(value, "channels");
+}
+
 function parseChannel(value: unknown): Channel {
   if (!isRecord(value)) missing("channel");
   const type = requireString(value, "type");
@@ -149,12 +211,15 @@ function parseChannel(value: unknown): Channel {
   if (type === "email") {
     return { ...base, type, config: { to: requireString(config, "to") } };
   }
-  if (type === "slack" || type === "discord" || type === "msteams") {
+  if (type === "slack" || type === "msteams") {
     return {
       ...base,
       type,
       config: { webhook_url: requireString(config, "webhook_url") },
     };
+  }
+  if (type === "discord") {
+    return { ...base, type, config: parseDiscordConfig(config) };
   }
   if (type === "telegram") {
     return {

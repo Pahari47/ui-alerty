@@ -1,11 +1,20 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { CheckboxField, SelectField, TextField } from "@/components/ui/field";
-import type { ChannelType } from "@/features/channels/types";
-import type { AlertMode } from "@/features/channels/types";
+import { FieldError, fieldLabelClass } from "@/components/ui/form-field";
+import { Skeleton } from "@/components/ui/skeleton";
+import { discordConnect, listDiscordChannels, listDiscordGuilds } from "@/features/channels/api";
+import type { AlertMode, ChannelType } from "@/features/channels/types";
 import {
   channelTypeLabel,
   type ChannelDraft,
   type ChannelFieldErrors,
 } from "@/features/channels/validation";
+import { ApiError, isAbortError } from "@/lib/api";
+import { messageOf } from "@/lib/use-client-resource";
 
 const ALERT_MODE_OPTIONS: { value: AlertMode; label: string }[] = [
   { value: "down_and_recovery", label: "Down and recovery" },
@@ -107,16 +116,10 @@ export function ChannelFields({
           onChange={(value) => onChange({ to: value })}
         />
       ) : null}
-      {draft.type === "slack" || draft.type === "discord" || draft.type === "msteams" ? (
+      {draft.type === "slack" || draft.type === "msteams" ? (
         <TextField
           id={`${idPrefix}-webhook`}
-          label={
-            draft.type === "discord"
-              ? "Discord incoming webhook URL"
-              : draft.type === "msteams"
-                ? "Microsoft Teams incoming webhook URL"
-                : "Webhook URL"
-          }
+          label={draft.type === "msteams" ? "Microsoft Teams incoming webhook URL" : "Webhook URL"}
           name="webhook_url"
           type="url"
           inputMode="url"
@@ -129,6 +132,34 @@ export function ChannelFields({
           error={errors.webhook_url}
           hint="https URL."
           onChange={(value) => onChange({ webhookUrl: value })}
+        />
+      ) : null}
+      {draft.type === "discord" && draft.discordKind === "webhook" ? (
+        <TextField
+          id={`${idPrefix}-webhook`}
+          label="Discord incoming webhook URL"
+          name="webhook_url"
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={draft.webhookUrl}
+          required
+          disabled={disabled}
+          error={errors.webhook_url}
+          hint="https URL."
+          onChange={(value) => onChange({ webhookUrl: value })}
+        />
+      ) : null}
+      {draft.type === "discord" && draft.discordKind === "bot" ? (
+        <DiscordBotFields
+          idPrefix={idPrefix}
+          guildId={draft.guildId}
+          channelId={draft.channelId}
+          errors={errors}
+          disabled={disabled}
+          onChange={onChange}
         />
       ) : null}
       {draft.type === "telegram" ? (
@@ -301,5 +332,342 @@ export function ChannelFields({
         />
       ) : null}
     </>
+  );
+}
+
+type DirectoryState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; data: { id: string; name: string }[] };
+
+const EMPTY_DIRECTORY: { id: string; name: string }[] = [];
+
+function useDiscordGuilds() {
+  const router = useRouter();
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<DirectoryState>({ status: "loading" });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    listDiscordGuilds(controller.signal)
+      .then((data) => {
+        if (!active) return;
+        setState({ status: "ready", data });
+      })
+      .catch((error: unknown) => {
+        if (!active || isAbortError(error)) return;
+        if (error instanceof ApiError && error.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        setState({
+          status: "error",
+          message: messageOf(error, "Could not load Discord servers. Try again."),
+        });
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [attempt, router]);
+
+  function retry() {
+    setState({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }
+
+  return { state, retry };
+}
+
+function useDiscordChannelList(
+  guildId: string,
+  channelId: string,
+  onChannelMissing: () => void,
+) {
+  const router = useRouter();
+  const channelIdRef = useRef(channelId);
+  const onMissingRef = useRef(onChannelMissing);
+  const [request, setRequest] = useState(0);
+  const [loaded, setLoaded] = useState<{
+    guildId: string;
+    request: number;
+    state: Exclude<DirectoryState, { status: "loading" }>;
+  } | null>(null);
+
+  useEffect(() => {
+    channelIdRef.current = channelId;
+  }, [channelId]);
+
+  useEffect(() => {
+    onMissingRef.current = onChannelMissing;
+  }, [onChannelMissing]);
+
+  useEffect(() => {
+    if (!guildId) return;
+    const controller = new AbortController();
+    let active = true;
+    const requestId = request;
+    const requestedGuild = guildId;
+    listDiscordChannels(guildId, controller.signal)
+      .then((data) => {
+        if (!active) return;
+        setLoaded({
+          guildId: requestedGuild,
+          request: requestId,
+          state: { status: "ready", data },
+        });
+        const selected = channelIdRef.current;
+        if (selected && !data.some((channel) => channel.id === selected)) {
+          onMissingRef.current();
+        }
+      })
+      .catch((error: unknown) => {
+        if (!active || isAbortError(error)) return;
+        if (error instanceof ApiError && error.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        setLoaded({
+          guildId: requestedGuild,
+          request: requestId,
+          state: {
+            status: "error",
+            message: messageOf(error, "Could not load Discord channels. Try again."),
+          },
+        });
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [guildId, request, router]);
+
+  const state: DirectoryState | { status: "idle" } = !guildId
+    ? { status: "idle" }
+    : loaded && loaded.guildId === guildId && loaded.request === request
+      ? loaded.state
+      : { status: "loading" };
+
+  function retry() {
+    setRequest((value) => value + 1);
+  }
+
+  return { state, retry };
+}
+
+function FieldSkeleton({ label, status }: { label: string; status: string }) {
+  return (
+    <div className="flex flex-col gap-1.5" aria-busy="true">
+      <p className={fieldLabelClass}>{label}</p>
+      <Skeleton className="h-11 w-full rounded-md sm:h-9" />
+      <p role="status" className="sr-only">
+        {status}
+      </p>
+    </div>
+  );
+}
+
+function ConnectDiscordButton({
+  describedBy,
+  pending,
+  disabled,
+  onConnect,
+}: {
+  describedBy?: string;
+  pending: boolean;
+  disabled: boolean;
+  onConnect: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      className="self-start"
+      pending={pending}
+      pendingLabel="Connecting"
+      disabled={disabled}
+      aria-describedby={describedBy}
+      onClick={onConnect}
+    >
+      Connect Discord
+    </Button>
+  );
+}
+
+function DiscordBotFields({
+  idPrefix,
+  guildId,
+  channelId,
+  errors,
+  disabled,
+  onChange,
+}: {
+  idPrefix: string;
+  guildId: string;
+  channelId: string;
+  errors: ChannelFieldErrors;
+  disabled: boolean;
+  onChange: (patch: Partial<ChannelDraft>) => void;
+}) {
+  const guilds = useDiscordGuilds();
+  const channels = useDiscordChannelList(guildId, channelId, () => onChange({ channelId: "" }));
+  const [connectPending, setConnectPending] = useState(false);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  const guildRows = guilds.state.status === "ready" ? guilds.state.data : EMPTY_DIRECTORY;
+  const channelRows = channels.state.status === "ready" ? channels.state.data : EMPTY_DIRECTORY;
+  const guildKnown = guildRows.some((guild) => guild.id === guildId);
+  const serverOptions = [{ value: "", label: "Choose a server" }];
+  for (const guild of guildRows) {
+    serverOptions.push({ value: guild.id, label: guild.name });
+  }
+  if (guildId && guilds.state.status === "ready" && !guildKnown) {
+    serverOptions.push({ value: guildId, label: "Selected server" });
+  }
+  const serverValue = serverOptions.some((option) => option.value === guildId) ? guildId : "";
+  const channelKnown = channelRows.some((channel) => channel.id === channelId);
+  const showEmpty = guilds.state.status === "ready" && guildRows.length === 0 && guildId === "";
+  const showServerSelect = guilds.state.status === "ready" && (guildRows.length > 0 || guildId !== "");
+  const emptyId = `${idPrefix}-discord-empty`;
+
+  async function onConnect() {
+    if (connectPending || disabled) return;
+    setConnectPending(true);
+    setConnectError(null);
+    try {
+      const { url } = await discordConnect();
+      window.location.assign(url);
+    } catch (error) {
+      setConnectError(messageOf(error, "Could not connect Discord. Try again."));
+      setConnectPending(false);
+    }
+  }
+
+  function chooseServer(value: string) {
+    onChange({ guildId: value, channelId: "" });
+  }
+
+  const connect = (
+    <ConnectDiscordButton
+      describedBy={showEmpty ? emptyId : undefined}
+      pending={connectPending}
+      disabled={disabled}
+      onConnect={() => {
+        void onConnect();
+      }}
+    />
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      {showEmpty ? (
+        <p id={emptyId} className="max-w-[65ch] text-sm leading-5 text-text-muted">
+          Connect Discord opens Discord to pick a server. Then pick a channel here.
+        </p>
+      ) : null}
+      {connect}
+      <FieldError id={`${idPrefix}-discord-connect-error`} error={connectError ?? undefined} />
+      {guilds.state.status === "loading" ? (
+        <FieldSkeleton label="Server" status="Loading servers" />
+      ) : null}
+      {guilds.state.status === "error" ? (
+        <div className="flex flex-col items-start gap-2">
+          <FieldError id={`${idPrefix}-guilds-error`} error={guilds.state.message} />
+          <Button type="button" variant="secondary" className="self-start" onClick={guilds.retry}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
+      {showServerSelect ? (
+        <SelectField
+          id={`${idPrefix}-guild`}
+          label="Server"
+          name="guild_id"
+          value={serverValue}
+          required
+          disabled={disabled || connectPending}
+          error={errors.guild_id}
+          options={serverOptions}
+          onChange={chooseServer}
+        />
+      ) : null}
+      {guildId ? (
+        <DiscordChannelSelect
+          idPrefix={idPrefix}
+          channelId={channelId}
+          channelKnown={channelKnown}
+          state={channels.state}
+          disabled={disabled || connectPending}
+          error={errors.channel_id}
+          onRetry={channels.retry}
+          onChange={(value) => onChange({ channelId: value })}
+        />
+      ) : showServerSelect ? (
+        <SelectField
+          id={`${idPrefix}-channel`}
+          label="Channel"
+          name="channel_id"
+          value=""
+          required
+          disabled
+          hint="Choose a server to see its channels."
+          options={[{ value: "", label: "Choose a channel" }]}
+          onChange={() => {}}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function DiscordChannelSelect({
+  idPrefix,
+  channelId,
+  channelKnown,
+  state,
+  disabled,
+  error,
+  onRetry,
+  onChange,
+}: {
+  idPrefix: string;
+  channelId: string;
+  channelKnown: boolean;
+  state: DirectoryState | { status: "idle" };
+  disabled: boolean;
+  error?: string;
+  onRetry: () => void;
+  onChange: (value: string) => void;
+}) {
+  if (state.status === "loading" || state.status === "idle") {
+    return <FieldSkeleton label="Channel" status="Loading channels" />;
+  }
+  if (state.status === "error") {
+    return (
+      <div className="flex flex-col items-start gap-2">
+        <p className={fieldLabelClass}>Channel</p>
+        <FieldError id={`${idPrefix}-channels-error`} error={state.message} />
+        <Button type="button" variant="secondary" className="self-start" onClick={onRetry}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+  const options = [
+    { value: "", label: "Choose a channel" },
+    ...state.data.map((channel) => ({ value: channel.id, label: `#${channel.name.replace(/^#/, "")}` })),
+  ];
+  return (
+    <SelectField
+      id={`${idPrefix}-channel`}
+      label="Channel"
+      name="channel_id"
+      value={channelKnown ? channelId : ""}
+      required
+      disabled={disabled}
+      error={error}
+      hint={state.data.length === 0 ? "This server has no channels." : undefined}
+      options={options}
+      onChange={onChange}
+    />
   );
 }

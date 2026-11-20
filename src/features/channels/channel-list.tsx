@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -22,12 +23,13 @@ import {
 import { ChannelGroups } from "@/features/channels/channel-groups";
 import { ChannelFields } from "@/features/channels/channel-fields";
 import { ChannelMark } from "@/features/channels/channel-icons";
-import type { Channel, ChannelType } from "@/features/channels/types";
+import type { Channel, ChannelConfig, ChannelType } from "@/features/channels/types";
 import {
   CHANNEL_FIELDS,
   alertModeLabel,
   channelDraftForType,
   channelTypeLabel,
+  discordBotIncomplete,
   draftFromChannel,
   validateChannelDraft,
   type ChannelDraft,
@@ -63,6 +65,8 @@ const FIELD_ORDER: ChannelField[] = [
   "integration_key",
   "url",
   "secret",
+  "guild_id",
+  "channel_id",
   "alert_mode",
 ];
 
@@ -73,11 +77,85 @@ const typeBoxClass =
 
 type PendingAction = "save" | "toggle" | "test" | "delete";
 
+type DiscordReturn =
+  | { kind: "connected"; guildId: string }
+  | { kind: "denied" }
+  | { kind: "error" };
+
+function readDiscordReturn(params: { get(name: string): string | null }): DiscordReturn | null {
+  const discord = params.get("discord");
+  if (discord === "connected") {
+    const guildId = params.get("guild")?.trim() ?? "";
+    if (!guildId) return { kind: "error" };
+    return { kind: "connected", guildId };
+  }
+  if (discord === "denied") return { kind: "denied" };
+  if (discord === "error") return { kind: "error" };
+  return null;
+}
+
+export function ChannelsPageFallback() {
+  return (
+    <Page>
+      <PageHeader title="Channels" description={CHANNELS_INTRO} />
+      <ChannelGridSkeleton />
+    </Page>
+  );
+}
+
 export function ChannelList() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { state, replace, retry } = useClientResource(listChannels);
   const [createType, setCreateType] = useState<ChannelType | null>(null);
+  const [createGuildId, setCreateGuildId] = useState<string | null>(null);
+  const [discordNotice, setDiscordNotice] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [groupType, setGroupType] = useState<ChannelType | null>(null);
+  const discordReturn = readDiscordReturn(searchParams);
+  const discordReturnKey =
+    discordReturn === null
+      ? ""
+      : discordReturn.kind === "connected"
+        ? `connected:${discordReturn.guildId}`
+        : discordReturn.kind;
+  const [handledReturnKey, setHandledReturnKey] = useState("");
+
+  if (discordReturn && discordReturnKey !== handledReturnKey) {
+    setHandledReturnKey(discordReturnKey);
+    if (discordReturn.kind === "connected") {
+      setCreateGuildId(discordReturn.guildId);
+      setDiscordNotice(null);
+      setCreateType("discord");
+    } else if (discordReturn.kind === "denied") {
+      setCreateGuildId(null);
+      setDiscordNotice("Discord connection was cancelled.");
+      setCreateType("discord");
+    } else {
+      setCreateGuildId(null);
+      setDiscordNotice("Could not connect Discord. Try again.");
+      setCreateType("discord");
+    }
+  } else if (!discordReturn && handledReturnKey !== "") {
+    setHandledReturnKey("");
+  }
+
+  useEffect(() => {
+    if (!discordReturnKey) return;
+    router.replace("/channels", { scroll: false });
+  }, [discordReturnKey, router]);
+
+  function openCreate(type: ChannelType) {
+    setCreateGuildId(null);
+    setDiscordNotice(null);
+    setCreateType(type);
+  }
+
+  function closeCreate() {
+    setCreateType(null);
+    setCreateGuildId(null);
+    setDiscordNotice(null);
+  }
 
   const channels = state.status === "ready" ? state.data : EMPTY_CHANNELS;
 
@@ -107,7 +185,7 @@ export function ChannelList() {
 
   function handleCreated(channel: Channel) {
     upsert(channel);
-    setCreateType(null);
+    closeCreate();
     const editing = channels.find((item) => item.id === editingId);
     if (editing && editing.type === channel.type && groupType !== channel.type) {
       setEditingId(null);
@@ -129,6 +207,11 @@ export function ChannelList() {
   return (
     <Page>
       <PageHeader title="Channels" description={CHANNELS_INTRO} />
+      {discordNotice && createType === null ? (
+        <p role="alert" className="max-w-[65ch] text-sm leading-6 text-text">
+          {discordNotice}
+        </p>
+      ) : null}
       {state.status === "loading" ? <ChannelGridSkeleton /> : null}
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
       {ready ? (
@@ -140,7 +223,7 @@ export function ChannelList() {
                   key={type}
                   type={type}
                   channels={channels.filter((item) => item.type === type)}
-                  onCreate={() => setCreateType(type)}
+                  onCreate={() => openCreate(type)}
                   onEdit={(channel) => setEditingId(channel.id)}
                   onOpenGroup={() => setGroupType(type)}
                   onSave={upsert}
@@ -161,7 +244,7 @@ export function ChannelList() {
                 onSave={upsert}
                 onRemoved={remove}
                 onEdit={(channel) => setEditingId(channel.id)}
-                onAddAnother={() => setCreateType(groupType)}
+                onAddAnother={() => openCreate(groupType)}
               />
             ) : null}
           </Dialog>
@@ -173,7 +256,7 @@ export function ChannelList() {
               onAddAnother={
                 groupType === null
                   ? () => {
-                      setCreateType(editing.type);
+                      openCreate(editing.type);
                     }
                   : undefined
               }
@@ -181,19 +264,25 @@ export function ChannelList() {
               onClose={() => setEditingId(null)}
             />
           ) : null}
-          <Dialog
-            open={createType !== null}
-            title="Create a channel"
-            description={CHANNELS_INTRO}
-            onClose={() => setCreateType(null)}
-            initialFocus="field"
-          >
-            {createType ? (
-              <CreateChannelForm key={createType} type={createType} onCreated={handleCreated} />
-            ) : null}
-          </Dialog>
         </div>
       ) : null}
+      <Dialog
+        open={createType !== null}
+        title="Create a channel"
+        description={CHANNELS_INTRO}
+        onClose={closeCreate}
+        initialFocus="field"
+      >
+        {createType ? (
+          <CreateChannelForm
+            key={`${createType}:${createGuildId ?? ""}`}
+            type={createType}
+            initialGuildId={createType === "discord" ? (createGuildId ?? undefined) : undefined}
+            notice={createType === "discord" ? discordNotice : null}
+            onCreated={handleCreated}
+          />
+        ) : null}
+      </Dialog>
     </Page>
   );
 }
@@ -213,11 +302,16 @@ function ChannelGridSkeleton() {
   );
 }
 
+function discordDestination(channel: Extract<Channel, { type: "discord" }>): string {
+  if ("webhook_url" in channel.config) return channel.config.webhook_url;
+  const name = channel.config.channel_name.replace(/^#/, "");
+  return `#${name} · ${channel.config.guild_name}`;
+}
+
 function destinationOf(channel: Channel): string | null {
   if (channel.type === "email") return channel.config.to;
-  if (channel.type === "slack" || channel.type === "discord" || channel.type === "msteams") {
-    return channel.config.webhook_url;
-  }
+  if (channel.type === "slack" || channel.type === "msteams") return channel.config.webhook_url;
+  if (channel.type === "discord") return discordDestination(channel);
   if (channel.type === "telegram") return channel.config.chat_id;
   if (channel.type === "ntfy") {
     const server = channel.config.server_url.replace(/\/+$/, "");
@@ -225,6 +319,21 @@ function destinationOf(channel: Channel): string | null {
   }
   if (channel.type === "pagerduty" || channel.type === "apprise") return null;
   return channel.config.url;
+}
+
+function destinationMono(channel: Channel): boolean {
+  if (channel.type === "discord") return "webhook_url" in channel.config;
+  return destinationOf(channel) !== null;
+}
+
+function writtenConfig(channel: Channel): ChannelConfig {
+  if (channel.type === "discord" && "channel_id" in channel.config) {
+    return {
+      guild_id: channel.config.guild_id,
+      channel_id: channel.config.channel_id,
+    };
+  }
+  return channel.config;
 }
 
 function focusField(id: string) {
@@ -241,22 +350,32 @@ function firstField(prefix: string, errors: ChannelFieldErrors): string | null {
   if (field === "topic") return `${prefix}-topic`;
   if (field === "token") return `${prefix}-access-token`;
   if (field === "integration_key") return `${prefix}-integration-key`;
+  if (field === "guild_id") return `${prefix}-guild`;
+  if (field === "channel_id") return `${prefix}-channel`;
   if (field === "alert_mode") return `${prefix}-alert-mode`;
   return `${prefix}-${field}`;
 }
 
 function CreateChannelForm({
   type,
+  initialGuildId,
+  notice,
   onCreated,
 }: {
   type: ChannelType;
+  initialGuildId?: string;
+  notice: string | null;
   onCreated: (channel: Channel) => void;
 }) {
   const baseId = useId();
   const notify = useToast();
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
-  const [draft, setDraft] = useState<ChannelDraft>(() => channelDraftForType(type));
+  const [draft, setDraft] = useState<ChannelDraft>(() => {
+    const next = channelDraftForType(type);
+    if (type === "discord" && initialGuildId) next.guildId = initialGuildId;
+    return next;
+  });
   const [errors, setErrors] = useState<ChannelFieldErrors>({});
   const [pending, setPending] = useState(false);
 
@@ -284,6 +403,8 @@ function CreateChannelForm({
       if (keys.includes("integrationKey")) delete cleared.integration_key;
       if (keys.includes("url")) delete cleared.url;
       if (keys.includes("secret")) delete cleared.secret;
+      if (keys.includes("guildId")) delete cleared.guild_id;
+      if (keys.includes("channelId")) delete cleared.channel_id;
       if (keys.includes("alertMode")) delete cleared.alert_mode;
       return cleared;
     });
@@ -337,6 +458,11 @@ function CreateChannelForm({
         void onSubmit(event);
       }}
     >
+      {notice ? (
+        <p role="alert" className="text-sm leading-6 text-text">
+          {notice}
+        </p>
+      ) : null}
       <ChannelFields
         idPrefix={baseId}
         draft={draft}
@@ -345,7 +471,13 @@ function CreateChannelForm({
         lockType
         onChange={patch}
       />
-      <Button type="submit" className="w-full" pending={pending} pendingLabel="Creating channel">
+      <Button
+        type="submit"
+        className="w-full"
+        disabled={discordBotIncomplete(draft)}
+        pending={pending}
+        pendingLabel="Creating channel"
+      >
         Create channel
       </Button>
     </form>
@@ -389,7 +521,7 @@ function useChannelOps(
     try {
       const updated = await updateChannel(channel.id, {
         name: channel.name,
-        config: channel.config,
+        config: writtenConfig(channel),
         enabled: !channel.enabled,
       });
       onSave(updated);
@@ -585,6 +717,14 @@ function ChannelEditor({
 
   function patch(next: Partial<ChannelDraft>) {
     setDraft((current) => ({ ...current, ...next }));
+    if (!("guildId" in next) && !("channelId" in next) && !("name" in next)) return;
+    setErrors((current) => {
+      const cleared = { ...current };
+      if ("name" in next) delete cleared.name;
+      if ("guildId" in next) delete cleared.guild_id;
+      if ("channelId" in next) delete cleared.channel_id;
+      return cleared;
+    });
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -664,6 +804,7 @@ function ChannelEditor({
           <Button
             type="submit"
             className="w-full sm:w-auto"
+            disabled={discordBotIncomplete(draft)}
             pending={pending}
             pendingLabel="Saving"
           >
@@ -730,9 +871,9 @@ function TypeIdentity({
           <p
             className={cx(
               "mt-0.5 truncate text-sm text-text-muted",
-              detailMono ? "font-mono" : "tabular-nums",
+              detailMono ? "font-mono" : undefined,
             )}
-            title={detailMono ? detail : undefined}
+            title={detail}
           >
             {detail}
           </p>
@@ -790,7 +931,7 @@ function SingleChannelBox({
           active={channel.enabled}
           title={label}
           detail={destination}
-          detailMono
+          detailMono={destinationMono(channel)}
           mode={alertModeLabel(channel.alert_mode)}
           editLabel={`Edit ${channel.name}`}
           editDisabled={busy}
@@ -957,7 +1098,13 @@ function ChannelGroupRow({
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-text">{channel.name}</p>
         {destination ? (
-          <p className="mt-0.5 truncate font-mono text-sm text-text-muted" title={destination}>
+          <p
+            className={cx(
+              "mt-0.5 truncate text-sm text-text-muted",
+              destinationMono(channel) && "font-mono",
+            )}
+            title={destination}
+          >
             {destination}
           </p>
         ) : null}
