@@ -59,12 +59,15 @@ export function Landing() {
               <Logo height={32} />
             </Link>
             <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-1">
-              <a href="#how-it-works" className={navLinkClass}>
+              <Link href="/#how-it-works" className={navLinkClass}>
                 How it works
-              </a>
-              <a href="#alerts" className={navLinkClass}>
+              </Link>
+              <Link href="/#alerts" className={navLinkClass}>
                 Alerts
-              </a>
+              </Link>
+              <Link href="/pricing" className={navLinkClass}>
+                Pricing
+              </Link>
               <Link href="/login" className={navLinkClass}>
                 Log in
               </Link>

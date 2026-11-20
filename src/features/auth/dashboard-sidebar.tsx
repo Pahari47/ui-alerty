@@ -190,29 +190,36 @@ export function DashboardSidebar({
         <Link
           href="/monitors"
           aria-label="Alerty"
-          className="flex min-h-11 shrink-0 items-center rounded-md"
+          className="flex min-h-11 w-16 shrink items-center overflow-hidden rounded-md sm:w-auto sm:shrink-0"
         >
           <Logo height={28} alt="" priority />
         </Link>
-        <div className="ml-auto flex min-w-0 items-center">
+        <div className="ml-auto flex min-w-0 flex-1 items-center justify-end">
           <ThemeToggle />
+          {shownName ? (
+            <span
+              title={userName}
+              className="min-w-16 shrink truncate px-1.5 text-sm font-medium text-text"
+            >
+              {shownName}
+            </span>
+          ) : null}
+          {planName.trim() !== "MAX" ? (
+            <Link
+              href="/pricing"
+              className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-sm font-medium text-accent transition-colors duration-150 hover:text-accent-hover"
+            >
+              Upgrade
+            </Link>
+          ) : null}
           <AccountMenu
             label="Account"
-            className="min-w-0 max-w-full"
+            className="shrink-0"
             panelClassName="top-full right-0 mt-1 w-[260px]"
             trigger={(menuOpen) => (
               <>
                 <span className="sr-only">{userName.trim() ? userName : "Account"}</span>
                 <AccountMark name={userName} pictureUrl={pictureUrl} />
-                {shownName ? (
-                  <span
-                    aria-hidden="true"
-                    title={userName}
-                    className="min-w-0 truncate text-sm font-medium text-text"
-                  >
-                    {shownName}
-                  </span>
-                ) : null}
                 <ChevronDown
                   aria-hidden="true"
                   className={cx(
