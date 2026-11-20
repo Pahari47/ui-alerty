@@ -2,9 +2,9 @@
 
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ChevronRight, Circle, FolderMinus, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Circle, Pencil, Plus, Trash2 } from "lucide-react";
+import { BlipEmpty } from "@/components/ui/blip-empty";
 import { Button } from "@/components/ui/button";
-import { CodeRow } from "@/components/ui/code-row";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cx } from "@/components/ui/cx";
 import { Dialog } from "@/components/ui/dialog";
@@ -14,12 +14,12 @@ import { TextField } from "@/components/ui/field";
 import { IconButton } from "@/components/ui/icon-button";
 import { Page, PageHeader } from "@/components/ui/page";
 import { StatusBadge, StatusIndicator } from "@/components/ui/status-indicator";
-import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
-import { useToast } from "@/components/ui/toast";
+import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
-import { deleteMonitor, listMonitors, updateMonitor } from "@/features/monitors/api";
+import { deleteMonitor, listMonitors } from "@/features/monitors/api";
 import { runningStatusLabel } from "@/features/monitors/format";
 import type { Monitor } from "@/features/monitors/types";
 import {
@@ -71,19 +71,6 @@ export function ProjectList() {
     });
   }
 
-  function saveMonitor(monitor: Monitor) {
-    replace((current) => {
-      if (current.status !== "ready") return current;
-      return {
-        status: "ready",
-        data: {
-          ...current.data,
-          monitors: current.data.monitors.map((item) => (item.id === monitor.id ? monitor : item)),
-        },
-      };
-    });
-  }
-
   function removeMonitor(id: string) {
     replace((current) => {
       if (current.status !== "ready") return current;
@@ -98,14 +85,15 @@ export function ProjectList() {
   }
 
   const ready = state.status === "ready";
+  const hasProjects = state.status === "ready" && state.data.projects.length > 0;
 
   return (
     <Page>
       <PageHeader
         title="Projects"
-        description="Group monitors under a client name. A project is optional."
+        description="Group monitors under a client name."
         actions={
-          ready ? (
+          hasProjects ? (
             <Button type="button" onClick={() => setCreateOpen(true)}>
               <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
               Create project
@@ -124,7 +112,6 @@ export function ProjectList() {
           onCreateClose={() => setCreateOpen(false)}
           onSave={save}
           onDelete={remove}
-          onMonitor={saveMonitor}
           onMonitorDelete={removeMonitor}
           onCreated={() => {
             notify?.("Project created");
@@ -143,7 +130,6 @@ function ProjectListReady({
   onCreateClose,
   onSave,
   onDelete,
-  onMonitor,
   onMonitorDelete,
   onCreated,
 }: {
@@ -154,7 +140,6 @@ function ProjectListReady({
   onCreateClose: () => void;
   onSave: (project: Project) => void;
   onDelete: (id: string) => void;
-  onMonitor: (monitor: Monitor) => void;
   onMonitorDelete: (id: string) => void;
   onCreated: () => void;
 }) {
@@ -170,15 +155,10 @@ function ProjectListReady({
   return (
     <div className="flex min-w-0 flex-col gap-6">
       {projects.length === 0 ? (
-        <EmptyState
-          title="No projects yet"
-          description="Create a project when a client needs its own badge and monitor group."
-          action={
-            <Button type="button" onClick={onCreateOpen}>
-              <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              Create project
-            </Button>
-          }
+        <BlipEmpty
+          title="Nothing here but me. Create a project already!"
+          cta={{ label: "Create project", onClick: onCreateOpen }}
+          mood="bored"
         />
       ) : (
         <>
@@ -212,7 +192,6 @@ function ProjectListReady({
                     projectMonitors={monitors.filter((monitor) => monitor.project_id === project.id)}
                     onSave={onSave}
                     onDelete={onDelete}
-                    onMonitor={onMonitor}
                     onMonitorDelete={onMonitorDelete}
                   />
                 ))}
@@ -224,7 +203,7 @@ function ProjectListReady({
       <Dialog
         open={createOpen}
         title="Create a project"
-        description="A client name. Projects are optional."
+        description="A client name for a group of monitors."
         onClose={onCreateClose}
         initialFocus="field"
       >
@@ -242,10 +221,10 @@ function ProjectListReady({
 
 function CreateProjectForm({ onCreated }: { onCreated: (project: Project) => void }) {
   const baseId = useId();
+  const notify = useToast();
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const [name, setName] = useState("");
-  const [error, setError] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
   const [pending, setPending] = useState(false);
 
@@ -263,19 +242,16 @@ function CreateProjectForm({ onCreated }: { onCreated: (project: Project) => voi
     const trimmed = name.trim();
     if (!trimmed) {
       setFieldError("Enter a name.");
-      setError(null);
       document.getElementById(`${baseId}-name`)?.focus();
       return;
     }
     if (trimmed.length > 200) {
       setFieldError("Name must be between 1 and 200 characters.");
-      setError(null);
       return;
     }
 
     pendingRef.current = true;
     setPending(true);
-    setError(null);
     setFieldError(undefined);
     const request = requestRef.current + 1;
     requestRef.current = request;
@@ -290,7 +266,7 @@ function CreateProjectForm({ onCreated }: { onCreated: (project: Project) => voi
       if (request !== requestRef.current) return;
       const described = applyApiError(caught, ["name"]);
       setFieldError(described.fields.name);
-      setError(described.form);
+      notifyFormError(notify, described.form, described.fields, "Could not create this project.");
       if (described.fields.name) document.getElementById(`${baseId}-name`)?.focus();
       pendingRef.current = false;
       setPending(false);
@@ -305,7 +281,6 @@ function CreateProjectForm({ onCreated }: { onCreated: (project: Project) => voi
         void onSubmit(event);
       }}
     >
-      <FormAlert message={error} />
       <TextField
         id={`${baseId}-name`}
         label="Name"
@@ -317,7 +292,7 @@ function CreateProjectForm({ onCreated }: { onCreated: (project: Project) => voi
         disabled={pending}
         placeholder="Northwind"
         error={fieldError}
-        hint="A client name. Projects are optional."
+        hint="A client name for a group of monitors."
         onChange={(value) => {
           setName(value);
           setFieldError(undefined);
@@ -362,7 +337,6 @@ function ProjectRow({
   projectMonitors,
   onSave,
   onDelete,
-  onMonitor,
   onMonitorDelete,
 }: {
   project: Project;
@@ -370,17 +344,16 @@ function ProjectRow({
   projectMonitors: Monitor[];
   onSave: (project: Project) => void;
   onDelete: (id: string) => void;
-  onMonitor: (monitor: Monitor) => void;
   onMonitorDelete: (id: string) => void;
 }) {
   const baseId = useId();
   const monitorsId = useId();
+  const notify = useToast();
   const pendingRef = useRef(false);
   const [open, setOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const [name, setName] = useState(project.name);
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
-  const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<"save" | "delete" | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const monitorCount = projectMonitors.length;
@@ -396,7 +369,6 @@ function ProjectRow({
   function openRename() {
     setName(project.name);
     setFieldError(undefined);
-    setError(null);
     setRenameOpen(true);
   }
 
@@ -406,25 +378,21 @@ function ProjectRow({
     const trimmed = name.trim();
     if (!trimmed) {
       setFieldError("Enter a name.");
-      setError(null);
       document.getElementById(`${baseId}-name`)?.focus();
       return;
     }
     if (trimmed.length > 200) {
       setFieldError("Name must be between 1 and 200 characters.");
-      setError(null);
       return;
     }
     if (trimmed === project.name) {
       setFieldError(undefined);
-      setError(null);
       setRenameOpen(false);
       return;
     }
 
     pendingRef.current = true;
     setPending("save");
-    setError(null);
     try {
       const updated = await renameProject(project.id, trimmed);
       setName(updated.name);
@@ -434,7 +402,7 @@ function ProjectRow({
     } catch (caught) {
       const described = applyApiError(caught, ["name"]);
       setFieldError(described.fields.name);
-      setError(described.form ?? messageOf(caught, "Could not rename this project."));
+      notifyFormError(notify, described.form, described.fields, messageOf(caught, "Could not rename this project."));
     } finally {
       pendingRef.current = false;
       setPending(null);
@@ -445,12 +413,11 @@ function ProjectRow({
     if (pendingRef.current) return;
     pendingRef.current = true;
     setPending("delete");
-    setError(null);
     try {
       await deleteProject(project.id);
       onDelete(project.id);
     } catch (caught) {
-      setError(messageOf(caught, "Could not delete this project. Try again."));
+      notify?.error(messageOf(caught, "Could not delete this project. Try again."));
       setDeleteOpen(false);
       pendingRef.current = false;
       setPending(null);
@@ -500,14 +467,6 @@ function ProjectRow({
             </IconButton>
           </div>
         </div>
-        {error && !renameOpen ? <FormAlert message={error} /> : null}
-        <CodeRow label="Badge" code={project.badge_url} appearance="light" />
-        <div className="flex min-w-0 flex-col gap-2">
-          <CodeRow label="Ping key" code={project.ping_key} appearance="light" />
-          <p className="text-sm leading-6 text-text-muted">
-            A job can ping /ping/{"{ping key}"}/{"{slug}"}.
-          </p>
-        </div>
       </div>
       <div
         id={monitorsId}
@@ -525,8 +484,6 @@ function ProjectRow({
                 key={monitor.id}
                 monitor={monitor}
                 divided={index > 0}
-                projectName={project.name}
-                onMonitor={onMonitor}
                 onMonitorDelete={onMonitorDelete}
               />
             ))}
@@ -536,7 +493,7 @@ function ProjectRow({
       <ConfirmDialog
         open={deleteOpen}
         title={`Delete ${project.name}?`}
-        description="Monitors in this project become ungrouped."
+        description="If this project still has monitors, move or delete them first."
         confirmLabel="Delete project"
         pendingLabel="Deleting"
         pending={pending === "delete"}
@@ -563,7 +520,6 @@ function ProjectRow({
             void onSubmit(event);
           }}
         >
-          <FormAlert message={error} />
           <TextField
             id={`${baseId}-name`}
             label="Name"
@@ -591,24 +547,18 @@ function ProjectRow({
 function ProjectMonitorRow({
   monitor,
   divided,
-  projectName,
-  onMonitor,
   onMonitorDelete,
 }: {
   monitor: Monitor;
   divided: boolean;
-  projectName: string;
-  onMonitor: (monitor: Monitor) => void;
   onMonitorDelete: (id: string) => void;
 }) {
+  const notify = useToast();
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
-  const [pending, setPending] = useState<"remove" | "delete" | null>(null);
-  const [removeOpen, setRemoveOpen] = useState(false);
+  const [pending, setPending] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const label = runningStatusLabel(monitor.status, monitor.running);
-  const busy = pending !== null;
 
   useLayoutEffect(() => {
     return () => {
@@ -616,34 +566,10 @@ function ProjectMonitorRow({
     };
   }, []);
 
-  async function onConfirmRemove() {
-    if (pendingRef.current) return;
-    pendingRef.current = true;
-    setPending("remove");
-    setError(null);
-    const request = requestRef.current + 1;
-    requestRef.current = request;
-    try {
-      const updated = await updateMonitor(monitor.id, { project_id: null });
-      if (request !== requestRef.current) return;
-      onMonitor(updated);
-      setRemoveOpen(false);
-      pendingRef.current = false;
-      setPending(null);
-    } catch (caught) {
-      if (request !== requestRef.current) return;
-      setError(messageOf(caught, "Could not remove this monitor from the project. Try again."));
-      setRemoveOpen(false);
-      pendingRef.current = false;
-      setPending(null);
-    }
-  }
-
   async function onConfirmDelete() {
     if (pendingRef.current) return;
     pendingRef.current = true;
-    setPending("delete");
-    setError(null);
+    setPending(true);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
@@ -652,13 +578,13 @@ function ProjectMonitorRow({
       onMonitorDelete(monitor.id);
       setDeleteOpen(false);
       pendingRef.current = false;
-      setPending(null);
+      setPending(false);
     } catch (caught) {
       if (request !== requestRef.current) return;
-      setError(messageOf(caught, "Could not delete this monitor. Try again."));
+      notify?.error(messageOf(caught, "Could not delete this monitor. Try again."));
       setDeleteOpen(false);
       pendingRef.current = false;
-      setPending(null);
+      setPending(false);
     }
   }
 
@@ -667,7 +593,7 @@ function ProjectMonitorRow({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <Link
-            href={`/monitors/${monitor.id}`}
+            href={`/monitors/${monitor.ping_token}`}
             className="min-w-0 text-sm font-medium break-words text-text underline-offset-2 hover:underline"
           >
             {monitor.name}
@@ -676,21 +602,10 @@ function ProjectMonitorRow({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <IconButton
-            label={`Remove ${monitor.name} from ${projectName}`}
-            disabled={busy}
-            onClick={() => {
-              setError(null);
-              setRemoveOpen(true);
-            }}
-          >
-            <FolderMinus aria-hidden="true" className="size-4" strokeWidth={1.75} />
-          </IconButton>
-          <IconButton
             label={`Delete ${monitor.name}`}
             className="text-destructive"
-            disabled={busy}
+            disabled={pending}
             onClick={() => {
-              setError(null);
               setDeleteOpen(true);
             }}
           >
@@ -698,36 +613,17 @@ function ProjectMonitorRow({
           </IconButton>
         </div>
       </div>
-      {error ? (
-        <div className="pt-2">
-          <FormAlert message={error} />
-        </div>
-      ) : null}
-      <ConfirmDialog
-        open={removeOpen}
-        title={`Remove ${monitor.name} from ${projectName}?`}
-        description="The monitor stays, ungrouped."
-        confirmLabel="Remove from project"
-        pendingLabel="Removing"
-        pending={pending === "remove"}
-        onConfirm={() => {
-          void onConfirmRemove();
-        }}
-        onClose={() => {
-          if (pending !== "remove") setRemoveOpen(false);
-        }}
-      />
       <ConfirmDialog
         open={deleteOpen}
         title="Delete this monitor? Its ping URL will stop working."
         confirmLabel="Delete monitor"
         pendingLabel="Deleting"
-        pending={pending === "delete"}
+        pending={pending}
         onConfirm={() => {
           void onConfirmDelete();
         }}
         onClose={() => {
-          if (pending !== "delete") setDeleteOpen(false);
+          if (!pending) setDeleteOpen(false);
         }}
       />
     </li>

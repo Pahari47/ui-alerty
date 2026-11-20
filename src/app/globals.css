@@ -13,6 +13,7 @@
   --text: #1A1A1A;
   --text-muted: #5F5F5F;
   --text-subtle: #6B6B6B;
+  --placeholder: #C8C4BC;
   --brand: #264F33;
   --brand-hover: #1E3F29;
   --brand-text: #264F33;
@@ -24,12 +25,22 @@
   --up-soft: #E3F4E8;
   --danger: #C0392B;
   --danger-soft: #F8E4E1;
+  /* --danger on --danger-soft is 4.45:1, under AA for 14px button text. */
+  --danger-on-soft: #A93226;
   --warning: #B7791F;
   --warning-soft: #F8EED4;
   --pending: #5F5F5F;
   --pending-soft: #F1EFEC;
   --code-bg: #2A2726;
   --code-text: #F4F1EE;
+  --blip-shine: #E8F5EC;
+  --blip-shade: #1A3A26;
+  --blip-eye: #F4F7F4;
+  --blip-pupil: #1C2B22;
+  --blip-lid: #173224;
+  --night-sclera: var(--bg);
+  --night-pupil: var(--text);
+  --night-blip: color-mix(in srgb, var(--brand) 74%, var(--bg) 26%);
 
   --color-bg: var(--bg);
   --color-paper: var(--bg);
@@ -55,6 +66,7 @@
   --color-muted-foreground: var(--text-muted);
   --color-paused: var(--text-muted);
   --color-text-subtle: var(--text-subtle);
+  --color-placeholder: var(--placeholder);
   --color-accent: var(--brand);
   --color-blaze: var(--brand);
   --color-primary: var(--brand);
@@ -71,6 +83,7 @@
   --color-down: var(--danger);
   --color-destructive: var(--danger);
   --color-down-soft: var(--danger-soft);
+  --color-danger-on-soft: var(--danger-on-soft);
   --color-warning: var(--warning);
   --color-new: var(--warning);
   --color-warning-soft: var(--warning-soft);
@@ -78,6 +91,11 @@
   --color-pending-soft: var(--pending-soft);
   --color-code-bg: var(--code-bg);
   --color-code-text: var(--code-text);
+  --color-blip-shine: var(--blip-shine);
+  --color-blip-shade: var(--blip-shade);
+  --color-blip-eye: var(--blip-eye);
+  --color-blip-pupil: var(--blip-pupil);
+  --color-blip-lid: var(--blip-lid);
 }
 
 :root[data-theme="dark"] {
@@ -90,6 +108,7 @@
   --text: #ECEFEA;
   --text-muted: #9AA59D;
   --text-subtle: #8E9992;
+  --placeholder: #5A645D;
   --brand: #3F8F5B;
   --brand-hover: #4FA46C;
   --brand-text: #6CC38A;
@@ -101,12 +120,21 @@
   --up-soft: #16291D;
   --danger: #F06B5B;
   --danger-soft: #2C1816;
+  --danger-on-soft: #F06B5B;
   --warning: #E3B04B;
   --warning-soft: #2A2416;
   --pending: #9AA59D;
   --pending-soft: #141A16;
   --code-bg: #0A0D0B;
   --code-text: #ECEFEA;
+  --blip-shine: #9ED4B4;
+  --blip-shade: #13261C;
+  --blip-eye: #F4F7F4;
+  --blip-pupil: #14211A;
+  --blip-lid: #1B3A2A;
+  --night-sclera: var(--text);
+  --night-pupil: var(--bg);
+  --night-blip: color-mix(in srgb, var(--brand) 34%, var(--brand-text) 66%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -120,6 +148,7 @@
     --text: #ECEFEA;
     --text-muted: #9AA59D;
     --text-subtle: #8E9992;
+    --placeholder: #5A645D;
     --brand: #3F8F5B;
     --brand-hover: #4FA46C;
     --brand-text: #6CC38A;
@@ -131,12 +160,21 @@
     --up-soft: #16291D;
     --danger: #F06B5B;
     --danger-soft: #2C1816;
+    --danger-on-soft: #F06B5B;
     --warning: #E3B04B;
     --warning-soft: #2A2416;
     --pending: #9AA59D;
     --pending-soft: #141A16;
     --code-bg: #0A0D0B;
     --code-text: #ECEFEA;
+    --blip-shine: #9ED4B4;
+    --blip-shade: #13261C;
+    --blip-eye: #F4F7F4;
+    --blip-pupil: #14211A;
+    --blip-lid: #1B3A2A;
+    --night-sclera: var(--text);
+    --night-pupil: var(--bg);
+    --night-blip: color-mix(in srgb, var(--brand) 34%, var(--brand-text) 66%);
   }
 }
 
@@ -183,6 +221,7 @@
   --color-muted-foreground: var(--text-muted);
   --color-paused: var(--text-muted);
   --color-text-subtle: var(--text-subtle);
+  --color-placeholder: var(--placeholder);
 
   --color-accent: var(--brand);
   --color-blaze: var(--brand);
@@ -202,6 +241,7 @@
   --color-down: var(--danger);
   --color-destructive: var(--danger);
   --color-down-soft: var(--danger-soft);
+  --color-danger-on-soft: var(--danger-on-soft);
   --color-warning: var(--warning);
   --color-new: var(--warning);
   --color-warning-soft: var(--warning-soft);
@@ -209,6 +249,11 @@
   --color-pending-soft: var(--pending-soft);
   --color-code-bg: var(--code-bg);
   --color-code-text: var(--code-text);
+  --color-blip-shine: var(--blip-shine);
+  --color-blip-shade: var(--blip-shade);
+  --color-blip-eye: var(--blip-eye);
+  --color-blip-pupil: var(--blip-pupil);
+  --color-blip-lid: var(--blip-lid);
 
   --default-border-color: var(--border);
 }

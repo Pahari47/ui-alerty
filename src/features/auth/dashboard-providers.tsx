@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import { ToastProvider } from "@/components/ui/toast";
 import { cx } from "@/components/ui/cx";
 import type { AuthSession } from "@/features/auth/types";
 
@@ -22,9 +21,7 @@ export function DashboardProviders({
 }) {
   return (
     <SessionContext.Provider value={session}>
-      <div className={cx(fontClassName, "min-h-dvh bg-bg text-text antialiased")}>
-        <ToastProvider>{children}</ToastProvider>
-      </div>
+      <div className={cx(fontClassName, "min-h-dvh bg-bg text-text antialiased")}>{children}</div>
     </SessionContext.Provider>
   );
 }

@@ -3,6 +3,7 @@
 import { useId, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
+import { cx } from "@/components/ui/cx";
 import { IconButton } from "@/components/ui/icon-button";
 
 export function Dialog({
@@ -13,6 +14,7 @@ export function Dialog({
   children,
   initialFocus = "cancel",
   dismissible = true,
+  layout = "form",
 }: {
   open: boolean;
   title: string;
@@ -21,6 +23,7 @@ export function Dialog({
   children: ReactNode;
   initialFocus?: "field" | "cancel";
   dismissible?: boolean;
+  layout?: "form" | "confirm";
 }) {
   const titleId = useId();
   const descriptionId = useId();
@@ -37,7 +40,12 @@ export function Dialog({
         <DialogPrimitive.Content
           aria-labelledby={titleId}
           aria-describedby={description ? descriptionId : undefined}
-          className="fixed top-1/2 left-1/2 z-50 max-h-[min(40rem,calc(100dvh-2rem))] w-[min(40rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-surface text-text shadow-md"
+          className={cx(
+            "fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-lg border border-border bg-surface text-text shadow-md",
+            layout === "confirm"
+              ? "max-h-[min(32rem,calc(100dvh-2rem))] w-[min(24rem,calc(100vw-2rem))]"
+              : "max-h-[min(40rem,calc(100dvh-2rem))] w-[min(40rem,calc(100vw-2rem))]",
+          )}
           onOpenAutoFocus={(event) => {
             const root = event.currentTarget as HTMLElement;
             const selector =
@@ -59,25 +67,44 @@ export function Dialog({
             if (!dismissible) event.preventDefault();
           }}
         >
-          <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border bg-surface px-5 py-4">
-            <div className="min-w-0">
+          {layout === "confirm" ? (
+            <div className="px-5 py-5">
               <DialogPrimitive.Title id={titleId} className="text-base font-semibold text-text">
                 {title}
               </DialogPrimitive.Title>
               {description ? (
                 <DialogPrimitive.Description
                   id={descriptionId}
-                  className="mt-1 text-sm leading-6 text-text-muted"
+                  className="mt-1 text-sm leading-5 text-text-muted"
                 >
                   {description}
                 </DialogPrimitive.Description>
               ) : null}
+              <div className="mt-4">{children}</div>
             </div>
-            <IconButton label="Close" disabled={!dismissible} onClick={onClose}>
-              <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
-            </IconButton>
-          </div>
-          <div className="px-5 py-4">{children}</div>
+          ) : (
+            <>
+              <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border bg-surface px-5 py-4">
+                <div className="min-w-0">
+                  <DialogPrimitive.Title id={titleId} className="text-base font-semibold text-text">
+                    {title}
+                  </DialogPrimitive.Title>
+                  {description ? (
+                    <DialogPrimitive.Description
+                      id={descriptionId}
+                      className="mt-1 text-sm leading-6 text-text-muted"
+                    >
+                      {description}
+                    </DialogPrimitive.Description>
+                  ) : null}
+                </div>
+                <IconButton label="Close" disabled={!dismissible} onClick={onClose}>
+                  <X aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                </IconButton>
+              </div>
+              <div className="px-5 py-4">{children}</div>
+            </>
+          )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

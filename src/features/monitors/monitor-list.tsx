@@ -2,8 +2,9 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown, ListFilter, Plus, X } from "lucide-react";
+import { ChevronLeft, ListFilter, Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { BlipEmpty } from "@/components/ui/blip-empty";
 import { Button } from "@/components/ui/button";
 import { cx } from "@/components/ui/cx";
 import {
@@ -18,7 +19,6 @@ import {
 } from "@/components/ui/data-table";
 import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SelectField } from "@/components/ui/field";
 import { Menu } from "@/components/ui/menu";
 import { Page, PageHeader } from "@/components/ui/page";
 import { StatusIndicator } from "@/components/ui/status-indicator";
@@ -29,9 +29,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useClientResource } from "@/lib/use-client-resource";
 import { listChannelGroups, listChannels } from "@/features/channels/api";
 import { ChannelMark } from "@/features/channels/channel-icons";
-import type { Channel, ChannelGroup } from "@/features/channels/types";
+import type { Channel, ChannelGroup, ChannelType } from "@/features/channels/types";
 import { listMonitors } from "@/features/monitors/api";
-import { CopySnippet } from "@/features/monitors/copy-snippet";
 import { channelSelected } from "@/features/monitors/monitor-channels";
 import { CreateMonitorForm } from "@/features/monitors/create-monitor-form";
 import { cronPlainEnglish, intervalInWords, runningStatusLabel, statusLabel } from "@/features/monitors/format";
@@ -50,16 +49,14 @@ type ScheduleFilter = "interval" | "cron";
 
 const COUNT_ORDER: MonitorStatus[] = ["up", "down", "new", "paused"];
 
-const STATUS_OPTIONS: Array<{ value: "" | MonitorStatus; label: string }> = [
-  { value: "", label: "All statuses" },
-  { value: "up", label: "Up" },
-  { value: "down", label: "Down" },
-  { value: "new", label: "New" },
-  { value: "paused", label: "Paused" },
+const STATUS_OPTIONS: Array<{ value: MonitorStatus; label: string; tone: MonitorStatus }> = [
+  { value: "up", label: "Up", tone: "up" },
+  { value: "down", label: "Down", tone: "down" },
+  { value: "new", label: "New", tone: "new" },
+  { value: "paused", label: "Paused", tone: "paused" },
 ];
 
-const SCHEDULE_OPTIONS: Array<{ value: "" | ScheduleFilter; label: string }> = [
-  { value: "", label: "Any schedule" },
+const SCHEDULE_OPTIONS: Array<{ value: ScheduleFilter; label: string }> = [
   { value: "interval", label: "Interval" },
   { value: "cron", label: "Cron" },
 ];
@@ -95,14 +92,6 @@ function distinctTags(monitors: readonly Monitor[]): string[] {
   return [...tags].sort((left, right) => left.localeCompare(right));
 }
 
-function badgeUrlForTag(monitors: readonly Monitor[], tag: string): string | null {
-  for (const monitor of monitors) {
-    const match = monitor.tag_badges.find((item) => item.tag === tag);
-    if (match?.badge_url) return match.badge_url;
-  }
-  return null;
-}
-
 function monitorsInOrder(monitors: Monitor[], projects: Project[]): Monitor[] {
   return groupMonitors(monitors, projects).flatMap((section) => section.monitors);
 }
@@ -121,6 +110,7 @@ export function MonitorList() {
   const [createOpen, setCreateOpen] = useState(false);
   const groups = groupsState.status === "ready" ? groupsState.data : [];
   const ready = state.status === "ready";
+  const hasMonitors = state.status === "ready" && state.data.monitors.length > 0;
 
   return (
     <Page>
@@ -128,7 +118,7 @@ export function MonitorList() {
         title="Monitors"
         description="Heartbeats Alerty is watching. A missed ping marks the monitor down."
         actions={
-          ready ? (
+          hasMonitors ? (
             <Button type="button" onClick={() => setCreateOpen(true)}>
               <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
               Create monitor
@@ -221,22 +211,16 @@ function MonitorListReady({
     tag !== "" ||
     needle.length > 0 ||
     projectId !== null;
-  const tagBadgeUrl = tag ? badgeUrlForTag(monitors, tag) : null;
   const projectName = projectId ? projects.find((project) => project.id === projectId)?.name : undefined;
   const channelChipLabel = selectedChannel?.name ?? (channelId ? "Unknown channel" : "");
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
       {monitors.length === 0 ? (
-        <EmptyState
-          title="No monitors yet"
-          description="Create a monitor, then paste its ping command into the job you want watched."
-          action={
-            <Button type="button" onClick={onCreateOpen}>
-              <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              Create monitor
-            </Button>
-          }
+        <BlipEmpty
+          title="Flatline. Add a monitor and give me a pulse."
+          cta={{ label: "Add monitor", onClick: onCreateOpen }}
+          mood="flatlined"
         />
       ) : (
         <>
@@ -284,7 +268,6 @@ function MonitorListReady({
               {projectName ? `Showing monitors in ${projectName}.` : "No monitors belong to that project."}
             </p>
           ) : null}
-          {tagBadgeUrl ? <CopySnippet label={`Badge for ${tag}`} code={tagBadgeUrl} compact /> : null}
           {filtered.length === 0 ? (
             <EmptyState
               title="No matching monitors"
@@ -357,13 +340,12 @@ function StatusStrip({
       <div
         role="group"
         aria-label="Monitor status"
-        className="grid min-w-[36rem] grid-cols-5 rounded-lg border border-dashed border-border bg-surface"
+        className="grid min-w-[36rem] grid-cols-5 overflow-hidden rounded-lg border border-dashed border-border bg-surface"
       >
         {segments.map((segment, index) => (
           <StatusSegment
             key={segment.key}
             index={index}
-            last={segments.length - 1}
             label={segment.label}
             value={segment.value}
             pressed={segment.pressed}
@@ -376,16 +358,8 @@ function StatusStrip({
   );
 }
 
-function segmentBleed(index: number, last: number): string {
-  if (index === 0 && last === 0) return "inset-x-1.5";
-  if (index === 0) return "left-1.5 -right-2.5";
-  if (index === last) return "-left-2.5 right-1.5";
-  return "-inset-x-2.5";
-}
-
 function StatusSegment({
   index,
-  last,
   label,
   value,
   pressed,
@@ -393,7 +367,6 @@ function StatusSegment({
   onClick,
 }: {
   index: number;
-  last: number;
   label: ReactNode;
   value: number;
   pressed: boolean;
@@ -406,8 +379,7 @@ function StatusSegment({
       aria-pressed={toggle ? pressed : undefined}
       className={cx(
         "group relative flex min-h-16 w-full cursor-pointer flex-col items-start justify-center gap-1 px-3 py-3 text-left sm:px-4",
-        "hover:z-10 focus-visible:z-20",
-        pressed && "z-10",
+        "focus-visible:z-20",
         index > 0 && "border-l border-solid border-border/70",
       )}
       onClick={onClick}
@@ -415,9 +387,8 @@ function StatusSegment({
       <span
         aria-hidden="true"
         className={cx(
-          "pointer-events-none absolute top-1.5 bottom-1.5 rounded-md motion-reduce:transition-none",
+          "pointer-events-none absolute inset-1.5 rounded-md motion-reduce:transition-none",
           "transition-colors duration-150",
-          segmentBleed(index, last),
           pressed ? "bg-surface-muted" : "bg-transparent group-hover:bg-surface-muted",
         )}
       />
@@ -515,21 +486,19 @@ function MonitorFilterMenu({
   onChannel: (value: string) => void;
   onTag: (value: string) => void;
 }) {
-  const statusId = useId();
-  const scheduleId = useId();
-  const channelFieldId = useId();
-  const tagFieldId = useId();
-  const channelOptions = [
-    { value: "", label: "Any channel" },
-    ...channels.map((channel) => ({ value: channel.id, label: channel.name })),
-  ];
+  const channelOptions: {
+    value: string;
+    label: string;
+    channelType?: ChannelType;
+  }[] = channels.map((channel) => ({
+    value: channel.id,
+    label: channel.name,
+    channelType: channel.type,
+  }));
   if (channelId && !channels.some((channel) => channel.id === channelId)) {
     channelOptions.push({ value: channelId, label: "Unknown channel" });
   }
-  const tagOptions = [
-    { value: "", label: "Any tag" },
-    ...tags.map((item) => ({ value: item, label: item })),
-  ];
+  const tagOptions = tags.map((item) => ({ value: item, label: item }));
   if (tag && !tags.includes(tag)) {
     tagOptions.push({ value: tag, label: tag });
   }
@@ -538,60 +507,111 @@ function MonitorFilterMenu({
     <Menu
       label="Filter monitors"
       popup="dialog"
-      fitViewport
       className="shrink-0"
       triggerClassName="border border-border bg-surface px-2.5"
-      panelClassName="right-0 w-72 max-w-[calc(100vw-2rem)] p-3"
-      trigger={(open) => (
+      panelClassName="right-0 !min-w-0 w-max overflow-visible p-0.5"
+      trigger={() => (
         <>
-          <ChevronDown
-            aria-hidden="true"
-            className={cx(
-              "size-4 shrink-0 text-text-muted motion-safe:transition-transform motion-safe:duration-150",
-              open && "rotate-180",
-            )}
-            strokeWidth={1.75}
-          />
           <ListFilter aria-hidden="true" className="size-4 shrink-0 text-text-muted" strokeWidth={1.75} />
           <span className="text-sm font-medium">Filter</span>
         </>
       )}
     >
-      <div className="flex flex-col gap-4">
-        <SelectField
-          id={statusId}
+      <div className="flex flex-col">
+        <FilterBranch
           label="Status"
-          name="status"
           value={status}
           options={STATUS_OPTIONS}
           onChange={(value) => onStatus(readStatus(value))}
         />
-        <SelectField
-          id={scheduleId}
+        <FilterBranch
           label="Schedule"
-          name="schedule"
           value={schedule}
           options={SCHEDULE_OPTIONS}
           onChange={(value) => onSchedule(readSchedule(value))}
         />
-        <SelectField
-          id={channelFieldId}
-          label="Channel"
-          name="channel"
-          value={channelId}
-          options={channelOptions}
-          onChange={onChannel}
-        />
-        <SelectField
-          id={tagFieldId}
-          label="Tag"
-          name="tag"
-          value={tag}
-          options={tagOptions}
-          onChange={onTag}
-        />
+        <FilterBranch label="Channel" value={channelId} options={channelOptions} onChange={onChannel} />
+        <FilterBranch label="Tag" value={tag} options={tagOptions} onChange={onTag} />
       </div>
     </Menu>
+  );
+}
+
+function optionIcon(
+  option: { tone?: MonitorStatus; channelType?: ChannelType },
+  options: ReadonlyArray<{ tone?: MonitorStatus; channelType?: ChannelType }>,
+): ReactNode {
+  if (options.some((item) => item.tone !== undefined)) {
+    return option.tone ? (
+      <StatusIndicator tone={option.tone}>{null}</StatusIndicator>
+    ) : (
+      <span className="size-3.5 shrink-0" />
+    );
+  }
+  if (options.some((item) => item.channelType !== undefined)) {
+    return option.channelType ? (
+      <ChannelMark type={option.channelType} active className="size-4" />
+    ) : (
+      <span className="size-4 shrink-0" />
+    );
+  }
+  return null;
+}
+
+function FilterBranch({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: ReadonlyArray<{ value: string; label: string; tone?: MonitorStatus; channelType?: ChannelType }>;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="group/filter relative">
+      <div className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md px-2 text-sm font-medium text-text group-hover/filter:bg-surface-muted group-focus-within/filter:bg-surface-muted">
+        <ChevronLeft aria-hidden="true" className="size-4 shrink-0 text-text-muted" strokeWidth={1.75} />
+        {label}
+      </div>
+      {options.length > 0 ? (
+        <div className="invisible absolute top-0 right-full z-10 pr-1 opacity-0 group-hover/filter:visible group-hover/filter:opacity-100 group-focus-within/filter:visible group-focus-within/filter:opacity-100">
+          <div
+            role="listbox"
+            aria-label={label}
+            className="max-h-64 w-max overflow-y-auto rounded-lg border border-border bg-surface py-0.5 shadow-md"
+          >
+            {options.map((option) => {
+              const selected = option.value === value;
+              const icon = optionIcon(option, options);
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  className={cx(
+                    "flex h-7 w-full cursor-pointer items-center whitespace-nowrap px-2 text-left text-sm",
+                    selected ? "font-medium text-text" : "text-text-muted hover:text-text",
+                  )}
+                  onClick={() => onChange(selected ? "" : option.value)}
+                >
+                  {icon ? (
+                    <span className="inline-flex items-center gap-2">
+                      {icon}
+                      {option.label}
+                    </span>
+                  ) : (
+                    option.label
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 
@@ -609,12 +629,12 @@ function MonitorTable({
       <DataTable label="Monitors">
         <DataTableHeader>
           <tr>
-            <DataTableHead>Name</DataTableHead>
-            <DataTableHead>Status</DataTableHead>
-            <DataTableHead>Channel</DataTableHead>
-            <DataTableHead>Schedule</DataTableHead>
-            <DataTableHead>Last ping</DataTableHead>
-            <DataTableHead className="w-8">
+            <DataTableHead className="!px-2">Name</DataTableHead>
+            <DataTableHead className="!px-2">URL</DataTableHead>
+            <DataTableHead className="!px-2">Channel</DataTableHead>
+            <DataTableHead className="!px-2">Schedule</DataTableHead>
+            <DataTableHead className="!px-2">Last ping</DataTableHead>
+            <DataTableHead className="!w-8 !px-2">
               <span className="sr-only">Open</span>
             </DataTableHead>
           </tr>
@@ -639,32 +659,37 @@ function MonitorRow({
   groups: ChannelGroup[];
 }) {
   const label = runningStatusLabel(monitor.status, monitor.running);
-  const href = `/monitors/${monitor.id}`;
+  const href = `/monitors/${monitor.ping_token}`;
   const selected = channelsForMonitor(monitor, channels, groups);
 
   return (
     <DataTableRow>
-      <DataTableCell className="min-w-40">
+      <DataTableCell className="!px-2">
         <DataTableLink href={href} label={`${monitor.name}, ${label}`} />
-        <span className="block text-sm font-medium break-words text-text">{monitor.name}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          <StatusIndicator tone={monitor.status}>
+            <span className="sr-only">{label}</span>
+          </StatusIndicator>
+          <span className="min-w-0 text-sm font-medium break-words text-text">{monitor.name}</span>
+        </span>
         {monitor.tags.length > 0 ? (
-          <span className="mt-2 flex flex-wrap gap-1">
+          <span className="mt-2 flex flex-wrap gap-1 pl-6">
             {monitor.tags.map((tag) => (
               <Badge key={tag}>{tag}</Badge>
             ))}
           </span>
         ) : null}
       </DataTableCell>
-      <DataTableCell>
-        <StatusIndicator tone={monitor.status}>{label}</StatusIndicator>
+      <DataTableCell className="!px-2 whitespace-nowrap font-mono text-[13px] text-text-muted">
+        {monitor.ping_url}
       </DataTableCell>
-      <DataTableCell className="relative z-20">
+      <DataTableCell className="relative z-20 !px-2 whitespace-nowrap">
         <ChannelCell channels={selected} />
       </DataTableCell>
-      <DataTableCell className="relative z-20 text-sm text-text-muted">
+      <DataTableCell className="relative z-20 !px-2 text-sm whitespace-nowrap text-text-muted">
         <ScheduleCell monitor={monitor} />
       </DataTableCell>
-      <DataTableCell className="text-sm text-text-muted">
+      <DataTableCell className="!px-2 text-sm whitespace-nowrap text-text-muted">
         {monitor.last_ping_at ? (
           <Timestamp value={monitor.last_ping_at} />
         ) : (
@@ -673,7 +698,7 @@ function MonitorRow({
           </span>
         )}
       </DataTableCell>
-      <DataTableCell className="w-8 pr-3 text-right">
+      <DataTableCell className="!w-8 !px-2 text-right">
         <RowChevron />
       </DataTableCell>
     </DataTableRow>

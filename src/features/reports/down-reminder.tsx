@@ -2,9 +2,8 @@
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Panel, PanelBody, PanelFooter, PanelHeader } from "@/components/ui/data-card";
-import { ErrorState, FormAlert, LoadingSkeleton } from "@/components/ui/states";
-import { useToast } from "@/components/ui/toast";
+import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/dashboard-providers";
 import { getWorkspace, updateWorkspaceReminder } from "@/features/reports/api";
 import {
@@ -35,7 +34,8 @@ function DownReminderSection() {
   const { state, replace, retry } = useClientResource(getWorkspace);
 
   return (
-    <div>
+    <section className="flex min-w-0 flex-col gap-4">
+      <h2 className="text-xl font-semibold text-text">Down reminder</h2>
       {state.status === "loading" ? <LoadingSkeleton label="Loading down reminder" rows={1} /> : null}
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
       {state.status === "ready" ? (
@@ -47,7 +47,7 @@ function DownReminderSection() {
           }}
         />
       ) : null}
-    </div>
+    </section>
   );
 }
 
@@ -66,7 +66,6 @@ function DownReminderChoices({
   const [pending, setPending] = useState(false);
   const [draft, setDraft] = useState<ReminderCadence | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const selected = draft ?? workspace.reminder;
@@ -84,7 +83,6 @@ function DownReminderChoices({
     pendingRef.current = true;
     setPending(true);
     setFieldError(null);
-    setFormError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
@@ -99,16 +97,19 @@ function DownReminderChoices({
       if (request !== requestRef.current) return;
       const described = applyApiError(caught, ["reminder"]);
       setFieldError(described.fields.reminder ?? null);
-      setFormError(described.form ?? "Could not save the down reminder. Try again.");
+      notifyFormError(
+        notify,
+        described.form,
+        described.fields,
+        "Could not save the down reminder. Try again.",
+      );
       pendingRef.current = false;
       setPending(false);
     }
   }
 
   return (
-    <Panel>
-      <PanelHeader title="Down reminder" />
-      <PanelBody>
+    <>
       <fieldset
         aria-describedby={describedBy}
         aria-invalid={fieldError ? true : undefined}
@@ -137,7 +138,6 @@ function DownReminderChoices({
                 onChange={() => {
                   setDraft(value);
                   setFieldError(null);
-                  setFormError(null);
                 }}
               />
               {REMINDER_LABELS[value]}
@@ -149,22 +149,18 @@ function DownReminderChoices({
             {fieldError}
           </p>
         ) : null}
-        <FormAlert message={formError} />
       </fieldset>
-      </PanelBody>
-      <PanelFooter>
-        <Button
-          type="button"
-          disabled={!dirty}
-          pending={pending}
-          pendingLabel="Saving down reminder"
-          onClick={() => {
-            void save();
-          }}
-        >
-          Save down reminder
-        </Button>
-      </PanelFooter>
-    </Panel>
+      <Button
+        type="button"
+        disabled={!dirty}
+        pending={pending}
+        pendingLabel="Saving down reminder"
+        onClick={() => {
+          void save();
+        }}
+      >
+        Save down reminder
+      </Button>
+    </>
   );
 }

@@ -32,12 +32,12 @@ export function ConfirmDialog({
       onClose={onClose}
       dismissible={!pending}
       initialFocus="cancel"
+      layout="confirm"
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <Button
           type="button"
           variant="secondary"
-          className="w-full sm:w-auto"
           data-dialog-initial
           disabled={pending}
           onClick={onClose}
@@ -46,8 +46,7 @@ export function ConfirmDialog({
         </Button>
         <Button
           type="button"
-          variant={destructive ? "destructive" : "primary"}
-          className="w-full sm:w-auto"
+          variant={destructive ? "danger" : "confirm"}
           pending={pending}
           pendingLabel={pendingLabel}
           onClick={onConfirm}

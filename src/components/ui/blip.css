@@ -1,0 +1,128 @@
+.blip {
+  display: block;
+  width: 168px;
+  height: 140px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.blip-body {
+  fill: var(--color-accent);
+}
+
+.blip-sheen {
+  fill: var(--color-blip-shine);
+  opacity: 0.55;
+}
+
+.blip-shade {
+  fill: var(--color-blip-shade);
+  opacity: 0.28;
+}
+
+.blip-sclera,
+.blip-eye,
+.blip-catch {
+  fill: var(--color-blip-eye);
+}
+
+.blip-pupil {
+  fill: var(--color-blip-pupil);
+}
+
+.blip-lid {
+  fill: var(--color-blip-lid);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.blip-mouth,
+.blip-x {
+  fill: none;
+  stroke: var(--color-blip-pupil);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.blip-eyes-perked,
+.blip-mouth-smile,
+.blip-x {
+  opacity: 0;
+}
+
+.blip-perked .blip-eyes-bored,
+.blip-perked .blip-mouth-flat {
+  opacity: 0;
+}
+
+.blip-perked .blip-eyes-perked,
+.blip-perked .blip-mouth-smile {
+  opacity: 1;
+}
+
+.blip-flatlined .blip-eyes-bored,
+.blip-flatlined .blip-eyes-perked {
+  opacity: 0;
+}
+
+.blip-flatlined .blip-x {
+  opacity: 1;
+}
+
+.blip-mark {
+  fill: var(--color-accent);
+  opacity: 0;
+}
+
+.blip-perked .blip-mark {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .blip-eyes-bored,
+  .blip-eyes-perked,
+  .blip-mouth-flat,
+  .blip-mouth-smile,
+  .blip-x {
+    transition: opacity 160ms ease;
+  }
+
+  .blip-bored .blip-lid {
+    animation: blip-blink 4.5s ease-in-out infinite;
+  }
+
+  .blip-mark {
+    transform-box: fill-box;
+    transform-origin: left bottom;
+    transform: scale(0.25);
+    transition:
+      opacity 260ms ease-out,
+      transform 260ms ease-out;
+  }
+
+  .blip-perked .blip-mark {
+    transform: scale(1);
+  }
+
+  .blip-perked .blip-mark-2 {
+    transition-delay: 60ms;
+  }
+
+  .blip-perked .blip-mark-3 {
+    transition-delay: 120ms;
+  }
+
+  @keyframes blip-blink {
+    0%,
+    80%,
+    100% {
+      transform: translateY(0);
+    }
+
+    88%,
+    92% {
+      transform: translateY(7px);
+    }
+  }
+}

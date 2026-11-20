@@ -39,16 +39,23 @@ export async function pauseMonitor(id: string): Promise<Monitor> {
   return parseMonitor(await api(monitorPath(id, "/pause"), { method: "POST" }));
 }
 
+export async function testMonitor(id: string): Promise<Monitor> {
+  return parseMonitor(await api(monitorPath(id, "/test"), { method: "POST" }));
+}
+
 export async function resumeMonitor(id: string): Promise<Monitor> {
   return parseMonitor(await api(monitorPath(id, "/resume"), { method: "POST" }));
 }
 
-export async function cloneMonitor(id: string): Promise<Monitor> {
-  return parseMonitor(await api(monitorPath(id, "/clone"), { method: "POST" }));
+export async function cloneMonitor(id: string, slug: string | null): Promise<Monitor> {
+  return parseMonitor(
+    await api(monitorPath(id, "/clone"), { method: "POST", json: { slug } }),
+  );
 }
 
 export async function updateMonitor(id: string, body: UpdateMonitorBody): Promise<Monitor> {
   const json: UpdateMonitorBody = {};
+  if (body.name !== undefined) json.name = body.name;
   if (body.only_post !== undefined) json.only_post = body.only_post;
   if (body.project_id !== undefined) json.project_id = body.project_id;
   if (body.description !== undefined) json.description = body.description;
@@ -106,8 +113,8 @@ export async function loadMonitorView(id: string, signal?: AbortSignal): Promise
     throw error;
   }
   const [pings, incidents, projects, channels] = await Promise.all([
-    listPings(id, signal),
-    listIncidents(id, signal),
+    listPings(monitor.id, signal),
+    listIncidents(monitor.id, signal),
     listProjects(signal),
     listChannels(signal),
   ]);

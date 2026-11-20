@@ -105,15 +105,17 @@ export type MonitorIncidents = {
 export type CreateMonitorBody = {
   name: string;
   grace_period_seconds: number;
-  project_id: string | null;
+  project_id: string;
   tags: string[];
   schedule: Schedule;
   description?: string;
+  slug?: string;
 };
 
 export type UpdateMonitorBody = {
+  name?: string;
   only_post?: boolean;
-  project_id?: string | null;
+  project_id?: string;
   description?: string | null;
 } & Partial<KeywordFilterBody>;
 

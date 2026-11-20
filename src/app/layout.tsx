@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ToastProvider } from "@/components/ui/toast";
 import { dashboardFont } from "@/features/auth/dashboard-font";
 import { themeInitScript } from "@/features/theme/theme";
 import "./globals.css";
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         className="min-h-screen bg-bg font-sans text-base text-text antialiased"
         suppressHydrationWarning
       >
-        {children}
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

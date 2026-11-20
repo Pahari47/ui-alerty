@@ -15,12 +15,12 @@ export function StatBlock({
   const body = (
     <>
       <span className="text-xs font-medium tracking-wide text-text-muted uppercase">{label}</span>
-      <span className="text-xl font-semibold text-text tabular-nums">{value}</span>
+      <span className="text-xl font-semibold break-words text-text tabular-nums">{value}</span>
     </>
   );
 
   if (!onClick) {
-    return <div className="flex min-w-16 flex-col items-start gap-1">{body}</div>;
+    return <div className="flex min-w-0 flex-col items-start gap-1">{body}</div>;
   }
 
   return (

@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { googleClientId } from "@/lib/env";
 import { logIn, signInWithGoogle, signUp } from "@/features/auth/api";
@@ -50,12 +51,12 @@ export function CredentialsForm({
   labelledBy: string;
 }) {
   const router = useRouter();
+  const notify = useToast();
   const pendingRef = useRef(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState<"form" | "google" | null>(null);
   const googleId = googleClientId();
 
@@ -88,7 +89,7 @@ export function CredentialsForm({
   function showFailure(error: unknown) {
     const described = describeError(error);
     setFieldErrors(described.fields);
-    setFormError(described.form);
+    notifyFormError(notify, described.form, described.fields);
     const first = FIELD_ORDER[mode].find((field) => described.fields[field]);
     if (first) focusField(first);
   }
@@ -104,7 +105,6 @@ export function CredentialsForm({
 
     const errors = validateCredentials({ mode, name, email, password });
     setFieldErrors(errors);
-    setFormError(null);
     const firstInvalid = FIELD_ORDER[mode].find((field) => errors[field]);
     if (firstInvalid) {
       focusField(firstInvalid);
@@ -134,7 +134,6 @@ export function CredentialsForm({
     if (pendingRef.current) return;
     pendingRef.current = true;
     setPending("google");
-    setFormError(null);
     try {
       await signInWithGoogle(credential);
       router.replace("/monitors");
@@ -155,12 +154,6 @@ export function CredentialsForm({
       noValidate
       onSubmit={onSubmit}
     >
-      {formError ? (
-        <p role="alert" className="text-sm font-medium text-text">
-          {formError}
-        </p>
-      ) : null}
-
       {mode === "signup" ? (
         <TextField
           id={fieldId("name")}

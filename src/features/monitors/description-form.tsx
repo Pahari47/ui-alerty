@@ -4,8 +4,7 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button";
 import { Panel, PanelBody, PanelFooter } from "@/components/ui/data-card";
 import { TextAreaField } from "@/components/ui/field";
-import { FormAlert } from "@/components/ui/states";
-import { useToast } from "@/components/ui/toast";
+import { notifyFormError, useToast } from "@/components/ui/toast";
 import { updateMonitor } from "@/features/monitors/api";
 import type { Monitor } from "@/features/monitors/types";
 import { DESCRIPTION_HINT, readDescription } from "@/features/monitors/validation";
@@ -25,7 +24,6 @@ export function MonitorDescriptionForm({
   const saved = monitor.description ?? "";
   const [draft, setDraft] = useState<string | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
@@ -47,7 +45,6 @@ export function MonitorDescriptionForm({
     if (pendingRef.current || !dirty) return;
     if ("error" in read) {
       setFieldError(read.error);
-      setFormError(null);
       document.getElementById(fieldId)?.focus();
       return;
     }
@@ -55,7 +52,6 @@ export function MonitorDescriptionForm({
     pendingRef.current = true;
     setPending(true);
     setFieldError(null);
-    setFormError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
@@ -70,7 +66,7 @@ export function MonitorDescriptionForm({
       if (request !== requestRef.current) return;
       const described = applyApiError(caught, ["description"]);
       setFieldError(described.fields.description ?? null);
-      setFormError(described.form);
+      notifyFormError(notify, described.form, described.fields, "Could not save the description.");
       if (described.fields.description) document.getElementById(fieldId)?.focus();
       pendingRef.current = false;
       setPending(false);
@@ -99,10 +95,8 @@ export function MonitorDescriptionForm({
             onChange={(next) => {
               setDraft(next);
               setFieldError(null);
-              setFormError(null);
             }}
           />
-          <FormAlert message={formError} />
         </PanelBody>
         <PanelFooter>
           <Button

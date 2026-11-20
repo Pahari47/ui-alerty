@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { buttonClass } from "@/components/ui/button";
-import { Panel, PanelBody, PanelHeader } from "@/components/ui/data-card";
+import { cx } from "@/components/ui/cx";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CheckboxField } from "@/components/ui/field";
 import { ErrorState } from "@/components/ui/states";
+import { useToast } from "@/components/ui/toast";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
 import { listChannelGroups } from "@/features/channels/api";
+import { ChannelMark } from "@/features/channels/channel-icons";
 import type { Channel, ChannelGroup } from "@/features/channels/types";
 import { channelTypeLabel } from "@/features/channels/validation";
 import { updateMonitorChannels, updateMonitorGroups } from "@/features/monitors/api";
@@ -108,8 +110,8 @@ export function MonitorChannels({
   const { state: groupsState, retry: retryGroups } = useClientResource(listChannelGroups);
   const groups = groupsState.status === "ready" ? groupsState.data : [];
   const groupsOutstanding = monitor.group_ids.length > 0 && groupsState.status !== "ready";
+  const notify = useToast();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
 
@@ -119,35 +121,70 @@ export function MonitorChannels({
     };
   }, []);
 
-  async function commit(run: () => Promise<Monitor>, fallback: string) {
-    if (pendingRef.current) return;
+  const [pressed, setPressed] = useState<Record<string, boolean>>({});
+  const [flash, setFlash] = useState<{ id: string; on: boolean; token: number } | null>(null);
+  const flashToken = useRef(0);
+  const flashTimer = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    return () => {
+      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+    };
+  }, []);
+
+  function showStatus(channelId: string, on: boolean) {
+    const token = flashToken.current + 1;
+    flashToken.current = token;
+    setFlash({ id: channelId, on, token });
+    if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+    flashTimer.current = window.setTimeout(() => {
+      setFlash((current) => (current?.token === token ? null : current));
+    }, 900);
+  }
+
+  async function commit(run: () => Promise<Monitor>, fallback: string): Promise<boolean> {
+    if (pendingRef.current) return false;
     pendingRef.current = true;
     setPending(true);
-    setError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
     try {
       const updated = await run();
-      if (request !== requestRef.current) return;
+      if (request !== requestRef.current) return false;
       onMonitor(updated);
       pendingRef.current = false;
       setPending(false);
+      return true;
     } catch (caught) {
-      if (request !== requestRef.current) return;
-      setError(messageOf(caught, fallback));
+      if (request !== requestRef.current) return false;
+      notify?.error(messageOf(caught, fallback));
       pendingRef.current = false;
       setPending(false);
+      return false;
     }
+  }
+
+  function clearPressed(channelId: string) {
+    setPressed((current) => {
+      if (!(channelId in current)) return current;
+      const next = { ...current };
+      delete next[channelId];
+      return next;
+    });
   }
 
   function saveChannel(channelId: string, checked: boolean) {
     const channel = channels.find((item) => item.id === channelId);
     if (!channel?.enabled) return;
     if (groupsSelecting(monitor, channelId, groups).length > 0) return;
+    setPressed((current) => ({ ...current, [channelId]: checked }));
+    showStatus(channelId, checked);
     void commit(
       () => updateMonitorChannels(id, explicitChannelIds(monitor, channels, channelId, checked, groups)),
       "Could not save alert channels.",
-    );
+    ).then(() => {
+      clearPressed(channelId);
+    });
   }
 
   function saveGroup(groupId: string, checked: boolean) {
@@ -160,13 +197,16 @@ export function MonitorChannels({
   }
 
   return (
-    <Panel aria-labelledby={titleId} aria-busy={pending || undefined}>
-      <PanelHeader
-        id={titleId}
-        title="Alert channels"
-        description="Choose where a down alert and a recovery alert go."
-      />
-      <PanelBody>
+    <section aria-labelledby={titleId} aria-busy={pending || undefined} className="flex min-w-0 flex-col gap-4">
+      <div>
+        <h2 id={titleId} className="text-xl font-semibold text-text">
+          Alert channels
+        </h2>
+        <p className="mt-1 max-w-[65ch] text-sm leading-6 text-text-muted">
+          Choose where a down alert and a recovery alert go.
+        </p>
+      </div>
+      <div>
         {channels.length > 0 && groupsState.status === "loading" && groupsOutstanding ? (
           <div aria-busy="true" className="flex flex-col gap-3">
             <p role="status" className="sr-only">
@@ -213,22 +253,40 @@ export function MonitorChannels({
             <ul
               className={
                 groups.length > 0
-                  ? "flex flex-col gap-1 border-t border-border pt-5"
-                  : "flex flex-col gap-1"
+                  ? "flex flex-wrap gap-2 border-t border-border pt-5"
+                  : "flex flex-wrap gap-2"
               }
             >
               {channels.map((channel) => {
                 const viaGroups = groupsSelecting(monitor, channel.id, groups);
+                const on = pressed[channel.id] ?? channelSelected(monitor, channel, groups);
+                const status = flash?.id === channel.id ? (flash.on ? "On" : "Off") : null;
+                const hint = channelHint(channel, viaGroups);
+                const locked = !channel.enabled || viaGroups.length > 0;
                 return (
                   <li key={channel.id}>
-                    <CheckboxField
-                      id={`monitor-channel-${channel.id}`}
-                      label={`${channel.name}, ${channelTypeLabel(channel.type)}`}
-                      checked={channelSelected(monitor, channel, groups)}
-                      disabled={pending || !channel.enabled || viaGroups.length > 0}
-                      hint={channelHint(channel, viaGroups)}
-                      onChange={(checked) => saveChannel(channel.id, checked)}
-                    />
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      aria-label={`${channel.name}, ${channelTypeLabel(channel.type)}. ${on ? "On" : "Off"}`}
+                      title={hint}
+                      disabled={pending || locked}
+                      className="flex cursor-pointer flex-col items-center bg-transparent p-1 hover:bg-transparent active:bg-transparent disabled:cursor-not-allowed"
+                      onClick={() => saveChannel(channel.id, !on)}
+                    >
+                      <ChannelMark type={channel.type} active={on} />
+                      <span
+                        aria-live="polite"
+                        className={cx(
+                          "mt-1 h-4 text-xs font-medium motion-safe:transition-opacity motion-safe:duration-200",
+                          status ? "opacity-100" : "opacity-0",
+                          status === "Off" ? "text-text-muted" : "text-text",
+                        )}
+                      >
+                        {status}
+                      </span>
+                    </button>
                   </li>
                 );
               })}
@@ -236,14 +294,9 @@ export function MonitorChannels({
             <p className="text-sm leading-6 text-text">
               {alertsWillSend(monitor, channels, groups) ? SAVED_NOTE : SILENT_NOTE}
             </p>
-            {error ? (
-              <p role="alert" className="text-sm font-medium text-text">
-                {error}
-              </p>
-            ) : null}
           </div>
         )}
-      </PanelBody>
-    </Panel>
+      </div>
+    </section>
   );
 }

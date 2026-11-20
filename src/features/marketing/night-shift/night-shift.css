@@ -1,0 +1,206 @@
+.ns-stroke {
+  fill: var(--brand);
+  fill-opacity: 0.06;
+}
+
+.ns-pill {
+  opacity: 0;
+}
+
+.ns-pill-label {
+  fill: var(--text);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  dominant-baseline: middle;
+}
+
+.ns-ground-jag,
+.ns-bell-ring {
+  opacity: 0;
+}
+
+.ns-ping,
+.ns-bell-ring {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.5;
+}
+
+.ns-spike {
+  opacity: 0;
+}
+
+@media (max-width: 639px) {
+  .ns-bird {
+    display: none;
+  }
+
+  .ns-radar-slot {
+    transform: scale(0.58);
+    transform-box: view-box;
+    transform-origin: 720px 318px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ns-motion .ns-stroke {
+    stroke-dasharray: var(--len);
+    stroke-dashoffset: var(--len);
+  }
+
+  .ns-motion.ns-in .ns-stroke {
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 1.35s cubic-bezier(0.4, 0, 0.2, 1);
+    transition-delay: calc(var(--i) * 90ms);
+  }
+
+  .ns-motion.ns-in .ns-e {
+    animation: ns-e 10s step-end 2.3s infinite;
+  }
+
+  .ns-motion.ns-in .ns-ground-live {
+    animation: ns-straight 10s linear 2.3s infinite;
+  }
+
+  .ns-motion.ns-in .ns-ground-jag {
+    animation: ns-jag 10s linear 2.3s infinite;
+  }
+
+  .ns-motion.ns-in .ns-spike {
+    animation: ns-spike 10s linear 2.3s infinite;
+  }
+
+  .ns-motion.ns-in .ns-pill {
+    animation: ns-pill 10s linear 2.3s infinite;
+  }
+
+  .ns-motion.ns-in .ns-ping {
+    animation: ns-ping 3.4s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * 180ms);
+  }
+
+  .ns-motion.ns-in .ns-bell-ring {
+    animation: ns-bell-ring 10s linear 2.3s infinite;
+  }
+
+  .ns-motion.ns-in.ns-paused .ns-fx {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes ns-e {
+  0%,
+  46%,
+  82%,
+  100% {
+    stroke: var(--brand);
+    fill: var(--brand);
+    fill-opacity: 0.06;
+  }
+
+  50%,
+  58%,
+  66%,
+  74% {
+    stroke: var(--danger);
+    fill: var(--danger);
+    fill-opacity: 0.2;
+  }
+
+  54%,
+  62%,
+  70%,
+  78% {
+    stroke: var(--brand);
+    fill: var(--brand);
+    fill-opacity: 0.06;
+  }
+}
+
+@keyframes ns-straight {
+  0%,
+  48%,
+  82%,
+  100% {
+    opacity: 1;
+  }
+
+  54%,
+  76% {
+    opacity: 0;
+  }
+}
+
+@keyframes ns-jag {
+  0%,
+  48%,
+  82%,
+  100% {
+    opacity: 0;
+  }
+
+  54%,
+  76% {
+    opacity: 1;
+  }
+}
+
+@keyframes ns-spike {
+  0%,
+  29%,
+  51%,
+  100% {
+    opacity: 0;
+  }
+
+  32%,
+  48% {
+    opacity: 1;
+  }
+}
+
+@keyframes ns-pill {
+  0%,
+  78%,
+  100% {
+    opacity: 0;
+  }
+
+  86%,
+  94% {
+    opacity: 1;
+  }
+}
+
+@keyframes ns-ping {
+  0%,
+  100% {
+    opacity: 0.16;
+  }
+
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes ns-bell-ring {
+  0%,
+  48%,
+  82%,
+  100% {
+    opacity: 0;
+  }
+
+  56%,
+  74% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ns-stroke {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}

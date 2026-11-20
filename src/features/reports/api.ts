@@ -27,3 +27,11 @@ export async function updateWorkspaceReminder(reminder: ReminderCadence): Promis
     }),
   );
 }
+
+export async function generatePingKey(): Promise<Workspace> {
+  return parseWorkspace(await api("/v1/workspace/ping-key", { method: "POST" }));
+}
+
+export async function regeneratePingKey(): Promise<Workspace> {
+  return parseWorkspace(await api("/v1/workspace/ping-key/regenerate", { method: "POST" }));
+}

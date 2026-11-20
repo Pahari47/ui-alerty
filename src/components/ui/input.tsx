@@ -5,7 +5,7 @@ export const controlClass =
   "min-h-11 w-full rounded-md border border-border bg-surface px-3 text-base text-text transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-text sm:min-h-9";
 
 const placeholderToneClass = {
-  default: "placeholder:text-text-subtle",
+  default: "placeholder:text-placeholder",
   quiet: "placeholder:text-text-subtle/60",
 } as const;
 

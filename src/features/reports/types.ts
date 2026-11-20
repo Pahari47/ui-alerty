@@ -1,4 +1,4 @@
-import { isRecord, missing, requireString } from "@/lib/parse";
+import { isRecord, missing, requireNullableString, requireString } from "@/lib/parse";
 
 export const REPORT_CADENCES = ["off", "weekly", "monthly"] as const;
 
@@ -13,6 +13,7 @@ export type Workspace = {
   name: string;
   report: ReportCadence;
   reminder: ReminderCadence;
+  ping_key: string | null;
 };
 
 function requireReport(value: unknown): ReportCadence {
@@ -38,5 +39,6 @@ export function parseWorkspace(value: unknown): Workspace {
     name: requirePresentString(value, "name"),
     report: requireReport(value.report),
     reminder: requireReminder(value.reminder),
+    ping_key: requireNullableString(value, "ping_key"),
   };
 }
