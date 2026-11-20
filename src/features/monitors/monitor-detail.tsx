@@ -715,17 +715,14 @@ function ExampleSwitcher({
 }) {
   const notify = useToast();
   const listRef = useRef<HTMLDivElement>(null);
-  const [copied, setCopied] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const copied = copiedCode === code;
 
   useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 2000);
+    if (copiedCode === null) return;
+    const timer = window.setTimeout(() => setCopiedCode(null), 2000);
     return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  useEffect(() => {
-    setCopied(false);
-  }, [code]);
+  }, [copiedCode]);
 
   useEffect(() => {
     listRef.current
@@ -742,9 +739,9 @@ function ExampleSwitcher({
   async function onCopy() {
     try {
       await copyText(code);
-      setCopied(true);
+      setCopiedCode(code);
     } catch {
-      setCopied(false);
+      setCopiedCode(null);
       notify?.error("Could not copy. Select the text and copy it manually.");
     }
   }

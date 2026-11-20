@@ -22,7 +22,8 @@ export function LogoutButton() {
     setPending(true);
     try {
       await logOut();
-      // A client transition can stay on the dashboard with "Logging out" set.
+      // A client transition stays on the dashboard with "Logging out" still set.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full load is what leaves the dashboard
       window.location.assign("/");
     } catch (caught) {
       notify?.error(
