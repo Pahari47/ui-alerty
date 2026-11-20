@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { SiteNav } from "@/features/marketing/site-nav";
 import { PricingCatalog } from "@/features/pricing/pricing-catalog";
 
 export const metadata: Metadata = {
@@ -12,7 +11,6 @@ export const metadata: Metadata = {
 function PricingFallback() {
   return (
     <div className="min-h-screen bg-bg text-text">
-      <SiteNav />
       <p role="status" className="sr-only">
         Loading pricing
       </p>

@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, CircleAlert } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/ui/states";
 import { cx } from "@/components/ui/cx";
-import { billingLocation, getBilling, startCheckout } from "@/features/billing/api";
+import { billingLocation, confirmCheckout, getBilling, startCheckout } from "@/features/billing/api";
 import {
   checkLabel,
   historyLabel,
@@ -17,6 +17,9 @@ import {
   joinNames,
 } from "@/features/billing/format";
 import type { BillingInterval, BillingState, PaidPlan, PlanCode } from "@/features/billing/types";
+import { getMe } from "@/features/auth/api";
+import { DashboardFrame } from "@/features/auth/dashboard-frame";
+import type { AuthSession } from "@/features/auth/types";
 import { Logo } from "@/features/brand/logo";
 import { navLinkClass, wordmarkClass } from "@/features/marketing/classes";
 import { SiteNav } from "@/features/marketing/site-nav";
@@ -47,6 +50,12 @@ type AccountState =
   | { status: "error"; message: string }
   | { status: "ready"; billing: BillingState };
 
+type SessionState =
+  | { status: "loading" }
+  | { status: "guest" }
+  | { status: "error"; message: string }
+  | { status: "ready"; session: AuthSession };
+
 function isPaidPlan(code: PlanCode): code is PaidPlan {
   return code === "pro" || code === "agency";
 }
@@ -65,17 +74,29 @@ function activeMessage(billing: BillingState, plans: readonly CatalogPlan[]): st
 }
 
 export function PricingCatalog() {
+  const router = useRouter();
+  const routerRef = useRef(router);
   const searchParams = useSearchParams();
   const checkoutSuccess = searchParams.get("checkout") === "success";
+  const subscriptionParam = searchParams.get("subscription_id");
+  const subscriptionId =
+    typeof subscriptionParam === "string" && subscriptionParam.length > 0 ? subscriptionParam : "";
   const periodName = useId();
   const [attempt, setAttempt] = useState(0);
   const [plansState, setPlansState] = useState<PlansState>({ status: "loading" });
+  const [sessionState, setSessionState] = useState<SessionState>({ status: "loading" });
   const [account, setAccount] = useState<AccountState>({ status: "loading" });
   const [interval, setInterval] = useState<BillingInterval>("month");
   const [pendingPlan, setPendingPlan] = useState<PaidPlan | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [confirmFailed, setConfirmFailed] = useState(false);
   const pendingRef = useRef<PaidPlan | null>(null);
   const requestRef = useRef(0);
+  const confirmedSubscription = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    routerRef.current = router;
+  }, [router]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -91,33 +112,95 @@ export function PricingCatalog() {
         setPlansState({ status: "error", message: messageOf(error) });
       });
 
-    getBilling(controller.signal)
-      .then((billing) => {
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [attempt]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+
+    if (confirmedSubscription.current && subscriptionId.length === 0) {
+      return () => {
+        active = false;
+        controller.abort();
+      };
+    }
+
+    async function applyBilling() {
+      try {
+        const billing = await getBilling(controller.signal);
         if (!active) return;
         setAccount({ status: "ready", billing });
-      })
-      .catch((error: unknown) => {
+      } catch (error: unknown) {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
+          setSessionState({ status: "guest" });
           setAccount({ status: "guest" });
           return;
         }
         setAccount({ status: "error", message: messageOf(error) });
-      });
+      }
+    }
+
+    void (async () => {
+      let session: AuthSession;
+      try {
+        session = await getMe({ signal: controller.signal });
+      } catch (error: unknown) {
+        if (!active || isAbortError(error)) return;
+        if (error instanceof ApiError && error.status === 401) {
+          setSessionState({ status: "guest" });
+          setAccount({ status: "guest" });
+          return;
+        }
+        setSessionState({ status: "error", message: messageOf(error) });
+        setAccount({ status: "guest" });
+        return;
+      }
+      if (!active) return;
+      setSessionState({ status: "ready", session });
+
+      if (subscriptionId.length > 0) {
+        if (confirmedSubscription.current === subscriptionId) return;
+        try {
+          const billing = await confirmCheckout(subscriptionId, controller.signal);
+          if (!active) return;
+          confirmedSubscription.current = subscriptionId;
+          setConfirmFailed(false);
+          setActionError(null);
+          setAccount({ status: "ready", billing });
+          routerRef.current.replace("/pricing?checkout=success", { scroll: false });
+        } catch (error: unknown) {
+          if (!active || isAbortError(error)) return;
+          setConfirmFailed(true);
+          setActionError(messageOf(error));
+          await applyBilling();
+        }
+        return;
+      }
+
+      await applyBilling();
+    })();
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [attempt, checkoutSuccess]);
+  }, [attempt, subscriptionId]);
 
   function retry() {
+    confirmedSubscription.current = null;
     requestRef.current += 1;
     pendingRef.current = null;
     setPendingPlan(null);
     setActionError(null);
+    setConfirmFailed(false);
     setPlansState({ status: "loading" });
     setAccount({ status: "loading" });
+    setSessionState({ status: "loading" });
     setAttempt((value) => value + 1);
   }
 
@@ -159,17 +242,21 @@ export function PricingCatalog() {
   const discount = plansState.status === "ready" ? yearlyDiscountLabel(plansState.data) : null;
   const signedIn = account.status === "ready" ? account.billing : null;
   const notice =
-    checkoutSuccess && signedIn ? activeMessage(signedIn, plans) : null;
+    checkoutSuccess && signedIn && !confirmFailed ? activeMessage(signedIn, plans) : null;
+  const marketing = sessionState.status === "guest" || sessionState.status === "error";
 
-  return (
-    <div className="flex min-h-screen flex-col bg-bg text-text">
-      <SiteNav />
-      <main className="flex-1">
+  const content = (
         <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col px-4 py-10 sm:px-6 sm:py-14">
           <h1 className="text-page font-semibold tracking-tight text-text">Pricing</h1>
           <p className="mt-2 max-w-[65ch] text-sm leading-6 text-text-muted">
             How many jobs you can watch, how often they can check in, and where a late ping is sent.
           </p>
+
+          {sessionState.status === "error" ? (
+            <div className="mt-6">
+              <ErrorState message={sessionState.message} onRetry={retry} />
+            </div>
+          ) : null}
 
           {plansState.status === "loading" ? <PricingSkeleton /> : null}
           {plansState.status === "error" ? (
@@ -273,28 +360,43 @@ export function PricingCatalog() {
             </>
           ) : null}
         </div>
-      </main>
-      <footer className="border-t border-border">
-        <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <Link href="/" className={`${wordmarkClass} shrink-0`}>
-              <Logo height={32} />
-            </Link>
-            <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-1">
-              <Link href="/pricing" className={navLinkClass} aria-current="page">
-                Pricing
-              </Link>
-              <Link href="/privacy" className={navLinkClass}>
-                Privacy policy
-              </Link>
-              <Link href="/terms" className={navLinkClass}>
-                Terms of service
-              </Link>
-            </nav>
-          </div>
-        </div>
-      </footer>
+  );
+
+  if (sessionState.status === "ready") {
+    return <DashboardFrame session={sessionState.session}>{content}</DashboardFrame>;
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col bg-bg text-text">
+      {marketing ? <SiteNav /> : null}
+      <main className="flex-1">{content}</main>
+      {marketing ? <MarketingFooter /> : null}
     </div>
+  );
+}
+
+function MarketingFooter() {
+  return (
+    <footer className="border-t border-border">
+      <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Link href="/" className={`${wordmarkClass} shrink-0`}>
+            <Logo height={32} />
+          </Link>
+          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-1">
+            <Link href="/pricing" className={navLinkClass} aria-current="page">
+              Pricing
+            </Link>
+            <Link href="/privacy" className={navLinkClass}>
+              Privacy policy
+            </Link>
+            <Link href="/terms" className={navLinkClass}>
+              Terms of service
+            </Link>
+          </nav>
+        </div>
+      </div>
+    </footer>
   );
 }
 

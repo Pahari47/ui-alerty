@@ -18,6 +18,19 @@ export async function startCheckout(plan: PaidPlan, interval: BillingInterval): 
   );
 }
 
+export async function confirmCheckout(
+  subscriptionId: string,
+  signal?: AbortSignal,
+): Promise<BillingState> {
+  return parseBilling(
+    await api("/v1/billing/confirm", {
+      method: "POST",
+      json: { subscription_id: subscriptionId },
+      signal,
+    }),
+  );
+}
+
 export async function openPortal(): Promise<string> {
   return parsePortalUrl(await api("/v1/billing/portal", { method: "POST" }));
 }
