@@ -486,7 +486,11 @@ function MonitorFilterMenu({
   onChannel: (value: string) => void;
   onTag: (value: string) => void;
 }) {
-  const channelOptions = channels.map((channel) => ({
+  const channelOptions: {
+    value: string;
+    label: string;
+    channelType?: ChannelType;
+  }[] = channels.map((channel) => ({
     value: channel.id,
     label: channel.name,
     channelType: channel.type,
