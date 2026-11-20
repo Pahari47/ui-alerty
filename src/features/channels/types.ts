@@ -35,9 +35,29 @@ export type EmailChannel = ChannelBase & {
   config: { to: string };
 };
 
+export type SlackWebhookConfig = { webhook_url: string };
+
+export type SlackConnectedConfig = {
+  webhook_url: string;
+  team_id: string;
+  team_name: string;
+  channel_id: string;
+  channel_name: string;
+};
+
+export type SlackInstallWriteConfig = { install_id: string };
+
+export type SlackInstall = {
+  id: string;
+  team_id: string;
+  team_name: string;
+  channel_id: string;
+  channel_name: string;
+};
+
 export type SlackChannel = ChannelBase & {
   type: "slack";
-  config: { webhook_url: string };
+  config: SlackWebhookConfig | SlackConnectedConfig;
 };
 
 export type DiscordWebhookConfig = { webhook_url: string };
@@ -103,6 +123,7 @@ export type Channel =
 export type ChannelConfig =
   | EmailChannel["config"]
   | SlackChannel["config"]
+  | SlackInstallWriteConfig
   | DiscordChannel["config"]
   | DiscordBotWriteConfig
   | MsTeamsChannel["config"]
@@ -147,6 +168,37 @@ function optionalConfigString(
   return value;
 }
 
+function requireConnectUrl(value: unknown): { url: string } {
+  if (!isRecord(value)) missing("url");
+  const url = requireString(value, "url");
+  if (url.trim() === "") missing("url");
+  return { url };
+}
+
+function nonBlank(config: Record<string, unknown>, key: string): string {
+  const value = requireString(config, key);
+  if (value.trim() === "") missing(`config.${key}`);
+  return value;
+}
+
+function parseSlackConfig(
+  config: Record<string, unknown>,
+): SlackWebhookConfig | SlackConnectedConfig {
+  const channelName = config.channel_name;
+  if (channelName != null && channelName !== "") {
+    if (typeof channelName !== "string") missing("config.channel_name");
+    if (channelName.trim() === "") missing("config.channel_name");
+    return {
+      webhook_url: requireString(config, "webhook_url"),
+      team_id: nonBlank(config, "team_id"),
+      team_name: nonBlank(config, "team_name"),
+      channel_id: nonBlank(config, "channel_id"),
+      channel_name: channelName.trim(),
+    };
+  }
+  return { webhook_url: requireString(config, "webhook_url") };
+}
+
 function parseDiscordConfig(
   config: Record<string, unknown>,
 ): DiscordWebhookConfig | DiscordBotConfig {
@@ -180,10 +232,41 @@ function parseIdNameList(
 }
 
 export function parseDiscordConnect(value: unknown): { url: string } {
-  if (!isRecord(value)) missing("url");
-  const url = requireString(value, "url");
-  if (url.trim() === "") missing("url");
-  return { url };
+  return requireConnectUrl(value);
+}
+
+export function parseSlackConnect(value: unknown): { url: string } {
+  return requireConnectUrl(value);
+}
+
+export function parseSlackInstalls(value: unknown): SlackInstall[] {
+  if (!isRecord(value)) missing("installs");
+  const list = value.installs;
+  if (!Array.isArray(list)) missing("installs");
+  return list.map((item) => {
+    if (!isRecord(item)) missing("installs");
+    const id = requireString(item, "id");
+    const teamId = requireString(item, "team_id");
+    const teamName = requireString(item, "team_name");
+    const channelId = requireString(item, "channel_id");
+    const channelName = requireString(item, "channel_name");
+    if (
+      id.trim() === "" ||
+      teamId.trim() === "" ||
+      teamName.trim() === "" ||
+      channelId.trim() === "" ||
+      channelName.trim() === ""
+    ) {
+      missing("installs");
+    }
+    return {
+      id,
+      team_id: teamId,
+      team_name: teamName,
+      channel_id: channelId,
+      channel_name: channelName,
+    };
+  });
 }
 
 export function parseDiscordGuilds(value: unknown): { id: string; name: string }[] {
@@ -211,7 +294,10 @@ function parseChannel(value: unknown): Channel {
   if (type === "email") {
     return { ...base, type, config: { to: requireString(config, "to") } };
   }
-  if (type === "slack" || type === "msteams") {
+  if (type === "slack") {
+    return { ...base, type, config: parseSlackConfig(config) };
+  }
+  if (type === "msteams") {
     return {
       ...base,
       type,

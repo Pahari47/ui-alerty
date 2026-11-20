@@ -6,10 +6,18 @@ import { Button } from "@/components/ui/button";
 import { CheckboxField, SelectField, TextField } from "@/components/ui/field";
 import { FieldError, fieldLabelClass } from "@/components/ui/form-field";
 import { Skeleton } from "@/components/ui/skeleton";
-import { discordConnect, listDiscordChannels, listDiscordGuilds } from "@/features/channels/api";
-import type { AlertMode, ChannelType } from "@/features/channels/types";
 import {
+  discordConnect,
+  listDiscordChannels,
+  listDiscordGuilds,
+  listSlackInstalls,
+  slackConnect,
+} from "@/features/channels/api";
+import type { AlertMode, ChannelType, SlackInstall } from "@/features/channels/types";
+import {
+  SAVED_SLACK_DESTINATION,
   channelTypeLabel,
+  slackDestinationLabel,
   type ChannelDraft,
   type ChannelFieldErrors,
 } from "@/features/channels/validation";
@@ -95,7 +103,9 @@ export function ChannelFields({
               onChange(
                 value === "ntfy" && draft.serverUrl.trim() === ""
                   ? { type: value, serverUrl: "https://ntfy.sh" }
-                  : { type: value },
+                  : value === "slack"
+                    ? { type: value, slackKind: "connect" }
+                    : { type: value },
               );
             }
           }}
@@ -116,10 +126,10 @@ export function ChannelFields({
           onChange={(value) => onChange({ to: value })}
         />
       ) : null}
-      {draft.type === "slack" || draft.type === "msteams" ? (
+      {draft.type === "msteams" ? (
         <TextField
           id={`${idPrefix}-webhook`}
-          label={draft.type === "msteams" ? "Microsoft Teams incoming webhook URL" : "Webhook URL"}
+          label="Microsoft Teams incoming webhook URL"
           name="webhook_url"
           type="url"
           inputMode="url"
@@ -132,6 +142,37 @@ export function ChannelFields({
           error={errors.webhook_url}
           hint="https URL."
           onChange={(value) => onChange({ webhookUrl: value })}
+        />
+      ) : null}
+      {draft.type === "slack" && draft.slackKind === "webhook" ? (
+        <TextField
+          id={`${idPrefix}-webhook`}
+          label="Webhook URL"
+          name="webhook_url"
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={draft.webhookUrl}
+          required
+          disabled={disabled}
+          error={errors.webhook_url}
+          hint="https URL."
+          onChange={(value) => onChange({ webhookUrl: value })}
+        />
+      ) : null}
+      {draft.type === "slack" && draft.slackKind === "connect" ? (
+        <SlackConnectFields
+          idPrefix={idPrefix}
+          installId={draft.installId}
+          channelId={draft.slackChannelId}
+          teamId={draft.slackTeamId}
+          channelName={draft.slackChannelName}
+          teamName={draft.slackTeamName}
+          error={errors.install_id}
+          disabled={disabled}
+          onChange={onChange}
         />
       ) : null}
       {draft.type === "discord" && draft.discordKind === "webhook" ? (
@@ -456,6 +497,95 @@ function useDiscordChannelList(
   return { state, retry };
 }
 
+type InstallState =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; data: SlackInstall[] };
+
+const EMPTY_INSTALLS: SlackInstall[] = [];
+
+function useSlackInstalls(
+  installId: string,
+  channelId: string,
+  teamId: string,
+  channelName: string,
+  onResolve: (patch: Partial<ChannelDraft>) => void,
+) {
+  const router = useRouter();
+  const onResolveRef = useRef(onResolve);
+  const selectionRef = useRef({ installId, channelId, teamId, channelName });
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<InstallState>({ status: "loading" });
+
+  useEffect(() => {
+    onResolveRef.current = onResolve;
+  }, [onResolve]);
+
+  useEffect(() => {
+    selectionRef.current = { installId, channelId, teamId, channelName };
+  }, [installId, channelId, teamId, channelName]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let active = true;
+    listSlackInstalls(controller.signal)
+      .then((data) => {
+        if (!active) return;
+        setState({ status: "ready", data });
+        const current = selectionRef.current;
+        const match =
+          current.channelId !== ""
+            ? data.find(
+                (item) => item.channel_id === current.channelId && item.team_id === current.teamId,
+              )
+            : undefined;
+        if (
+          match &&
+          (current.installId === "" || current.installId === SAVED_SLACK_DESTINATION)
+        ) {
+          onResolveRef.current({ installId: match.id, slackBaseline: match.id });
+          return;
+        }
+        if (
+          current.installId !== "" &&
+          current.installId !== SAVED_SLACK_DESTINATION &&
+          !data.some((item) => item.id === current.installId)
+        ) {
+          if (current.channelName !== "") {
+            onResolveRef.current({
+              installId: SAVED_SLACK_DESTINATION,
+              slackBaseline: SAVED_SLACK_DESTINATION,
+            });
+          } else {
+            onResolveRef.current({ installId: "" });
+          }
+        }
+      })
+      .catch((error: unknown) => {
+        if (!active || isAbortError(error)) return;
+        if (error instanceof ApiError && error.status === 401) {
+          router.replace("/login");
+          return;
+        }
+        setState({
+          status: "error",
+          message: messageOf(error, "Could not load Slack channels. Try again."),
+        });
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [attempt, router]);
+
+  function retry() {
+    setState({ status: "loading" });
+    setAttempt((value) => value + 1);
+  }
+
+  return { state, retry };
+}
+
 function FieldSkeleton({ label, status }: { label: string; status: string }) {
   return (
     <div className="flex flex-col gap-1.5" aria-busy="true">
@@ -464,6 +594,137 @@ function FieldSkeleton({ label, status }: { label: string; status: string }) {
       <p role="status" className="sr-only">
         {status}
       </p>
+    </div>
+  );
+}
+
+function ConnectSlackButton({
+  describedBy,
+  pending,
+  disabled,
+  onConnect,
+}: {
+  describedBy?: string;
+  pending: boolean;
+  disabled: boolean;
+  onConnect: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      className="self-start"
+      pending={pending}
+      pendingLabel="Connecting"
+      disabled={disabled}
+      aria-describedby={describedBy}
+      onClick={onConnect}
+    >
+      Connect Slack
+    </Button>
+  );
+}
+
+function SlackConnectFields({
+  idPrefix,
+  installId,
+  channelId,
+  teamId,
+  channelName,
+  teamName,
+  error,
+  disabled,
+  onChange,
+}: {
+  idPrefix: string;
+  installId: string;
+  channelId: string;
+  teamId: string;
+  channelName: string;
+  teamName: string;
+  error?: string;
+  disabled: boolean;
+  onChange: (patch: Partial<ChannelDraft>) => void;
+}) {
+  const installs = useSlackInstalls(installId, channelId, teamId, channelName, onChange);
+  const [connectPending, setConnectPending] = useState(false);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  const rows = installs.state.status === "ready" ? installs.state.data : EMPTY_INSTALLS;
+  const savedUnmatched =
+    installs.state.status === "ready" &&
+    channelName !== "" &&
+    !rows.some((item) => item.channel_id === channelId && item.team_id === teamId);
+  const showEmpty = installs.state.status === "ready" && rows.length === 0;
+  const showSelect = installs.state.status === "ready" && (rows.length > 0 || savedUnmatched);
+  const emptyId = `${idPrefix}-slack-empty`;
+  const options = savedUnmatched
+    ? [{ value: SAVED_SLACK_DESTINATION, label: slackDestinationLabel(channelName, teamName) }]
+    : [{ value: "", label: "Choose a channel" }];
+  for (const install of rows) {
+    options.push({
+      value: install.id,
+      label: slackDestinationLabel(install.channel_name, install.team_name),
+    });
+  }
+  const selectValue = options.some((option) => option.value === installId) ? installId : "";
+
+  async function onConnect() {
+    if (connectPending || disabled) return;
+    setConnectPending(true);
+    setConnectError(null);
+    try {
+      const { url } = await slackConnect();
+      window.location.assign(url);
+    } catch (connectFailure) {
+      setConnectError(messageOf(connectFailure, "Could not connect Slack. Try again."));
+      setConnectPending(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      {showEmpty ? (
+        <p id={emptyId} className="max-w-[65ch] text-sm leading-5 text-text-muted">
+          Connect Slack opens Slack to pick a workspace and a channel.
+        </p>
+      ) : null}
+      <ConnectSlackButton
+        describedBy={showEmpty ? emptyId : undefined}
+        pending={connectPending}
+        disabled={disabled}
+        onConnect={() => {
+          void onConnect();
+        }}
+      />
+      <FieldError id={`${idPrefix}-slack-connect-error`} error={connectError ?? undefined} />
+      {installs.state.status === "loading" ? (
+        <FieldSkeleton label="Channel" status="Loading channels" />
+      ) : null}
+      {installs.state.status === "error" ? (
+        <div className="flex flex-col items-start gap-2">
+          <p className={fieldLabelClass}>Channel</p>
+          <FieldError id={`${idPrefix}-installs-error`} error={installs.state.message} />
+          <Button type="button" variant="secondary" className="self-start" onClick={installs.retry}>
+            Try again
+          </Button>
+        </div>
+      ) : null}
+      {showSelect ? (
+        <SelectField
+          id={`${idPrefix}-channel`}
+          label="Channel"
+          name="install_id"
+          value={selectValue}
+          required
+          disabled={disabled || connectPending}
+          error={error}
+          options={options}
+          onChange={(value) => onChange({ installId: value })}
+        />
+      ) : null}
+      {!showSelect && error ? (
+        <FieldError id={`${idPrefix}-install-error`} error={error} />
+      ) : null}
     </div>
   );
 }

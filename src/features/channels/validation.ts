@@ -19,6 +19,7 @@ export type ChannelField =
   | "secret"
   | "guild_id"
   | "channel_id"
+  | "install_id"
   | "enabled"
   | "alert_mode";
 
@@ -39,11 +40,16 @@ export const CHANNEL_FIELDS: readonly ChannelField[] = [
   "secret",
   "guild_id",
   "channel_id",
+  "install_id",
   "enabled",
   "alert_mode",
 ];
 
+export const SAVED_SLACK_DESTINATION = "slack-current";
+
 export type DiscordDraftKind = "bot" | "webhook";
+
+export type SlackDraftKind = "connect" | "webhook";
 
 export type ChannelDraft = {
   name: string;
@@ -63,6 +69,13 @@ export type ChannelDraft = {
   discordKind: DiscordDraftKind;
   guildId: string;
   channelId: string;
+  slackKind: SlackDraftKind;
+  installId: string;
+  slackBaseline: string;
+  slackChannelId: string;
+  slackTeamId: string;
+  slackChannelName: string;
+  slackTeamName: string;
 };
 
 export function emptyChannelDraft(): ChannelDraft {
@@ -84,6 +97,13 @@ export function emptyChannelDraft(): ChannelDraft {
     discordKind: "bot",
     guildId: "",
     channelId: "",
+    slackKind: "connect",
+    installId: "",
+    slackBaseline: "",
+    slackChannelId: "",
+    slackTeamId: "",
+    slackChannelName: "",
+    slackTeamName: "",
   };
 }
 
@@ -94,7 +114,21 @@ export function draftFromChannel(channel: Channel): ChannelDraft {
   draft.enabled = channel.enabled;
   draft.alertMode = channel.alert_mode;
   if (channel.type === "email") draft.to = channel.config.to;
-  if (channel.type === "slack" || channel.type === "msteams") {
+  if (channel.type === "slack") {
+    if ("channel_name" in channel.config) {
+      draft.slackKind = "connect";
+      draft.slackChannelId = channel.config.channel_id;
+      draft.slackTeamId = channel.config.team_id;
+      draft.slackChannelName = channel.config.channel_name;
+      draft.slackTeamName = channel.config.team_name;
+      draft.installId = SAVED_SLACK_DESTINATION;
+      draft.slackBaseline = SAVED_SLACK_DESTINATION;
+    } else {
+      draft.slackKind = "webhook";
+      draft.webhookUrl = channel.config.webhook_url;
+    }
+  }
+  if (channel.type === "msteams") {
     draft.webhookUrl = channel.config.webhook_url;
   }
   if (channel.type === "discord") {
@@ -160,11 +194,20 @@ function ntfyServerUrl(value: string): { serverUrl: string } | { error: string }
   return { serverUrl: value.replace(/\/+$/, "") };
 }
 
-export function validateChannelDraft(draft: ChannelDraft): {
+export function slackDestinationLabel(channelName: string, teamName: string): string {
+  const name = channelName.trim().replace(/^#/, "");
+  return `#${name} · ${teamName.trim()}`;
+}
+
+export function validateChannelDraft(
+  draft: ChannelDraft,
+  mode: "create" | "update" = "create",
+): {
   errors: ChannelFieldErrors;
   name: string | null;
   config: ChannelConfig | null;
   alertMode: AlertMode | null;
+  omitConfig: boolean;
 } {
   const errors: ChannelFieldErrors = {};
   const name = draft.name.trim();
@@ -172,12 +215,38 @@ export function validateChannelDraft(draft: ChannelDraft): {
   else if (name.length > 200) errors.name = "Name must be between 1 and 200 characters.";
 
   let config: ChannelConfig | null = null;
+  let omitConfig = false;
   if (draft.type === "email") {
     const to = draft.to.trim();
     if (!to) errors.to = "Enter an email address.";
     else if (!EMAIL_PATTERN.test(to)) errors.to = "Enter a valid email address.";
     else config = { to };
-  } else if (draft.type === "slack" || draft.type === "msteams") {
+  } else if (draft.type === "slack") {
+    if (draft.slackKind === "webhook") {
+      const webhookUrl = draft.webhookUrl.trim();
+      if (!isUrl(webhookUrl, ["https:"])) {
+        errors.webhook_url = "Enter an https URL.";
+      } else {
+        config = { webhook_url: webhookUrl };
+      }
+    } else {
+      const installId = draft.installId.trim();
+      const sameDestination =
+        mode === "update" &&
+        draft.slackBaseline !== "" &&
+        installId === draft.slackBaseline;
+      if (installId === "" || (installId === SAVED_SLACK_DESTINATION && mode !== "update")) {
+        errors.install_id = "Choose a channel.";
+      } else if (installId === SAVED_SLACK_DESTINATION) {
+        if (draft.slackChannelName.trim() === "") errors.install_id = "Choose a channel.";
+        else omitConfig = true;
+      } else if (sameDestination) {
+        omitConfig = true;
+      } else {
+        config = { install_id: installId };
+      }
+    }
+  } else if (draft.type === "msteams") {
     const webhookUrl = draft.webhookUrl.trim();
     if (!isUrl(webhookUrl, ["https:"])) {
       errors.webhook_url = "Enter an https URL.";
@@ -245,10 +314,19 @@ export function validateChannelDraft(draft: ChannelDraft): {
     }
   }
 
-  if (Object.keys(errors).length > 0 || !config) {
-    return { errors, name: null, config: null, alertMode: null };
+  if (Object.keys(errors).length > 0 || (!config && !omitConfig)) {
+    return { errors, name: null, config: null, alertMode: null, omitConfig: false };
   }
-  return { errors, name, config, alertMode: draft.alertMode };
+  return { errors, name, config, alertMode: draft.alertMode, omitConfig };
+}
+
+export function slackConnectIncomplete(draft: ChannelDraft): boolean {
+  if (draft.type !== "slack" || draft.slackKind !== "connect") return false;
+  if (draft.name.trim() === "") return true;
+  const installId = draft.installId.trim();
+  if (installId === "") return true;
+  if (installId === SAVED_SLACK_DESTINATION) return draft.slackChannelName.trim() === "";
+  return false;
 }
 
 export function discordBotIncomplete(draft: ChannelDraft): boolean {

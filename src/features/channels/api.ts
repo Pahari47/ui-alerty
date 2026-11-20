@@ -7,11 +7,14 @@ import {
   parseDiscordChannels,
   parseDiscordConnect,
   parseDiscordGuilds,
+  parseSlackConnect,
+  parseSlackInstalls,
   type AlertMode,
   type Channel,
   type ChannelConfig,
   type ChannelGroup,
   type ChannelType,
+  type SlackInstall,
 } from "@/features/channels/types";
 
 export async function listChannels(signal?: AbortSignal): Promise<Channel[]> {
@@ -56,6 +59,14 @@ export async function deleteChannel(id: string): Promise<void> {
 
 export async function testChannel(id: string): Promise<void> {
   await api(`/v1/channels/${encodeURIComponent(id)}/test`, { method: "POST" });
+}
+
+export async function slackConnect(): Promise<{ url: string }> {
+  return parseSlackConnect(await api("/v1/slack/connect"));
+}
+
+export async function listSlackInstalls(signal?: AbortSignal): Promise<SlackInstall[]> {
+  return parseSlackInstalls(await api("/v1/slack/installs", { signal }));
 }
 
 export async function discordConnect(): Promise<{ url: string }> {

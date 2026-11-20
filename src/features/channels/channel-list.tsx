@@ -31,6 +31,8 @@ import {
   channelTypeLabel,
   discordBotIncomplete,
   draftFromChannel,
+  slackConnectIncomplete,
+  slackDestinationLabel,
   validateChannelDraft,
   type ChannelDraft,
   type ChannelField,
@@ -67,6 +69,7 @@ const FIELD_ORDER: ChannelField[] = [
   "secret",
   "guild_id",
   "channel_id",
+  "install_id",
   "alert_mode",
 ];
 
@@ -94,6 +97,23 @@ function readDiscordReturn(params: { get(name: string): string | null }): Discor
   return null;
 }
 
+type SlackReturn =
+  | { kind: "connected"; installId: string }
+  | { kind: "denied" }
+  | { kind: "error" };
+
+function readSlackReturn(params: { get(name: string): string | null }): SlackReturn | null {
+  const slack = params.get("slack");
+  if (slack === "connected") {
+    const installId = params.get("install")?.trim() ?? "";
+    if (!installId) return { kind: "error" };
+    return { kind: "connected", installId };
+  }
+  if (slack === "denied") return { kind: "denied" };
+  if (slack === "error") return { kind: "error" };
+  return null;
+}
+
 export function ChannelsPageFallback() {
   return (
     <Page>
@@ -109,7 +129,9 @@ export function ChannelList() {
   const { state, replace, retry } = useClientResource(listChannels);
   const [createType, setCreateType] = useState<ChannelType | null>(null);
   const [createGuildId, setCreateGuildId] = useState<string | null>(null);
+  const [createInstallId, setCreateInstallId] = useState<string | null>(null);
   const [discordNotice, setDiscordNotice] = useState<string | null>(null);
+  const [slackNotice, setSlackNotice] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [groupType, setGroupType] = useState<ChannelType | null>(null);
   const discordReturn = readDiscordReturn(searchParams);
@@ -120,6 +142,14 @@ export function ChannelList() {
         ? `connected:${discordReturn.guildId}`
         : discordReturn.kind;
   const [handledReturnKey, setHandledReturnKey] = useState("");
+  const slackReturn = readSlackReturn(searchParams);
+  const slackReturnKey =
+    slackReturn === null
+      ? ""
+      : slackReturn.kind === "connected"
+        ? `connected:${slackReturn.installId}`
+        : slackReturn.kind;
+  const [handledSlackKey, setHandledSlackKey] = useState("");
 
   if (discordReturn && discordReturnKey !== handledReturnKey) {
     setHandledReturnKey(discordReturnKey);
@@ -140,21 +170,44 @@ export function ChannelList() {
     setHandledReturnKey("");
   }
 
+  if (slackReturn && slackReturnKey !== handledSlackKey) {
+    setHandledSlackKey(slackReturnKey);
+    if (slackReturn.kind === "connected") {
+      setCreateInstallId(slackReturn.installId);
+      setSlackNotice(null);
+      setCreateType("slack");
+    } else if (slackReturn.kind === "denied") {
+      setCreateInstallId(null);
+      setSlackNotice("Slack connection was cancelled.");
+      setCreateType("slack");
+    } else {
+      setCreateInstallId(null);
+      setSlackNotice("Could not connect Slack. Try again.");
+      setCreateType("slack");
+    }
+  } else if (!slackReturn && handledSlackKey !== "") {
+    setHandledSlackKey("");
+  }
+
   useEffect(() => {
-    if (!discordReturnKey) return;
+    if (!discordReturnKey && !slackReturnKey) return;
     router.replace("/channels", { scroll: false });
-  }, [discordReturnKey, router]);
+  }, [discordReturnKey, slackReturnKey, router]);
 
   function openCreate(type: ChannelType) {
     setCreateGuildId(null);
+    setCreateInstallId(null);
     setDiscordNotice(null);
+    setSlackNotice(null);
     setCreateType(type);
   }
 
   function closeCreate() {
     setCreateType(null);
     setCreateGuildId(null);
+    setCreateInstallId(null);
     setDiscordNotice(null);
+    setSlackNotice(null);
   }
 
   const channels = state.status === "ready" ? state.data : EMPTY_CHANNELS;
@@ -210,6 +263,11 @@ export function ChannelList() {
       {discordNotice && createType === null ? (
         <p role="alert" className="max-w-[65ch] text-sm leading-6 text-text">
           {discordNotice}
+        </p>
+      ) : null}
+      {slackNotice && createType === null ? (
+        <p role="alert" className="max-w-[65ch] text-sm leading-6 text-text">
+          {slackNotice}
         </p>
       ) : null}
       {state.status === "loading" ? <ChannelGridSkeleton /> : null}
@@ -275,10 +333,13 @@ export function ChannelList() {
       >
         {createType ? (
           <CreateChannelForm
-            key={`${createType}:${createGuildId ?? ""}`}
+            key={`${createType}:${createGuildId ?? ""}:${createInstallId ?? ""}`}
             type={createType}
             initialGuildId={createType === "discord" ? (createGuildId ?? undefined) : undefined}
-            notice={createType === "discord" ? discordNotice : null}
+            initialInstallId={createType === "slack" ? (createInstallId ?? undefined) : undefined}
+            notice={
+              createType === "discord" ? discordNotice : createType === "slack" ? slackNotice : null
+            }
             onCreated={handleCreated}
           />
         ) : null}
@@ -308,9 +369,17 @@ function discordDestination(channel: Extract<Channel, { type: "discord" }>): str
   return `#${name} · ${channel.config.guild_name}`;
 }
 
+function slackDestination(channel: Extract<Channel, { type: "slack" }>): string {
+  if ("channel_name" in channel.config) {
+    return slackDestinationLabel(channel.config.channel_name, channel.config.team_name);
+  }
+  return channel.config.webhook_url;
+}
+
 function destinationOf(channel: Channel): string | null {
   if (channel.type === "email") return channel.config.to;
-  if (channel.type === "slack" || channel.type === "msteams") return channel.config.webhook_url;
+  if (channel.type === "slack") return slackDestination(channel);
+  if (channel.type === "msteams") return channel.config.webhook_url;
   if (channel.type === "discord") return discordDestination(channel);
   if (channel.type === "telegram") return channel.config.chat_id;
   if (channel.type === "ntfy") {
@@ -322,11 +391,13 @@ function destinationOf(channel: Channel): string | null {
 }
 
 function destinationMono(channel: Channel): boolean {
+  if (channel.type === "slack") return !("channel_name" in channel.config);
   if (channel.type === "discord") return "webhook_url" in channel.config;
   return destinationOf(channel) !== null;
 }
 
-function writtenConfig(channel: Channel): ChannelConfig {
+function writtenConfig(channel: Channel): ChannelConfig | undefined {
+  if (channel.type === "slack" && "channel_name" in channel.config) return undefined;
   if (channel.type === "discord" && "channel_id" in channel.config) {
     return {
       guild_id: channel.config.guild_id,
@@ -351,7 +422,7 @@ function firstField(prefix: string, errors: ChannelFieldErrors): string | null {
   if (field === "token") return `${prefix}-access-token`;
   if (field === "integration_key") return `${prefix}-integration-key`;
   if (field === "guild_id") return `${prefix}-guild`;
-  if (field === "channel_id") return `${prefix}-channel`;
+  if (field === "channel_id" || field === "install_id") return `${prefix}-channel`;
   if (field === "alert_mode") return `${prefix}-alert-mode`;
   return `${prefix}-${field}`;
 }
@@ -359,11 +430,13 @@ function firstField(prefix: string, errors: ChannelFieldErrors): string | null {
 function CreateChannelForm({
   type,
   initialGuildId,
+  initialInstallId,
   notice,
   onCreated,
 }: {
   type: ChannelType;
   initialGuildId?: string;
+  initialInstallId?: string;
   notice: string | null;
   onCreated: (channel: Channel) => void;
 }) {
@@ -374,6 +447,7 @@ function CreateChannelForm({
   const [draft, setDraft] = useState<ChannelDraft>(() => {
     const next = channelDraftForType(type);
     if (type === "discord" && initialGuildId) next.guildId = initialGuildId;
+    if (type === "slack" && initialInstallId) next.installId = initialInstallId;
     return next;
   });
   const [errors, setErrors] = useState<ChannelFieldErrors>({});
@@ -405,6 +479,7 @@ function CreateChannelForm({
       if (keys.includes("secret")) delete cleared.secret;
       if (keys.includes("guildId")) delete cleared.guild_id;
       if (keys.includes("channelId")) delete cleared.channel_id;
+      if (keys.includes("installId")) delete cleared.install_id;
       if (keys.includes("alertMode")) delete cleared.alert_mode;
       return cleared;
     });
@@ -474,7 +549,7 @@ function CreateChannelForm({
       <Button
         type="submit"
         className="w-full"
-        disabled={discordBotIncomplete(draft)}
+        disabled={discordBotIncomplete(draft) || slackConnectIncomplete(draft)}
         pending={pending}
         pendingLabel="Creating channel"
       >
@@ -519,9 +594,10 @@ function useChannelOps(
   async function onToggle() {
     if (!lock("toggle")) return;
     try {
+      const config = writtenConfig(channel);
       const updated = await updateChannel(channel.id, {
         name: channel.name,
-        config: writtenConfig(channel),
+        ...(config ? { config } : {}),
         enabled: !channel.enabled,
       });
       onSave(updated);
@@ -717,12 +793,20 @@ function ChannelEditor({
 
   function patch(next: Partial<ChannelDraft>) {
     setDraft((current) => ({ ...current, ...next }));
-    if (!("guildId" in next) && !("channelId" in next) && !("name" in next)) return;
+    if (
+      !("guildId" in next) &&
+      !("channelId" in next) &&
+      !("installId" in next) &&
+      !("name" in next)
+    ) {
+      return;
+    }
     setErrors((current) => {
       const cleared = { ...current };
       if ("name" in next) delete cleared.name;
       if ("guildId" in next) delete cleared.guild_id;
       if ("channelId" in next) delete cleared.channel_id;
+      if ("installId" in next) delete cleared.install_id;
       return cleared;
     });
   }
@@ -730,10 +814,10 @@ function ChannelEditor({
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pendingRef.current) return;
-    const result = validateChannelDraft(draft);
+    const result = validateChannelDraft(draft, "update");
     setErrors(result.errors);
     const invalid = firstField(baseId, result.errors);
-    if (!result.name || !result.config || !result.alertMode || invalid) {
+    if (!result.name || !result.alertMode || (!result.config && !result.omitConfig) || invalid) {
       if (invalid) focusField(invalid);
       return;
     }
@@ -744,7 +828,7 @@ function ChannelEditor({
     try {
       const updated = await updateChannel(channel.id, {
         name: result.name,
-        config: result.config,
+        ...(result.config ? { config: result.config } : {}),
         enabled: draft.enabled,
         alert_mode: result.alertMode,
       });
@@ -804,7 +888,7 @@ function ChannelEditor({
           <Button
             type="submit"
             className="w-full sm:w-auto"
-            disabled={discordBotIncomplete(draft)}
+            disabled={discordBotIncomplete(draft) || slackConnectIncomplete(draft)}
             pending={pending}
             pendingLabel="Saving"
           >
