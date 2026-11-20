@@ -1,0 +1,66 @@
+## Create the monitor
+
+Open Monitors and click Create monitor. Copy the ping URL. Samples use the host `ping.alerty.in` and the path `/your-token`. The dashboard shows the real URL.
+
+## Check in on success
+
+This is the HTTP API. It is not a new protocol. POST is the method that still records a ping when Only POST is on.
+
+The sketch uses ArduinoHttpClient over HTTPS to `ping.alerty.in`, and POSTs to `/your-token`. The SSID, the password, and the token are secrets. Keep them out of the sketch when the board can store them elsewhere. The WiFi include and the secure client belong to the board. This is an illustration of the request, not a result from a named board.
+
+```cpp
+// SSID, password, and the token are secrets.
+// Store them outside the sketch when the board allows.
+
+#include <WiFi.h>
+#include <WiFiClientSecure.h>
+#include <ArduinoHttpClient.h>
+
+const char ssid[] = "your-ssid";
+const char pass[] = "your-password";
+const char host[] = "ping.alerty.in";
+const char path[] = "/your-token";
+
+WiFiClientSecure wifi;
+HttpClient client = HttpClient(wifi, host, 443);
+
+void setup() {
+  WiFi.begin(ssid, pass);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+  }
+}
+
+void loop() {
+  client.post(path);
+  client.responseStatusCode();
+  client.stop();
+  delay(60000);
+}
+```
+
+<ExitStatusPointer />
+
+## Check in on failure
+
+Post `/your-token/fail` on the same HTTP API. The monitor goes down, one incident opens, and one down alert goes out.
+
+```cpp
+client.post("/your-token/fail");
+```
+
+## Record a duration
+
+```cpp
+client.post("/your-token/start");
+```
+
+Run the work on the board, then post success so a duration can be stored.
+
+```cpp
+client.post("/your-token");
+```
+
+## Read the dashboard
+
+Open the monitor. The ping list shows Success, Start, or Fail for the request you sent. A success that leaves the monitor up stays up and sends no alert. A fail shows Down. A start sends no alert. A success while the monitor is down shows it recovered and sends one recovery alert. A paused monitor stays paused.

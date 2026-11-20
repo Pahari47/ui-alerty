@@ -1,0 +1,99 @@
+The base is `https://alerty.in/v1`. Auth is the session cookie or `Authorization: Bearer`. When both are sent, the bearer token is the caller. A session cookie is always a write caller. A read-only key is described under [API keys](/docs/api-keys). Signup, login, logout, and `/v1/auth/me` are not bearer-key routes. Slack, Discord, and Telegram connect routes are the dashboard flow, not a script API.
+
+## Call it
+
+Send one GET for the monitor list. Replace `afy_your-key` with the key Settings showed once. This placeholder is not a real key.
+
+```bash
+curl -fsS https://alerty.in/v1/monitors -H "Authorization: Bearer afy_your-key"
+```
+
+## Authentication
+
+Send the session cookie, or `Authorization: Bearer` and the raw key. A revoked or unknown bearer token is 401. A read-only key receives 403 on any route it cannot call, and the call changes nothing.
+
+## Errors
+
+A domain failure is 400 with a string `detail`. A malformed body is 422. A missing row in another workspace is 404.
+
+## Workspace
+
+`GET /v1/workspace` returns `id`, `name`, `report`, `reminder`, and `ping_key`. A read-only key omits `ping_key`. `report` is `off`, `weekly`, or `monthly`. `reminder` is `off`, `hourly`, or `daily`. A session or either key can call it.
+
+`PATCH /v1/workspace` accepts `report`, `reminder`, or both. An omitted field stays as it was. A body with neither field, or a null or any other value, is 422. The response matches GET. An owner can call it. A member is 403, and the stored values stay as they were.
+
+Setting the same value does not move the enabled-at timestamp. Changing `report` to `weekly` or `monthly`, including a switch between them, sets `report_enabled_at` to now. Changing `report` to `off` leaves `report_enabled_at` and `report_sent_period`. The same rule applies to `reminder`, `reminder_enabled_at`, and `reminder_sent_at`. Patching one field does not change the other field's cadence or its timestamps. Those timestamps are not in the JSON.
+
+## Ping key
+
+`POST /v1/workspace/ping-key` has no body. It returns 201 and the workspace JSON. 409 `A ping key already exists` when one is set. `POST /v1/workspace/ping-key/regenerate` returns 200. 404 `Ping key not found` when none exists. Regenerating replaces slug URLs and does not change monitor token URLs. A read-only key is 403 on both and changes nothing. The key is not logged.
+
+## Projects
+
+`POST /v1/projects` with `name` creates a project and its badge and returns 201. It does not create a ping key. `GET /v1/projects` lists them by name. A read-only key can list them. `PATCH /v1/projects/{id}` renames one. `DELETE /v1/projects/{id}` returns 204 when the project has no monitors, and its badge goes away. When any monitor still belongs to it, the response is 400 `Move or delete this project's monitors first` and nothing is deleted. Project JSON is `id`, `name`, `created_at`, `updated_at`, `badge_token`, and `badge_url`. It has no ping key.
+
+## Monitors
+
+`POST /v1/monitors` requires `project_id`. Missing it is 400 `A monitor must belong to a project`. Also send `name` (1 to 200 characters), `grace_period_seconds` (0 through 604800), and `schedule`. An interval is `type` `interval`, `every`, and `unit` (`minutes` or `hours`). Cron is `type` `cron`, `expression` (exactly five fields), and `timezone` (an IANA name). Optional fields: `tags`, `slug`, `only_post` (default false), `description` (at most 2000 characters, blank stored as null), `keyword_filtering` (default false), `failure_keywords`, `success_keywords`, `start_keywords` (default empty, each at most 2000 characters), and `keyword_no_match` (`failure` or `ignore`, default `failure`). A bad slug pattern is 422. A duplicate slug is 409 `Slug already exists`. A bad schedule is 400. Success is 201 and the monitor JSON.
+
+The monitor JSON includes `id`, `name`, `status`, `running`, `project_id`, `tags`, `grace_period_seconds`, `schedule`, `slug`, `slug_ping_url`, `next_expected_at`, `last_ping_at`, `created_at`, `updated_at`, `channels_customized`, `channel_ids`, `group_ids`, `only_post`, the keyword fields, `description`, `badge_token`, `badge_url`, and `tag_badges`. A write caller or a session also receives `ping_token` and `ping_url`. A read-only key omits `ping_url`, `ping_token`, and `slug_ping_url`. `slug` and `slug_ping_url` are null when there is no slug. `slug_ping_url` is also null when the workspace has no ping key. `running` is derived. `channels_customized` is false and `channel_ids` is empty until the set is replaced or a group is attached. Create does not accept channel or group ids.
+
+`GET /v1/monitors` lists monitors. Optional query parameters are `project_id` and `tag`. A read-only key can call it. `GET /v1/monitors/{id}` accepts the UUID or the ping token. Other monitor routes use the UUID. A monitor outside the workspace is 404.
+
+`PATCH /v1/monitors/{id}` changes a field only when it is present. It cannot change or clear a slug: a different value, or null when one is stored, is 400 `Slug cannot be changed`. Omitting the slug, sending the stored value, or sending null when none is stored, leaves it. `project_id` null is 400 `A monitor must belong to a project`. Moving to another project keeps the ping token, the badge, the pings, the incidents, and the slug. `only_post` must be a boolean. `null` is 422. `description` null or blank clears it. Longer than 2000 characters is 422.
+
+`POST /v1/monitors/{id}/clone` accepts a JSON body and returns 201 with the new monitor. An empty body and `{"slug": null}` both store no slug. A string slug must match the pattern (422) and be unique (409 `Slug already exists`). The clone does not copy the original slug. It stays in the same project. The name is `Copy of ` plus the original, truncated to 200 characters. It copies the schedule, grace, tags, `only_post`, the description, and the keyword fields. Status is `new`. It gets its own ping token and badge. It has no pings and no incidents, and `running` is false. At the monitor cap the response is 400 with the plan limit message and nothing is created. A read-only key is 403.
+
+`DELETE /v1/monitors/{id}` returns 204. The badge is deleted with the monitor. A read-only key is 403.
+
+`PUT /v1/monitors/{id}/channels` with `channel_ids` replaces the explicit set and sets `channels_customized` to true. An empty array stores an empty set. A duplicate id, or an id that is not a channel in this workspace, is 400 and the stored set is left unchanged.
+
+`PUT /v1/monitors/{id}/groups` with `group_ids` replaces the attached groups. An empty array detaches every group and leaves `channel_ids` and `channels_customized` as they were. A non-empty list sets `channels_customized` to true and does not insert explicit channel rows. A duplicate id, or an unknown group, is 400 and the attachments are left unchanged. A read-only key is 403.
+
+`POST /v1/monitors/{id}/test` has no body. It records one success ping, body `Alerty test ping.`, no run id, and no exit code. It is not keyword-filtered, and Only POST does not block it. The response is 200 and the monitor JSON. A read-only key is 403 and writes nothing.
+
+## Pause and resume
+
+`POST /v1/monitors/{id}/pause` and `POST /v1/monitors/{id}/resume` take no body and return the monitor JSON. They do not send an alert. A read-only key is 403 and changes nothing. Pausing a monitor that is already paused is 409 `Monitor is already paused`. Resuming one that is not paused is 409 `Monitor is not paused`.
+
+Resume with an open incident comes back `down`, with no deadline. A monitor that has never checked in comes back `new`. Anything else comes back `up`, with a fresh deadline from that moment. A ping that arrives while the monitor is paused leaves it paused.
+
+## Pings and incidents
+
+`GET /v1/monitors/{id}/pings` returns the latest 50, newest first: `id`, `kind` (`success`, `start`, `fail`, `log`, or `ignored`), `received_at`, `body`, `duration_ms`, and `exit_code`. There is no `rid`. `body` is null when that ping stored none. `duration_ms` is a whole number of milliseconds, or null. `exit_code` is an integer from 0 through 255, or null. A read-only key can call this route.
+
+`GET /v1/monitors/{id}/incidents` returns `current_month`, `previous_month`, and `incidents`. `incidents` is the latest 20, newest first, each `id`, `started_at`, and `resolved_at`. An open incident has a null `resolved_at`. Each month is `starts_at`, `incident_count`, `downtime_seconds`, and `uptime_percent` to one decimal. Zero downtime is `100.0`. A read-only key can call this route.
+
+## Channels
+
+`POST /v1/channels` takes `name`, `type`, and `config`. `enabled` defaults to true. Optional `alert_mode` is `down_and_recovery` or `down_only`. Omitting it stores `down_and_recovery`. `null` or any other value is 422. Success is 201.
+
+`GET /v1/channels` lists them. A read-only key can list them and still receives `alert_mode` and `config`.
+
+`PATCH /v1/channels/{id}` changes `name`, `config`, `enabled`, or `alert_mode`. Type cannot change. An omitted `alert_mode` stays as it was. `DELETE /v1/channels/{id}` returns 204.
+
+`POST /v1/channels/{id}/test` sends `Alerty test alert.` immediately. It writes no event and no notification. A successful test is 204. A permanent failure is 400. A retryable delivery failure is 502. Both failures use a string `detail`.
+
+The response includes `config` so the dashboard can edit it. Secrets are not written to logs. Config keys: email `to`; Slack `webhook_url` or `install_id` (a connected row also stores `team_id`, `team_name`, `channel_id`, and `channel_name`); Discord `guild_id` and `channel_id`, or a legacy `webhook_url`; ntfy `server_url`, `topic`, and an optional `token`; PagerDuty `integration_key`; Microsoft Teams `webhook_url`; Apprise `url`; Telegram `bot_token` and `chat_id`, or a connected `chat_id`, `chat_title`, `chat_type`, `project_id`, and an optional `message_thread_id`; webhook `url` plus an optional `secret`.
+
+## Channel groups
+
+`POST /v1/channel-groups` takes `name` and `channel_ids`. The name is required, stripped, and at most 200 characters. At least one channel is required. A duplicate name, a duplicate channel id, or an unknown channel is 400 and creates nothing. Success is 201 with `id`, `name`, `channel_ids`, `created_at`, and `updated_at`.
+
+`GET /v1/channel-groups` lists groups by name. A read-only key can list them. `channel_ids` are ordered by the channel's `created_at`, then id.
+
+`PATCH /v1/channel-groups/{id}` accepts `name`, `channel_ids`, or both. An omitted field stays. An empty member list is allowed on update. `null` name is 422. A duplicate name, a duplicate channel id, or an unknown channel is 400 and changes nothing.
+
+`DELETE /v1/channel-groups/{id}` returns 204. It deletes the group and its monitor attachments, not the channels. A read-only key cannot create, update, or delete a group.
+
+## API keys
+
+See [API keys](/docs/api-keys). `POST /v1/api-keys` with `name` and optional `access` (`read` or `write`, default `write`) returns 201 and the raw key once. `GET /v1/api-keys` lists keys, including revoked ones, without the raw key. `POST /v1/api-keys/{id}/revoke` sets `revoked_at`. Revoking again is 409. A read-only key cannot create, list, or revoke keys.
+
+## Badges
+
+The public badge is not under `/v1`. `GET https://alerty.in/badge/{token}` returns SVG. `?format=json` and `?format=shields` select the other documents. See [Badges](/docs/badges).
+
+## Session routes
+
+Signup, login, logout, and `GET /v1/auth/me` stay on the session cookie. They are not bearer-key routes. Slack, Discord, and Telegram connect routes are the dashboard flow. They are not a script API.

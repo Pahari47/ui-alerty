@@ -1,0 +1,27 @@
+## Open Settings
+
+Open Settings and find API keys. The raw key is shown once.
+
+## Create a read or write key
+
+Enter a name, choose Read or Write, and click Create API key. `POST /v1/api-keys` with `name` and `access` returns the raw key once. `access` is `read` or `write`. Omitting `access` stores `write`. `null` or any other value is 422. The key is `afy_` plus a random secret. The database stores a prefix and a SHA-256 hash. The create response includes `id`, `name`, `prefix`, `key`, `access`, `created_at`, `last_used_at`, and `revoked_at`.
+
+```json
+{ "name": "Deploy script", "access": "read" }
+```
+
+Copy the key before you leave the page. It is not shown again.
+
+## Call the API
+
+Send `Authorization: Bearer` and the raw key. See [Management API](/docs/management-api#call-it). `GET /v1/api-keys` lists keys, including revoked ones, newest first, without the raw key and without the hash. Each row includes `access`. A read-only key cannot list keys. That call is 403 and changes nothing.
+
+A read-only key can GET the workspace, projects, monitors, one monitor, pings, incidents, channels, and channel groups. It cannot create, update, clone, pause, resume, delete, replace channels, replace groups, send a channel test, send a test ping, create a key, revoke a key, or list keys. Those are 403 and change nothing.
+
+## Revoke it
+
+`POST /v1/api-keys/{id}/revoke` sets `revoked_at`. Revoking again is 409. A revoked or unknown bearer token is 401. When both a cookie and a bearer token are sent, the bearer token is the caller. A session cookie is always a write caller.
+
+## What a read key omits
+
+Monitor JSON for a read-only key omits `ping_url`, `ping_token`, and `slug_ping_url`. It still includes `name`, `status`, `schedule`, `tags`, `project_id`, `slug`, `running`, and the badge URLs. Workspace JSON omits `ping_key`. Project JSON has no ping key.

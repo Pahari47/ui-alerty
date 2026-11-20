@@ -1,0 +1,25 @@
+## Open Projects
+
+Open Projects. A new account has one project named Default. A monitor always belongs to a project.
+
+## Create a project
+
+Click Create project, enter a name, and click Create project. Create makes a badge. Creating a project creates its badge. It does not create a ping key.
+
+```json
+{ "name": "Backups" }
+```
+
+`POST /v1/projects` with `name` returns 201. Project JSON has no ping key. It includes `id`, `name`, `created_at`, `updated_at`, `badge_token`, and `badge_url`.
+
+## Rename it
+
+On the project, click Rename, change Name, and click Save name. `PATCH /v1/projects/{id}` renames one.
+
+## Delete it
+
+Delete returns 204 only when the project has no monitors. Otherwise the response is 400 `Move or delete this project's monitors first` and nothing is deleted. Deleting a project deletes that badge.
+
+## Move a monitor
+
+Moving a monitor to another project keeps its ping token, badge, pings, incidents, and slug. See [Configuring monitors](/docs/configuring-monitors).

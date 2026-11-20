@@ -1,0 +1,27 @@
+## Start from a monitor
+
+Create the monitor first, or use a slug URL that does not exist yet. A slug matches `^[a-z0-9_-]+$` and is at most 100 characters. It requires a project, it is unique in the workspace, and it is set on create. It cannot be changed or cleared later. A bad pattern is 422. A duplicate is 409 `Slug already exists`. Sending a different slug, or null when one is stored, is 400 `Slug cannot be changed`.
+
+## Generate the ping key
+
+Open Settings and find Ping key. Click Generate if the workspace has none. The slug URL is null until that key exists. Regenerating replaces slug URLs and does not change monitor token URLs. A project does not have a ping key.
+
+## Send a success check-in
+
+The URL is `https://ping.alerty.in/your-ping-key/` plus the slug. A recorded success is 200 with the body `ok` and a trailing newline.
+
+```text
+POST https://ping.alerty.in/your-ping-key/your-slug
+```
+
+An unknown ping key is 404 `Ping key not found`. An unknown slug without `create=1` is 404 `Slug not found`.
+
+## Create on the first ping
+
+Call the same URL with `create=1` when no monitor has that slug. Alerty creates the monitor and records the ping. The response is 201 with the body `ok` and a trailing newline. A later ping to the same URL is 200 `ok`. The rules are on the [Pinging API](/docs/pinging-api#create-on-first-ping).
+
+```text
+POST https://ping.alerty.in/your-ping-key/your-slug?create=1
+```
+
+Any other `create` value does not create. Two or more monitors with that slug is 409 `Ambiguous slug` and records nothing, including when `create=1` is present. No project is 400 `A monitor must belong to a project`. At the monitor cap, `create=1` creates nothing and returns 400 with the plan limit message.

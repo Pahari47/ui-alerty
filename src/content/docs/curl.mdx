@@ -1,0 +1,29 @@
+## Create the monitor
+
+Open Monitors and click Create monitor. Copy the ping URL. Samples use the host `ping.alerty.in` and the token `your-token`. The dashboard shows the real URL.
+
+## Check in on success
+
+Use curl when the check-in is a single POST and the job's own tool will report failure some other way.
+
+<DocsSnippet kind="curl" />
+
+<ExitStatusPointer />
+
+## Check in on failure
+
+Post `/fail` when the job has failed and the alert should not wait for the deadline. The monitor goes down, one incident opens, and one down alert goes out.
+
+<DocsSnippet kind="curl" path="/fail" />
+
+## Record a duration
+
+<DocsSnippet kind="curl" path="/start" />
+
+Run the job, then send success so a duration can be stored.
+
+<DocsSnippet kind="curl" />
+
+## Read the dashboard
+
+Open the monitor. The ping list shows Success, Start, or Fail for the request you sent. A success that leaves the monitor up stays up and sends no alert. A fail shows Down. A start sends no alert. A success while the monitor is down shows it recovered and sends one recovery alert. A paused monitor stays paused.

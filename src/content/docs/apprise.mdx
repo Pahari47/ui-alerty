@@ -1,0 +1,19 @@
+## Open Channels
+
+Open Channels and turn on Apprise. Signal, Matrix, and Gotify are reached with one Apprise URL. There is no separate channel type for them. Creating `signal`, `matrix`, or `gotify` is invalid and stores nothing.
+
+## Create the channel
+
+Enter a name and Apprise URL. Config is one URL in `url`. It is accepted when the Apprise library can add it, and rejected when it cannot. The URL is not written to logs. Click Create channel.
+
+## Send the test
+
+Click Send test alert. The test uses `Alerty test alert.` for both title and body. A URL that adds and then fails to notify is not retried. The test writes no event and no notification.
+
+## Attach it to a monitor
+
+Open the monitor, find Alert channels, and select this Apprise channel.
+
+## What the message contains
+
+The title is the email subject. The body is the email text: the monitor name, the runbook line when a description exists, and the latest ping body when one was stored. Duration is not copied into the alert.

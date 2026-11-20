@@ -1,0 +1,19 @@
+## Open Channels
+
+Open Channels and turn on Webhook.
+
+## Create the channel
+
+Enter a name, a URL (`url`, http or https), and an optional Secret. When a secret is set, the request sends `Authorization: Bearer` and that secret. The secret is not a JSON field, and it is not written to logs. Click Create channel.
+
+## Send the test
+
+Click Send test alert. A test send is `event` `channel.test` and `message` `Alerty test alert.` The test ignores `alert_mode`. The test writes no event and no notification. A permanent failure is 400. A retryable delivery failure is 502.
+
+## Attach it to a monitor
+
+Open the monitor, find Alert channels, and select this webhook.
+
+## What the message contains
+
+A down or recovery body has `event` (`monitor.down` or `monitor.recovered`), `monitor_id`, `monitor_name`, `occurred_at`, and `workspace_id`. `description` is included when the runbook is non-empty. `body` is included when a ping body was stored. No other keys are added. Duration is not copied into the alert.

@@ -1,0 +1,15 @@
+## Create a monitor
+
+Open [Configuring monitors](/docs/configuring-monitors). A cron job, a backup, a queue worker, or a script calls a URL when it finishes. It fits filesystem and database backups, task queues, replication checks, report generation, import and sync scripts, scheduled scans, DDNS updates, and certificate renewal. It is not for uptime probes, metrics, or log aggregation.
+
+## Send the ping
+
+Send the check-in from a language page or the [Pinging API](/docs/pinging-api). If the next call does not arrive by the deadline, Alerty opens an incident and sends one alert. A later success while the monitor is down sends one recovery alert. A monitor that stays down does not alert again every minute.
+
+## Add a channel
+
+Open [Alerts](/docs/alerts) so the down alert and the recovery alert have a destination.
+
+## Read the pinging API
+
+The HTTP check-in is the [Pinging API](/docs/pinging-api). Scripts that create and read monitors use the [Management API](/docs/management-api).

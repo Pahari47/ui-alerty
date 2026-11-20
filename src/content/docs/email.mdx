@@ -1,0 +1,19 @@
+## Open Channels
+
+Open Channels and turn on Email.
+
+## Create the channel
+
+Enter a name and Email address. That address is `to`. Mail is sent with the process SMTP settings. Alert mode can stay Down and recovery. Click Create channel.
+
+## Send the test
+
+Click Send test alert. The test message is `Alerty test alert.` as both subject and body. The test writes no event and no notification.
+
+## Attach it to a monitor
+
+Open the monitor, find Alert channels, and select this email channel. A down or recovery alert then goes to `to`.
+
+## What the message contains
+
+The subject is the sentence: the monitor name plus `is down.` or `has recovered.` The body is that sentence, the UTC time, the line `Runbook:` plus the description when one exists, and, after a blank line, the latest ping body when one was stored. Duration is not copied into the alert.

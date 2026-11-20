@@ -70,6 +70,13 @@ export function SiteNav() {
                 </Link>
               );
             })}
+            <Link
+              href="/docs"
+              aria-current={pathname === "/docs" || pathname.startsWith("/docs/") ? "page" : undefined}
+              className={sectionLinkClass(pathname === "/docs" || pathname.startsWith("/docs/"))}
+            >
+              Docs
+            </Link>
           </div>
           <Link href="/login" className={`${textLinkClass} max-sm:hidden`}>
             Log in
@@ -110,6 +117,14 @@ export function SiteNav() {
               </Link>
             );
           })}
+          <Link
+            href="/docs"
+            aria-current={pathname === "/docs" || pathname.startsWith("/docs/") ? "page" : undefined}
+            className={`${sectionLinkClass(pathname === "/docs" || pathname.startsWith("/docs/"))} w-full`}
+            onClick={() => setOpen(false)}
+          >
+            Docs
+          </Link>
           <Link href="/login" className={`${textLinkClass} w-full sm:hidden`} onClick={() => setOpen(false)}>
             Log in
           </Link>

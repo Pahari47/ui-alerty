@@ -1,0 +1,19 @@
+## Open Channels
+
+Open Channels and turn on Slack. This is the dashboard flow, not a script API.
+
+## Create the channel
+
+Click Connect Slack. Alerty opens Slack's page, and the person picks the workspace and the channel. The channel stores that install. A legacy row is an https webhook URL. The send is `{"text": text}` to that webhook.
+
+## Send the test
+
+Click Send test alert. The test button posts `Alerty test alert.` The test writes no event and no notification.
+
+## Attach it to a monitor
+
+Open the monitor, find Alert channels, and select this Slack channel.
+
+## What the message contains
+
+The text is the same alert email uses for the body: the monitor name, the runbook line when a description exists, and the latest ping body when one was stored. Duration is not copied into the alert.

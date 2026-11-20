@@ -1,0 +1,23 @@
+## Open Settings
+
+Open Settings as the owner. Email report and Down reminder are on that page. A member does not see the controls. An owner sees them.
+
+## Turn on the weekly or monthly report
+
+Under Email report, choose Weekly or Monthly, then click Save email report. The report is a workspace setting: off, weekly, or monthly. It is one plain-text email to the account address of the earliest owner. It is not a channel alert, and it is not sent the moment it is turned on. Weekly is due Monday 00:00 UTC. Monthly is due 00:00 UTC on the 1st.
+
+Setting the same value does not move the enabled time. Changing to weekly or monthly, including a switch between them, sets that time to now. Changing to off leaves the timestamps.
+
+## Turn on the hourly or daily reminder
+
+Under Down reminder, choose Hourly or Daily, then click Save down reminder. It uses the same owner address. Turning the reminder on waits one full interval. The same enabled-time rule applies: a change to hourly or daily, including a switch between them, sets the time to now, and off leaves the timestamps.
+
+## Read the email
+
+The report subject is `Alerty weekly report` or `Alerty monthly report`. Monitors are grouped by project, with ungrouped monitors last, under Ungrouped. Each line is the name, the status (`New`, `Up`, `Down`, or `Paused`), this month's downtime count and duration, and last month's.
+
+The reminder subject is `Alerty down reminder`. It lists every monitor that is still down and has an open incident, longest first. Each line is the name, the project or Ungrouped, and the duration. The first down alert and the recovery alert stay on the monitor's channels. A recovered monitor is absent from the next reminder.
+
+## What a member sees
+
+A member does not see Email report or Down reminder. `PATCH /v1/workspace` from a member is 403, and the stored values stay as they were.

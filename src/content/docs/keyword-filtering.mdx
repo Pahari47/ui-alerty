@@ -1,0 +1,29 @@
+## Open the monitor
+
+Start from a monitor that already exists. New monitors start with filtering off. On the monitor, click Filtering rules.
+
+## Turn matching on
+
+Check Request body. Fill Failure keywords, Success keywords, and Start keywords. Keywords in one list are comma-separated and trimmed. Empty pieces are skipped. Each list is at most 2000 characters. Choose If no keywords match: Classify the ping as failure (`keyword_no_match` `failure`) or Ignore the ping (`ignore`). Click Save.
+
+Filtering applies only when it is on, and only to a POST of the [success URL](/docs/pinging-api#success-url), whether that URL uses the token or the slug. GET and HEAD on that URL stay a success ping. `/start`, `/fail`, `/log`, and an exit code keep the path meaning.
+
+Matching is a case-sensitive substring against the stored body. The first matching list wins: failure, then success, then start. A wrong type, or a `keyword_no_match` other than `failure` or `ignore`, is 422.
+
+## Send a success POST
+
+With filtering off, this success URL is a success ping, including a POST body. The dashboard test ping is not filtered.
+
+<DocsSnippet kind="curl" />
+
+## Send a keyword failure
+
+Set Failure keywords to `failed`, save, and POST a body that contains that word. A failure match is a fail ping. A success match is a success ping. A start match is a start ping. When nothing matches, `failure` records a fail ping and `ignore` records an ignored ping.
+
+```text
+POST https://ping.alerty.in/your-token
+
+backup failed
+```
+
+An ignored ping stores a row and changes nothing else: no status change, no deadline change, no incident, and no alert. It does not close a running start, and it stores no duration.
