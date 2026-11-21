@@ -17,6 +17,7 @@
   --brand: #264F33;
   --brand-hover: #1E3F29;
   --brand-text: #264F33;
+  --comic: #6FBF8C;
   --on-accent: #FFFFFF;
   --nav-active-bg: #264F33;
   --nav-active-text: #FFFFFF;
@@ -122,6 +123,7 @@
   --brand: #3F8F5B;
   --brand-hover: #4FA46C;
   --brand-text: #6CC38A;
+  --comic: #6CC38A;
   --on-accent: #0F1411;
   --nav-active-bg: #1F3A28;
   --nav-active-text: #8FE0AA;
@@ -165,6 +167,7 @@
     --brand: #3F8F5B;
     --brand-hover: #4FA46C;
     --brand-text: #6CC38A;
+    --comic: #6CC38A;
     --on-accent: #0F1411;
     --nav-active-bg: #1F3A28;
     --nav-active-text: #8FE0AA;

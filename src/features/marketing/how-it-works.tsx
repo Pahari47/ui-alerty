@@ -82,7 +82,7 @@ export function HowItWorks() {
 
   return (
     <section id="how-it-works" aria-label="How it works" className="scroll-mt-24">
-      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-16 pb-2 sm:px-6 lg:pt-20 lg:pb-3">
         <ol className="grid gap-8 sm:grid-cols-3 sm:gap-6">
           {STEPS.map((step, index) => (
             <li key={step.title}>
