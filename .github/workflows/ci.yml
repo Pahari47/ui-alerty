@@ -41,12 +41,20 @@ jobs:
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
         run: |
+          # Quotes are required. An unquoted .env.* expands to .env.example and
+          # --delete then removes .env.production.local on the server.
           rsync -az --delete --delete-delay \
-            --exclude .env \
-            --exclude .env.* \
-            --exclude node_modules \
-            --exclude .next \
-            --exclude .git \
+            --filter 'protect .env*' \
+            --filter 'protect node_modules/***' \
+            --filter 'protect .next/***' \
+            --filter 'protect .git/***' \
+            --exclude '.env' \
+            --exclude '.env.*' \
+            --exclude 'node_modules' \
+            --exclude '.next' \
+            --exclude '.git' \
             ./ "${DEPLOY_USER}@${DEPLOY_HOST}:/opt/alertify/frontend/"
-          ssh "${DEPLOY_USER}@${DEPLOY_HOST}" "bash /opt/alertify/frontend/scripts/deploy.sh"
+          ssh "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "NEXT_PUBLIC_API_URL=https://alerty.in NEXT_PUBLIC_GOOGLE_CLIENT_ID=$(printf '%q' "$NEXT_PUBLIC_GOOGLE_CLIENT_ID") bash /opt/alertify/frontend/scripts/deploy.sh"
