@@ -20,7 +20,7 @@ export function Landing() {
           <div className="relative mx-auto w-full min-w-0 max-w-6xl px-4 sm:px-6">
             <div className="grid w-full min-w-0 items-start gap-8 pt-4 pb-4 sm:pt-6 lg:grid-cols-2 lg:gap-12 lg:pt-8 lg:pb-8">
               <HeroIntro />
-              <div className="min-w-0">
+              <div className="min-w-0 pt-4 lg:pt-8">
                 <MonitoringTerminal />
               </div>
             </div>

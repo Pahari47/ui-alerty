@@ -1,3 +1,56 @@
+/* Kiosk pose: left edge sits back in the housing, right edge comes toward the camera. */
+.term-stage {
+  position: relative;
+  perspective: 1100px;
+  perspective-origin: 12% 40%;
+}
+
+.term-slab {
+  transform: rotateX(5deg) rotateY(-26deg) scale(0.9);
+  transform-origin: left center;
+}
+
+.term-panel {
+  background-image: linear-gradient(
+    108deg,
+    rgb(0 0 0 / 0.06) 0%,
+    transparent 46%,
+    color-mix(in oklab, var(--color-card) 40%, transparent) 100%
+  );
+}
+
+.term-ground {
+  position: absolute;
+  right: 0;
+  bottom: 2px;
+  left: 14%;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.18), transparent 72%);
+  transform: translateY(16px);
+  pointer-events: none;
+}
+
+@media (max-width: 639px) {
+  .term-stage {
+    perspective: 900px;
+  }
+
+  .term-slab {
+    transform: rotateX(3deg) rotateY(-14deg) scale(0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .term-slab {
+    transform: none;
+  }
+
+  .term-ground {
+    display: none;
+  }
+}
+
 .term-caret,
 .term-caret-still {
   display: inline-block;
