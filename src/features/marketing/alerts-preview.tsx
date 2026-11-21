@@ -11,7 +11,7 @@ const RECOVERY_TEXT = "data-backup has recovered. 2026-11-17 15:34:18 UTC";
 export function AlertsPreview() {
   return (
     <section id="alerts" aria-labelledby="alerts-title" className="scroll-mt-24">
-      <div className="mx-auto w-full max-w-6xl px-4 pt-1 pb-16 sm:px-6 lg:pt-2 lg:pb-20">
+      <div className="mx-auto w-full max-w-6xl px-4 pt-3 pb-10 sm:px-6 lg:pt-4 lg:pb-14">
         <div id="alerts-title" className="flex justify-center">
           <ComicText
             fontSize={2.25}
