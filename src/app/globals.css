@@ -104,6 +104,10 @@
   --color-blip-lid: var(--blip-lid);
 }
 
+:root {
+  --marker: color-mix(in srgb, var(--brand) 72%, var(--bg));
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0F1411;
