@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { notifyRateLimit } from "@/components/ui/toast";
 import { ApiError, isAbortError } from "@/lib/api";
 import { getMe } from "@/features/auth/api";
 import { loginHrefFromLocation } from "@/features/auth/return-path";
@@ -38,6 +39,10 @@ export function SessionGate({ children }: { children: ReactNode }) {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
           routerRef.current.replace(loginHrefFromLocation());
+          return;
+        }
+        if (error instanceof ApiError && error.status === 429) {
+          notifyRateLimit(error.message);
           return;
         }
         setState({

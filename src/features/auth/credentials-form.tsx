@@ -8,6 +8,7 @@ import { notifyFormError, useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api";
 import { googleClientId } from "@/lib/env";
 import { logIn, signInWithGoogle, signUp } from "@/features/auth/api";
+import { authPanelClass } from "@/features/auth/auth-panel";
 import { GoogleButton } from "@/features/auth/google-button";
 import { safeNextPath } from "@/features/auth/return-path";
 import type { AuthMode } from "@/features/auth/types";
@@ -152,7 +153,7 @@ export function CredentialsForm({
 
   return (
     <form
-      className="mt-8 flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 sm:p-6"
+      className={`${authPanelClass} flex flex-col gap-4`}
       aria-labelledby={labelledBy}
       noValidate
       onSubmit={onSubmit}

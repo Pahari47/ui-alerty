@@ -26,6 +26,23 @@ export async function signInWithGoogle(credential: string): Promise<AuthSession>
   );
 }
 
+export async function requestPasswordReset(email: string): Promise<void> {
+  await api("/v1/auth/forgot", { method: "POST", json: { email } });
+}
+
+export async function resetPassword(input: {
+  token: string;
+  password: string;
+}): Promise<AuthSession> {
+  return parseSession(
+    await api("/v1/auth/reset", { method: "POST", json: input }),
+  );
+}
+
+export async function verifyEmail(token: string): Promise<void> {
+  await api("/v1/auth/verify", { method: "POST", json: { token } });
+}
+
 export async function getMe(init?: {
   cookie?: string;
   signal?: AbortSignal;

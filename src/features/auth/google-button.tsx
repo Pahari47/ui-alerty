@@ -3,7 +3,7 @@
 import Script from "next/script";
 import { useEffect, useId, useRef, useState } from "react";
 
-type GoogleText = "signin_with" | "signup_with";
+type GoogleText = "signin_with" | "signup_with" | "continue_with";
 
 type GoogleCredentialResponse = {
   credential?: string;
@@ -86,10 +86,14 @@ export function GoogleButton({
   clientId,
   text,
   onCredential,
+  loadingLabel = "Loading Google sign-in",
+  unavailableMessage = "Google sign-in could not load. Use your email instead.",
 }: {
   clientId: string;
   text: GoogleText;
   onCredential: (credential: string) => void;
+  loadingLabel?: string;
+  unavailableMessage?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const onCredentialRef = useRef(onCredential);
@@ -138,13 +142,13 @@ export function GoogleButton({
       />
       {phase === "error" ? (
         <p id={statusId} role="alert" className="text-sm font-medium text-text">
-          Google sign-in could not load. Use your email instead.
+          {unavailableMessage}
         </p>
       ) : (
         <>
           {phase === "loading" ? (
             <p id={statusId} role="status" className="text-sm text-text-muted">
-              Loading Google sign-in
+              {loadingLabel}
             </p>
           ) : null}
           <div

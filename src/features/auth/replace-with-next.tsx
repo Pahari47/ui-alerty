@@ -2,7 +2,6 @@
 
 import { useLayoutEffect } from "react";
 import { useRouter } from "next/navigation";
-import { AuthLayoutShell } from "@/features/auth/auth-layout";
 import { nextFromLocation } from "@/features/auth/return-path";
 
 export function ReplaceWithNext() {
@@ -13,10 +12,8 @@ export function ReplaceWithNext() {
   }, [router]);
 
   return (
-    <AuthLayoutShell>
-      <p role="status" className="sr-only">
-        Opening your workspace
-      </p>
-    </AuthLayoutShell>
+    <p role="status" className="sr-only">
+      Opening your workspace
+    </p>
   );
 }

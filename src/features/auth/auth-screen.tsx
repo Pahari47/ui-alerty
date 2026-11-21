@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Logo } from "@/features/brand/logo";
+import { AuthHeading } from "@/features/auth/auth-heading";
 import { CredentialsForm } from "@/features/auth/credentials-form";
 import { authLinkClass } from "@/features/auth/classes";
 import { authHref } from "@/features/auth/return-path";
@@ -59,22 +59,25 @@ function AuthScreenView({ mode, next }: { mode: AuthMode; next?: string }) {
 
   return (
     <>
-      <Link href="/" className="inline-flex min-h-11 w-fit items-center">
-        <Logo height={36} priority />
-      </Link>
-      <h1 id={titleId} className="mt-3 text-page font-semibold text-text">
-        {copy.title}
-      </h1>
-      <p className="mt-2 text-base leading-6 text-text-muted">
-        {google ? copy.ledeWithGoogle : copy.lede}
-      </p>
+      <AuthHeading
+        title={copy.title}
+        titleId={titleId}
+        lede={google ? copy.ledeWithGoogle : copy.lede}
+      />
       <CredentialsForm mode={mode} labelledBy={titleId} next={next} />
-      <p className="mt-6 text-sm text-text-muted">
-        {copy.prompt}{" "}
-        <Link href={authHref(copy.href, next)} className={authLinkClass}>
-          {copy.label}
-        </Link>
-      </p>
+      <div className="mt-6 flex flex-col items-start gap-2 text-sm text-text-muted">
+        {mode === "login" ? (
+          <Link href="/forgot" className={authLinkClass}>
+            Forgot password?
+          </Link>
+        ) : null}
+        <p>
+          {copy.prompt}{" "}
+          <Link href={authHref(copy.href, next)} className={authLinkClass}>
+            {copy.label}
+          </Link>
+        </p>
+      </div>
     </>
   );
 }
