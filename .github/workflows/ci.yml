@@ -42,7 +42,7 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
-          rsync -az \
+          rsync -az --delete --delete-delay \
             --exclude .env \
             --exclude .env.* \
             --exclude node_modules \
