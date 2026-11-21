@@ -75,13 +75,15 @@ export function SiteNav() {
               Docs
             </Link>
           </div>
-          <Link href="/login" className={`${textLinkClass} max-sm:hidden`}>
-            Log in
-          </Link>
-          <RippleButton href="/signup" className="shrink-0 px-3 sm:px-4">
-            Start free
-          </RippleButton>
-          <ThemeToggle />
+          <div className="flex items-center gap-1 sm:gap-2 md:ml-10">
+            <ThemeToggle />
+            <Link href="/login" className={`${textLinkClass} max-sm:hidden`}>
+              Log in
+            </Link>
+            <RippleButton href="/signup" className="shrink-0 px-3 sm:px-4">
+              Start free
+            </RippleButton>
+          </div>
           <button
             type="button"
             className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-text md:hidden"
