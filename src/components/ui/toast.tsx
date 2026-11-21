@@ -45,13 +45,19 @@ function StatusToast({ tone, message }: { tone: ToastTone; message: string }) {
   );
 }
 
-function show(tone: ToastTone, message: string) {
+function show(tone: ToastTone, message: string, id?: string) {
   const text = message.trim();
   if (!text) return;
   pushToast.custom(() => <StatusToast tone={tone} message={text} />, {
+    id,
     duration: 4000,
     unstyled: true,
   });
+}
+
+/** One bottom-right toast for a 429. Repeat hits replace it instead of stacking. */
+export function notifyRateLimit(message = "Too many requests") {
+  show("error", message, "rate-limit");
 }
 
 function createNotify(): Notify {

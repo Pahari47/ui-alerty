@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ResetPassword } from "@/features/auth/reset-password";
+
+export const metadata: Metadata = {
+  title: "Set a new password",
+};
+
+export default function ResetPage(props: PageProps<"/reset">) {
+  return (
+    <Suspense fallback={<ResetPassword token={null} />}>
+      <ResetPasswordQuery searchParams={props.searchParams} />
+    </Suspense>
+  );
+}
+
+async function ResetPasswordQuery({
+  searchParams,
+}: Pick<PageProps<"/reset">, "searchParams">) {
+  const params = await searchParams;
+  const value = params.token;
+  const token = typeof value === "string" ? value.trim() : "";
+  return <ResetPassword token={token} />;
+}
