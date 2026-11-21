@@ -4,15 +4,12 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { RippleButton } from "@/components/ui/ripple-button";
 import { Logo } from "@/features/brand/logo";
-import { navLinkClass, pillClass, textLinkClass, wordmarkClass } from "@/features/marketing/classes";
+import { navLinkClass, textLinkClass, wordmarkClass } from "@/features/marketing/classes";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
 
-const SECTION_LINKS = [
-  { href: "/#how-it-works", label: "How it works" },
-  { href: "/#alerts", label: "Alerts" },
-  { href: "/pricing", label: "Pricing" },
-] as const;
+const SECTION_LINKS = [{ href: "/pricing", label: "Pricing" }] as const;
 
 function sectionLinkClass(current: boolean): string {
   return current
@@ -81,9 +78,9 @@ export function SiteNav() {
           <Link href="/login" className={`${textLinkClass} max-sm:hidden`}>
             Log in
           </Link>
-          <Link href="/signup" className={`${pillClass} px-3 sm:px-4`}>
+          <RippleButton href="/signup" className="shrink-0 px-3 sm:px-4">
             Start free
-          </Link>
+          </RippleButton>
           <ThemeToggle />
           <button
             type="button"

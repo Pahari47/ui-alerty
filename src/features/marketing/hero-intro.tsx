@@ -1,6 +1,5 @@
-import { ArrowRight } from "lucide-react";
-import Link from "next/link";
-import { pillClass, textLinkClass } from "@/features/marketing/classes";
+import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
+import { RippleButton } from "@/components/ui/ripple-button";
 
 function StopsUnderline() {
   return (
@@ -50,13 +49,12 @@ export function HeroIntro() {
         alert. When it runs again, you get the recovery.
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Link href="/signup" className={pillClass}>
+        <InteractiveHoverButton href="/signup" className="rounded-none">
           Start free
-          <ArrowRight aria-hidden="true" className="size-4" strokeWidth={1.75} />
-        </Link>
-        <Link href="/login" className={textLinkClass}>
-          Log in
-        </Link>
+        </InteractiveHoverButton>
+        <RippleButton href="/docs" className="rounded-none">
+          Documentation
+        </RippleButton>
       </div>
     </div>
   );
