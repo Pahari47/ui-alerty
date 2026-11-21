@@ -1,6 +1,6 @@
 import { Highlighter } from "@/components/ui/highlighter";
 import { SetupTabs } from "@/features/marketing/setup-tabs";
-import { cronCommand, curlCommand, pythonCommand } from "@/features/monitors/snippets";
+import { cronCommand, curlCommand, nodeCommand, phpCommand, rubyCommand } from "@/features/monitors/snippets";
 
 const PING_URL = "https://alerty.in/ping/my-job";
 
@@ -34,6 +34,49 @@ const STEPS = [
   },
 ];
 
+function landingPython(url: string): string {
+  const literal = JSON.stringify(url);
+  return [
+    "import urllib.request",
+    "urllib.request.urlopen(",
+    `    urllib.request.Request(${literal}, data=b"", method="POST"))`,
+  ].join("\n");
+}
+
+function landingGo(url: string): string {
+  const literal = JSON.stringify(url);
+  return ["package main", 'import "net/http"', "func main() {", `    http.Post(${literal}, "", nil)`, "}"].join("\n");
+}
+
+function landingRust(url: string): string {
+  const literal = JSON.stringify(url);
+  return ["fn main() {", `    let _ = ureq::post(${literal}).call();`, "}"].join("\n");
+}
+
+function landingJava(url: string): string {
+  const literal = JSON.stringify(url);
+  return [
+    `var url = new URL(${literal});`,
+    "var conn = (HttpURLConnection) url.openConnection();",
+    'conn.setRequestMethod("POST");',
+    "conn.getResponseCode();",
+  ].join("\n");
+}
+
+function landingCSharp(url: string): string {
+  const literal = JSON.stringify(url);
+  return ["using var client = new HttpClient();", `await client.PostAsync(${literal}, null);`].join("\n");
+}
+
+function landingSwift(url: string): string {
+  const literal = JSON.stringify(url);
+  return [
+    `var request = URLRequest(url: URL(string: ${literal})!)`,
+    'request.httpMethod = "POST"',
+    "URLSession.shared.dataTask(with: request).resume()",
+  ].join("\n");
+}
+
 export function HowItWorks() {
   const cron = cronCommand({ type: "cron", expression: "0 6 * * *", timezone: "UTC" }, PING_URL);
 
@@ -57,7 +100,15 @@ export function HowItWorks() {
           <SetupTabs
             snippets={[
               { id: "curl", label: "curl", code: curlCommand(PING_URL) },
-              { id: "python", label: "Python", code: pythonCommand(PING_URL) },
+              { id: "node", label: "Node", code: nodeCommand(PING_URL) },
+              { id: "python", label: "Python", code: landingPython(PING_URL) },
+              { id: "ruby", label: "Ruby", code: rubyCommand(PING_URL) },
+              { id: "php", label: "PHP", code: phpCommand(PING_URL) },
+              { id: "go", label: "Go", code: landingGo(PING_URL) },
+              { id: "rust", label: "Rust", code: landingRust(PING_URL) },
+              { id: "java", label: "Java", code: landingJava(PING_URL) },
+              { id: "csharp", label: "C#", code: landingCSharp(PING_URL) },
+              { id: "swift", label: "Swift", code: landingSwift(PING_URL) },
               { id: "cron", label: "cron", code: cron.command },
             ]}
           />
