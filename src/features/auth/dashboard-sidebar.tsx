@@ -18,6 +18,7 @@ import { Building2, ChevronDown, CircleUser, Menu, PanelLeftClose, PanelLeftOpen
 import { Logo } from "@/features/brand/logo";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
 import { DashboardNav } from "@/features/auth/dashboard-nav";
+import { FeedbackComposer } from "@/features/feedback/composer";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { Menu as AccountMenu } from "@/components/ui/menu";
 import { cx } from "@/components/ui/cx";
@@ -330,26 +331,31 @@ function DashboardMenu() {
             <DashboardNav onNavigate={closeDrawer} />
           </Suspense>
         </div>
-        <div className="hidden shrink-0 border-t border-border p-2 md:block">
-          <button
-            type="button"
-            className="group/collapse relative hidden min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-sm font-medium text-text-muted transition-colors duration-150 hover:bg-border hover:text-text-subtle md:flex md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0"
-            aria-pressed={collapsed}
-            onClick={() => writeCollapsed(!collapsed)}
-          >
-            {collapsed ? (
-              <PanelLeftOpen aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
-            ) : (
-              <PanelLeftClose aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
-            )}
-            <span className="md:group-data-[collapsed=true]/sidebar:sr-only">{collapseLabel}</span>
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-full z-50 ml-2 hidden -translate-y-1/2 rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium whitespace-nowrap text-text opacity-0 shadow-md transition-opacity duration-150 md:group-data-[collapsed=true]/sidebar:block md:group-hover/collapse:opacity-100 md:group-focus-visible/collapse:opacity-100"
+        <div className="flex shrink-0 flex-col overflow-visible">
+          <div className="p-2">
+            <FeedbackComposer />
+          </div>
+          <div className="hidden border-t border-border p-2 md:block">
+            <button
+              type="button"
+              className="group/collapse relative flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 text-sm font-medium text-text-muted transition-colors duration-150 hover:bg-border hover:text-text-subtle md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0"
+              aria-pressed={collapsed}
+              onClick={() => writeCollapsed(!collapsed)}
             >
-              {collapseLabel}
-            </span>
-          </button>
+              {collapsed ? (
+                <PanelLeftOpen aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
+              ) : (
+                <PanelLeftClose aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
+              )}
+              <span className="md:group-data-[collapsed=true]/sidebar:sr-only">{collapseLabel}</span>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-1/2 left-full z-50 ml-2 hidden -translate-y-1/2 rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium whitespace-nowrap text-text opacity-0 shadow-md transition-opacity duration-150 md:group-data-[collapsed=true]/sidebar:block md:group-hover/collapse:opacity-100 md:group-focus-visible/collapse:opacity-100"
+              >
+                {collapseLabel}
+              </span>
+            </button>
+          </div>
         </div>
       </aside>
     </>
