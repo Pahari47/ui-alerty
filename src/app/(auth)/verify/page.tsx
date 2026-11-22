@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AuthFrame } from "@/features/auth/auth-layout";
 import { VerifyEmail } from "@/features/auth/verify-email";
 
 export const metadata: Metadata = {
@@ -8,9 +9,11 @@ export const metadata: Metadata = {
 
 export default function VerifyPage(props: PageProps<"/verify">) {
   return (
-    <Suspense fallback={<VerifyEmail token={null} />}>
-      <VerifyEmailQuery searchParams={props.searchParams} />
-    </Suspense>
+    <AuthFrame>
+      <Suspense fallback={<VerifyEmail token={null} />}>
+        <VerifyEmailQuery searchParams={props.searchParams} />
+      </Suspense>
+    </AuthFrame>
   );
 }
 

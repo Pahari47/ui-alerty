@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AuthFrame } from "@/features/auth/auth-layout";
 import { ResetPassword } from "@/features/auth/reset-password";
 
 export const metadata: Metadata = {
@@ -8,9 +9,11 @@ export const metadata: Metadata = {
 
 export default function ResetPage(props: PageProps<"/reset">) {
   return (
-    <Suspense fallback={<ResetPassword token={null} />}>
-      <ResetPasswordQuery searchParams={props.searchParams} />
-    </Suspense>
+    <AuthFrame nav>
+      <Suspense fallback={<ResetPassword token={null} />}>
+        <ResetPasswordQuery searchParams={props.searchParams} />
+      </Suspense>
+    </AuthFrame>
   );
 }
 

@@ -5,17 +5,24 @@ export function AuthHeading({
   title,
   titleId,
   lede,
+  mark = true,
 }: {
   title: string;
   titleId: string;
   lede?: string;
+  mark?: boolean;
 }) {
   return (
     <>
-      <Link href="/" className="inline-flex min-h-11 w-fit items-center">
-        <Logo height={36} priority />
-      </Link>
-      <h1 id={titleId} className="mt-3 text-page font-semibold text-text">
+      {mark ? (
+        <Link href="/" className="inline-flex min-h-11 w-fit items-center">
+          <Logo height={36} priority />
+        </Link>
+      ) : null}
+      <h1
+        id={titleId}
+        className={mark ? "mt-3 text-page font-semibold text-text" : "text-page font-semibold text-text"}
+      >
         {title}
       </h1>
       {lede ? <p className="mt-2 text-base leading-6 text-text-muted">{lede}</p> : null}
