@@ -15,6 +15,7 @@ export function Dialog({
   initialFocus = "cancel",
   dismissible = true,
   layout = "form",
+  divider = true,
 }: {
   open: boolean;
   title: string;
@@ -24,6 +25,7 @@ export function Dialog({
   initialFocus?: "field" | "cancel";
   dismissible?: boolean;
   layout?: "form" | "confirm";
+  divider?: boolean;
 }) {
   const titleId = useId();
   const descriptionId = useId();
@@ -84,7 +86,12 @@ export function Dialog({
             </div>
           ) : (
             <>
-              <div className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-border bg-surface px-5 py-4">
+              <div
+                className={cx(
+                  "sticky top-0 z-10 flex items-start justify-between gap-3 bg-surface px-5 py-4",
+                  divider && "border-b border-border",
+                )}
+              >
                 <div className="min-w-0">
                   <DialogPrimitive.Title id={titleId} className="text-base font-semibold text-text">
                     {title}

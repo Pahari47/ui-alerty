@@ -3,12 +3,13 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { ApiError } from "@/lib/api";
 import { getMe } from "@/features/auth/api";
+import { AuthFrame } from "@/features/auth/auth-layout";
 import { ReplaceWithNext } from "@/features/auth/replace-with-next";
 import { SessionRedirect } from "@/features/marketing/session-redirect";
 
 export default function EntryLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={children}>
+    <Suspense fallback={<AuthFrame nav>{children}</AuthFrame>}>
       <SignedInRedirect>{children}</SignedInRedirect>
     </Suspense>
   );
@@ -36,5 +37,9 @@ async function SignedInRedirect({ children }: { children: ReactNode }) {
     }
   }
 
-  return <SessionRedirect>{children}</SessionRedirect>;
+  return (
+    <SessionRedirect>
+      <AuthFrame nav>{children}</AuthFrame>
+    </SessionRedirect>
+  );
 }

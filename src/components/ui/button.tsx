@@ -2,9 +2,15 @@ import type { ComponentProps } from "react";
 import { cx } from "@/components/ui/cx";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "destructive" | "confirm" | "danger";
+export type ButtonSize = "default" | "small";
 
 const base =
-  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-9";
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60";
+
+const sizes: Record<ButtonSize, string> = {
+  default: "min-h-11 px-3 sm:min-h-9",
+  small: "min-h-8 px-2.5",
+};
 
 const variants: Record<ButtonVariant, string> = {
   primary: "bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-hover",
@@ -19,12 +25,17 @@ const variants: Record<ButtonVariant, string> = {
     "bg-down-soft text-danger-on-soft hover:bg-[color-mix(in_srgb,var(--color-down)_8%,var(--color-down-soft))] active:bg-[color-mix(in_srgb,var(--color-down)_10%,var(--color-down-soft))]",
 };
 
-export function buttonClass(variant: ButtonVariant = "primary", className?: string): string {
-  return cx(base, variants[variant], className);
+export function buttonClass(
+  variant: ButtonVariant = "primary",
+  className?: string,
+  size: ButtonSize = "default",
+): string {
+  return cx(base, sizes[size], variants[variant], className);
 }
 
 export function Button({
   variant = "primary",
+  size = "default",
   pending = false,
   pendingLabel,
   className,
@@ -34,6 +45,7 @@ export function Button({
   ...rest
 }: ComponentProps<"button"> & {
   variant?: ButtonVariant;
+  size?: ButtonSize;
   pending?: boolean;
   pendingLabel?: string;
 }) {
@@ -41,7 +53,7 @@ export function Button({
     <button
       {...rest}
       type={type}
-      className={buttonClass(variant, className)}
+      className={buttonClass(variant, className, size)}
       disabled={disabled || pending}
       aria-busy={pending || undefined}
     >

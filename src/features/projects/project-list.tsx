@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronRight, Circle, Pencil, Plus, Trash2 } from "lucide-react";
 import { BlipEmpty } from "@/components/ui/blip-empty";
 import { Button } from "@/components/ui/button";
+import { RippleButton } from "@/components/ui/ripple-button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cx } from "@/components/ui/cx";
 import { Dialog } from "@/components/ui/dialog";
@@ -94,10 +95,12 @@ export function ProjectList() {
         description="Group monitors under a client name."
         actions={
           hasProjects ? (
-            <Button type="button" onClick={() => setCreateOpen(true)}>
-              <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
-              Create project
-            </Button>
+            <RippleButton type="button" className="rounded-none" onClick={() => setCreateOpen(true)}>
+              <span className="inline-flex items-center gap-2">
+                <Plus aria-hidden="true" className="size-4" strokeWidth={1.75} />
+                Create project
+              </span>
+            </RippleButton>
           ) : null
         }
       />
@@ -203,9 +206,9 @@ function ProjectListReady({
       <Dialog
         open={createOpen}
         title="Create a project"
-        description="A client name for a group of monitors."
         onClose={onCreateClose}
         initialFocus="field"
+        divider={false}
       >
         <CreateProjectForm
           onCreated={(project) => {
@@ -292,15 +295,16 @@ function CreateProjectForm({ onCreated }: { onCreated: (project: Project) => voi
         disabled={pending}
         placeholder="Northwind"
         error={fieldError}
-        hint="A client name for a group of monitors."
         onChange={(value) => {
           setName(value);
           setFieldError(undefined);
         }}
       />
-      <Button type="submit" className="w-full" pending={pending} pendingLabel="Creating project">
-        Create project
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" pending={pending} pendingLabel="Creating project">
+          Create project
+        </Button>
+      </div>
     </form>
   );
 }

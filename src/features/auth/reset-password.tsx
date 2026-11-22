@@ -23,6 +23,7 @@ export function ResetPassword({ token }: { token: string | null }) {
         title="Set a new password"
         titleId="reset-title"
         lede={token ? "Use 8 to 128 characters." : undefined}
+        mark={false}
       />
       {token === null ? <ResetPending /> : token.length === 0 ? <InvalidResetLink /> : <ResetForm token={token} />}
       <p className="mt-6 text-sm text-text-muted">

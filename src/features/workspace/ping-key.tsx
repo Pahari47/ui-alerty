@@ -20,7 +20,7 @@ export function PingKeySection() {
     <section className="flex min-w-0 flex-col gap-4">
       <div>
         <h2 className="text-xl font-semibold text-text">Ping key</h2>
-        <p className="mt-1 max-w-[65ch] text-sm leading-6 text-text-muted">{PING_KEY_NOTE}</p>
+        <p className="mt-1 text-sm leading-6 text-text-muted">{PING_KEY_NOTE}</p>
       </div>
       {state.status === "loading" ? <LoadingSkeleton label="Loading ping key" rows={2} /> : null}
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
@@ -99,39 +99,47 @@ function PingKeyPanel({
 
   return (
     <div className="flex flex-col gap-4">
-        {key ? (
-          <CodeRow label="Ping key" code={key} appearance="light" />
-        ) : (
-          <p className="text-sm leading-6 text-text-muted">No ping key yet. Slug URLs stay off until you generate one.</p>
-        )}
         {error ? (
           <p role="alert" className="text-sm leading-6 text-text">
             {error}
           </p>
         ) : null}
         {key ? (
-          <Button
-            type="button"
-            variant="secondary"
-            className="w-full sm:w-auto"
-            disabled={pending !== null}
-            onClick={() => setConfirmOpen(true)}
-          >
-            Regenerate
-          </Button>
+          <CodeRow
+            label="Ping key"
+            code={key}
+            appearance="light"
+            action={
+              <Button
+                type="button"
+                variant="secondary"
+                size="small"
+                disabled={pending !== null}
+                onClick={() => setConfirmOpen(true)}
+              >
+                Regenerate
+              </Button>
+            }
+          />
         ) : (
-          <Button
-            type="button"
-            className="w-full sm:w-auto"
-            pending={pending === "generate"}
-            pendingLabel="Generating"
-            disabled={pending !== null}
-            onClick={() => {
-              void generate();
-            }}
-          >
-            Generate
-          </Button>
+          <div className="flex min-w-0 items-center justify-between gap-3">
+            <p className="text-sm leading-6 text-text-muted">
+              No ping key yet. Slug URLs stay off until you generate one.
+            </p>
+            <Button
+              type="button"
+              size="small"
+              className="shrink-0"
+              pending={pending === "generate"}
+              pendingLabel="Generating"
+              disabled={pending !== null}
+              onClick={() => {
+                void generate();
+              }}
+            >
+              Generate
+            </Button>
+          </div>
         )}
         <ConfirmDialog
           open={confirmOpen}

@@ -68,28 +68,32 @@ function TerminalFrame({
   const alertText = phase === "down" ? "data-backup is down." : "data-backup has recovered.";
 
   return (
-    <div className="relative mx-auto w-full min-w-0 max-w-[33rem] pt-8" aria-hidden="true">
-      <div
-        className={`pointer-events-none absolute top-0 right-0 z-10 w-[min(100%,16rem)] transition-[opacity,transform] duration-200 motion-reduce:transition-none ${
-          alertVisible ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
-        }`}
-      >
-        <div
-          key={alertText}
-          className={`term-fade flex items-start gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5 ${
-            alertTone === "down" ? "text-down" : "text-up"
-          }`}
-        >
-          {alertTone === "down" ? (
-            <CircleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
-          ) : (
-            <CircleCheck className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
-          )}
-          <span className="text-sm font-medium text-text">{alertText}</span>
+    <div className="term-stage mx-auto w-full min-w-0 max-w-[33rem]" aria-hidden="true">
+      <div className="term-ground" />
+      <div className="term-slab relative pt-14">
+        <div className="pointer-events-none absolute top-0 right-0 z-10 w-[min(100%,16rem)]">
+          <div
+            className={`transition-[opacity,transform] duration-200 motion-reduce:transition-none ${
+              alertVisible ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0"
+            }`}
+          >
+            <div
+              key={alertText}
+              className={`term-fade flex items-start gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5 ${
+                alertTone === "down" ? "text-down" : "text-up"
+              }`}
+            >
+              {alertTone === "down" ? (
+                <CircleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
+              ) : (
+                <CircleCheck className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
+              )}
+              <span className="text-sm font-medium text-text">{alertText}</span>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div className="min-w-0 rounded-lg border border-border bg-surface">
+      <div className="term-panel relative min-w-0 rounded-lg border border-border bg-surface">
         <div className="relative flex items-center border-b border-border px-4 py-3">
           <span className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-full bg-border-strong" />
@@ -163,6 +167,7 @@ function TerminalFrame({
             );
           })}
         </div>
+      </div>
       </div>
     </div>
   );

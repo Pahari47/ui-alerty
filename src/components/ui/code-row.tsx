@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { copyText } from "@/components/ui/copy-text";
@@ -13,6 +13,7 @@ export function CodeRow({
   appearance = "dark",
   scroll = false,
   onCopied,
+  action,
 }: {
   label: string;
   code: string;
@@ -20,6 +21,7 @@ export function CodeRow({
   /** Keep the value on one line and scroll it sideways. Copy stays outside. */
   scroll?: boolean;
   onCopied?: () => void;
+  action?: ReactNode;
 }) {
   const notify = useToast();
   const [copied, setCopied] = useState(false);
@@ -99,6 +101,7 @@ export function CodeRow({
             Copied
           </span>
         ) : null}
+        {action}
       </div>
     </div>
   );

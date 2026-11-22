@@ -21,6 +21,7 @@ export function ForgotPassword() {
         title="Reset your password"
         titleId="forgot-title"
         lede="We will send a reset link to this email."
+        mark={false}
       />
       <ForgotForm labelledBy="forgot-title" />
       <p className="mt-6 text-sm text-text-muted">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
 import { notifyFormError, useToast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/dashboard-providers";
@@ -66,10 +65,8 @@ function DownReminderChoices({
   const [pending, setPending] = useState(false);
   const [draft, setDraft] = useState<ReminderCadence | null>(null);
   const [fieldError, setFieldError] = useState<string | null>(null);
-  const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const selected = draft ?? workspace.reminder;
-  const dirty = selected !== workspace.reminder;
   const describedBy = fieldError ? `${noteId} ${errorId}` : noteId;
 
   useLayoutEffect(() => {
@@ -78,23 +75,26 @@ function DownReminderChoices({
     };
   }, []);
 
-  async function save() {
-    if (pendingRef.current || !dirty) return;
-    pendingRef.current = true;
-    setPending(true);
+  async function save(value: ReminderCadence) {
+    setDraft(value);
     setFieldError(null);
     const request = requestRef.current + 1;
     requestRef.current = request;
+    if (value === workspace.reminder) {
+      setDraft(null);
+      setPending(false);
+      return;
+    }
+    setPending(true);
     try {
-      const updated = await updateWorkspaceReminder(selected);
+      const updated = await updateWorkspaceReminder(value);
       if (request !== requestRef.current) return;
       onWorkspace(updated);
       setDraft(null);
       notify?.("Down reminder saved");
-      pendingRef.current = false;
-      setPending(false);
     } catch (caught) {
       if (request !== requestRef.current) return;
+      setDraft(null);
       const described = applyApiError(caught, ["reminder"]);
       setFieldError(described.fields.reminder ?? null);
       notifyFormError(
@@ -103,7 +103,8 @@ function DownReminderChoices({
         described.fields,
         "Could not save the down reminder. Try again.",
       );
-      pendingRef.current = false;
+    } finally {
+      if (request !== requestRef.current) return;
       setPending(false);
     }
   }
@@ -114,7 +115,6 @@ function DownReminderChoices({
         aria-describedby={describedBy}
         aria-invalid={fieldError ? true : undefined}
         aria-busy={pending || undefined}
-        disabled={pending}
         className="flex min-w-0 flex-col gap-3 border-0 p-0"
       >
         <legend className="sr-only">Down reminder</legend>
@@ -132,12 +132,10 @@ function DownReminderChoices({
                 name={radioName}
                 value={value}
                 checked={selected === value}
-                disabled={pending}
                 aria-describedby={describedBy}
-                className="size-4 accent-accent disabled:cursor-not-allowed"
+                className="size-4 accent-accent"
                 onChange={() => {
-                  setDraft(value);
-                  setFieldError(null);
+                  void save(value);
                 }}
               />
               {REMINDER_LABELS[value]}
@@ -150,17 +148,6 @@ function DownReminderChoices({
           </p>
         ) : null}
       </fieldset>
-      <Button
-        type="button"
-        disabled={!dirty}
-        pending={pending}
-        pendingLabel="Saving down reminder"
-        onClick={() => {
-          void save();
-        }}
-      >
-        Save down reminder
-      </Button>
     </>
   );
 }

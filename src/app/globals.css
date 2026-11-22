@@ -17,6 +17,7 @@
   --brand: #264F33;
   --brand-hover: #1E3F29;
   --brand-text: #264F33;
+  --comic: #6FBF8C;
   --on-accent: #FFFFFF;
   --nav-active-bg: #264F33;
   --nav-active-text: #FFFFFF;
@@ -104,6 +105,10 @@
   --color-blip-lid: var(--blip-lid);
 }
 
+:root {
+  --marker: color-mix(in srgb, var(--brand) 72%, var(--bg));
+}
+
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg: #0F1411;
@@ -118,6 +123,7 @@
   --brand: #3F8F5B;
   --brand-hover: #4FA46C;
   --brand-text: #6CC38A;
+  --comic: #6CC38A;
   --on-accent: #0F1411;
   --nav-active-bg: #1F3A28;
   --nav-active-text: #8FE0AA;
@@ -161,6 +167,7 @@
     --brand: #3F8F5B;
     --brand-hover: #4FA46C;
     --brand-text: #6CC38A;
+    --comic: #6CC38A;
     --on-accent: #0F1411;
     --nav-active-bg: #1F3A28;
     --nav-active-text: #8FE0AA;
@@ -271,6 +278,23 @@
   --color-blip-lid: var(--blip-lid);
 
   --default-border-color: var(--border);
+}
+
+@keyframes rippling {
+  from {
+    transform: scale(0);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+@layer utilities {
+  .animate-rippling {
+    animation: rippling var(--duration, 600ms) ease-out;
+  }
 }
 
 @source inline("bg-docs-code-bg text-docs-code-text border-docs-code-border");

@@ -25,21 +25,13 @@ const FEATURES: { title: string; body: string; icon: LucideIcon }[] = [
 
 export function FeatureRow() {
   return (
-    <section aria-label="How monitoring works" className="border-t border-border">
-      <div className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-6 lg:py-20">
-        <ul className="grid sm:grid-cols-2">
-          {FEATURES.map((feature, index) => {
+    <section aria-label="How monitoring works">
+      <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 lg:py-14">
+        <ul className="grid gap-x-16 gap-y-8 sm:grid-cols-2">
+          {FEATURES.map((feature) => {
             const Icon = feature.icon;
-            const borders = [
-              "flex gap-4 py-6",
-              index % 2 === 1 ? "sm:border-l sm:border-border sm:pl-8" : "sm:pr-8",
-              index === 1 ? "border-t border-border sm:border-t-0" : "",
-              index > 1 ? "border-t border-border" : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
             return (
-              <li key={feature.title} className={borders}>
+              <li key={feature.title} className="flex gap-4">
                 <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-text" strokeWidth={1.75} />
                 <div className="min-w-0">
                   <h3 className="text-base font-semibold text-text">{feature.title}</h3>

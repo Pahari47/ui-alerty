@@ -63,6 +63,7 @@ function AuthScreenView({ mode, next }: { mode: AuthMode; next?: string }) {
         title={copy.title}
         titleId={titleId}
         lede={google ? copy.ledeWithGoogle : copy.lede}
+        mark={false}
       />
       <CredentialsForm mode={mode} labelledBy={titleId} next={next} />
       <div className="mt-6 flex flex-col items-start gap-2 text-sm text-text-muted">
