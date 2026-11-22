@@ -2,9 +2,15 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { decideHost } from "@/lib/hosts";
 
+function requestHostname(request: NextRequest): string {
+  const header = request.headers.get("host");
+  const raw = header && header.trim().length > 0 ? header : request.nextUrl.hostname;
+  return raw.split(",")[0].trim().replace(/:\d+$/, "").toLowerCase();
+}
+
 export function proxy(request: NextRequest) {
-  const { hostname, pathname, search } = request.nextUrl;
-  const decision = decideHost(hostname, pathname, search);
+  const { pathname, search } = request.nextUrl;
+  const decision = decideHost(requestHostname(request), pathname, search);
 
   if (decision.action === "redirect") {
     return NextResponse.redirect(decision.url, 301);
