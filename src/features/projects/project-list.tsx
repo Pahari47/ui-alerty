@@ -206,9 +206,9 @@ function ProjectListReady({
       <Dialog
         open={createOpen}
         title="Create a project"
-        description="A client name for a group of monitors."
         onClose={onCreateClose}
         initialFocus="field"
+        divider={false}
       >
         <CreateProjectForm
           onCreated={(project) => {
@@ -295,15 +295,16 @@ function CreateProjectForm({ onCreated }: { onCreated: (project: Project) => voi
         disabled={pending}
         placeholder="Northwind"
         error={fieldError}
-        hint="A client name for a group of monitors."
         onChange={(value) => {
           setName(value);
           setFieldError(undefined);
         }}
       />
-      <Button type="submit" className="w-full" pending={pending} pendingLabel="Creating project">
-        Create project
-      </Button>
+      <div className="flex justify-end">
+        <Button type="submit" pending={pending} pendingLabel="Creating project">
+          Create project
+        </Button>
+      </div>
     </form>
   );
 }
