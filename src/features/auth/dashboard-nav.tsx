@@ -21,7 +21,13 @@ function isCurrent(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
+export function DashboardNav({
+  onNavigate,
+  documentLinks = false,
+}: {
+  onNavigate?: () => void;
+  documentLinks?: boolean;
+}) {
   const pathname = usePathname();
   const previousPath = useRef(pathname);
 
@@ -36,22 +42,15 @@ export function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
       {LINKS.map((link) => {
         const current = isCurrent(pathname, link.href);
         const Icon = link.icon;
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            aria-current={current ? "page" : undefined}
-            className={cx(
-              "group/nav relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-150",
-              "md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0",
-              current
-                ? "bg-nav-active text-nav-active-text"
-                : "text-text-muted hover:bg-border hover:text-text-subtle",
-            )}
-            onClick={() => {
-              onNavigate?.();
-            }}
-          >
+        const className = cx(
+          "group/nav relative flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium transition-colors duration-150",
+          "md:group-data-[collapsed=true]/sidebar:justify-center md:group-data-[collapsed=true]/sidebar:px-0",
+          current
+            ? "bg-nav-active text-nav-active-text"
+            : "text-text-muted hover:bg-border hover:text-text-subtle",
+        );
+        const content = (
+          <>
             <span
               aria-hidden="true"
               className={cx(
@@ -75,6 +74,34 @@ export function DashboardNav({ onNavigate }: { onNavigate?: () => void }) {
             >
               {link.label}
             </span>
+          </>
+        );
+        if (documentLinks) {
+          return (
+            <a
+              key={link.href}
+              href={link.href}
+              aria-current={current ? "page" : undefined}
+              className={className}
+              onClick={() => {
+                onNavigate?.();
+              }}
+            >
+              {content}
+            </a>
+          );
+        }
+        return (
+          <Link
+            key={link.href}
+            href={link.href}
+            aria-current={current ? "page" : undefined}
+            className={className}
+            onClick={() => {
+              onNavigate?.();
+            }}
+          >
+            {content}
           </Link>
         );
       })}

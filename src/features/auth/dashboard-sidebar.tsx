@@ -24,6 +24,8 @@ import { Menu as AccountMenu } from "@/components/ui/menu";
 import { cx } from "@/components/ui/cx";
 
 const MOBILE_QUERY = "(max-width: 767px)";
+const MONITORS_HREF = "/monitors";
+const PRICING_HREF = "/pricing";
 const SIDEBAR_ID = "dashboard-sidebar";
 const STORAGE_KEY = "alertify-sidebar-collapsed";
 const NAME_LIMIT = 22;
@@ -193,12 +195,14 @@ export function DashboardHeader({
   userName,
   email,
   pictureUrl,
+  documentLinks = false,
 }: {
   workspaceName: string;
   planName: string;
   userName: string;
   email: string;
   pictureUrl: string | null;
+  documentLinks?: boolean;
 }) {
   const { open, setOpen, toggleRef } = useSidebar();
   const shownName = displayName(userName);
@@ -218,24 +222,33 @@ export function DashboardHeader({
       >
         <Menu aria-hidden="true" className="size-5" strokeWidth={1.75} />
       </button>
-      <Link
-        href="/monitors"
-        aria-label="Alerty"
-        className="flex min-h-11 w-16 shrink items-center overflow-hidden rounded-md sm:w-auto sm:shrink-0"
-      >
-        <Logo height={28} alt="" priority />
-      </Link>
+      {documentLinks ? (
+        <a
+          href={MONITORS_HREF}
+          aria-label="Alerty"
+          className="flex min-h-11 w-16 shrink items-center overflow-hidden rounded-md sm:w-auto sm:shrink-0"
+        >
+          <Logo height={28} alt="" priority />
+        </a>
+      ) : (
+        <Link
+          href="/monitors"
+          aria-label="Alerty"
+          className="flex min-h-11 w-16 shrink items-center overflow-hidden rounded-md sm:w-auto sm:shrink-0"
+        >
+          <Logo height={28} alt="" priority />
+        </Link>
+      )}
       <div className="ml-auto flex min-w-0 flex-1 items-center justify-end">
         {planName.trim() !== "MAX" ? (
-          <Link
-            href="/pricing"
-            prefetch={false}
+          <a
+            href={PRICING_HREF}
             aria-label="Upgrade"
             className="mr-1 inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:w-auto sm:px-2.5"
           >
             <Rocket aria-hidden="true" className="size-4 -rotate-45 text-accent" strokeWidth={1.75} />
             <span className="hidden sm:inline">Upgrade</span>
-          </Link>
+          </a>
         ) : null}
         <ThemeToggle />
         {shownName ? (
@@ -292,7 +305,7 @@ export function DashboardHeader({
   );
 }
 
-function DashboardMenu() {
+function DashboardMenu({ documentLinks = false }: { documentLinks?: boolean }) {
   const { open, closeDrawer, collapsed, mobile } = useSidebar();
   const collapseLabel = collapsed ? "Expand" : "Collapse";
   const asideClass = cx(
@@ -329,7 +342,7 @@ function DashboardMenu() {
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-2 pt-3 pb-3 md:group-data-[collapsed=true]/sidebar:overflow-visible">
           <Suspense fallback={<div className="min-h-44" aria-hidden="true" />}>
-            <DashboardNav onNavigate={closeDrawer} />
+            <DashboardNav onNavigate={closeDrawer} documentLinks={documentLinks} />
           </Suspense>
         </div>
         <div className="flex shrink-0 flex-col overflow-visible">
@@ -366,10 +379,12 @@ function DashboardMenu() {
 export function DashboardPageRow({
   showMenu,
   grow = true,
+  documentLinks = false,
   children,
 }: {
   showMenu: boolean;
   grow?: boolean;
+  documentLinks?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -379,7 +394,7 @@ export function DashboardPageRow({
         aria-hidden={showMenu ? undefined : true}
         className={showMenu ? "contents" : undefined}
       >
-        {showMenu ? <DashboardMenu /> : null}
+        {showMenu ? <DashboardMenu documentLinks={documentLinks} /> : null}
       </div>
       {children}
     </div>

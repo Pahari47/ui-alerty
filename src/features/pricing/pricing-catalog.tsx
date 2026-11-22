@@ -436,11 +436,12 @@ export function PricingCatalog({ initial }: { initial: PricingInitial }) {
             userName={signedIn.user.name}
             email={signedIn.user.email}
             pictureUrl={signedIn.user.picture_url}
+            documentLinks
           />
         ) : (
           <SiteNav />
         )}
-        <DashboardPageRow key="page-row" showMenu={signedIn !== null}>
+        <DashboardPageRow key="page-row" showMenu={signedIn !== null} documentLinks>
           <main className="min-w-0 flex-1">
             {content}
             <Suspense fallback={null}>
