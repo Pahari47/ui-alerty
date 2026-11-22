@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthFrame } from "@/features/auth/auth-layout";
 import { VerifyEmail } from "@/features/auth/verify-email";
+import { withAppCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withAppCanonical("/verify", {
   title: "Confirm your email",
-};
+});
 
 export default function VerifyPage(props: PageProps<"/verify">) {
   return (

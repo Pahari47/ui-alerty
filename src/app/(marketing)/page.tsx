@@ -6,21 +6,29 @@ import { ApiError } from "@/lib/api";
 import { getMe } from "@/features/auth/api";
 import { Landing } from "@/features/marketing/landing";
 import { SessionRedirect } from "@/features/marketing/session-redirect";
+import { JsonLd } from "@/lib/json-ld";
+import { HOME_DESCRIPTION, HOME_TITLE, loadProductJsonLd, withMarketingCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withMarketingCanonical("/", {
   title: {
-    absolute: "Alerty",
+    absolute: HOME_TITLE,
   },
-  description:
-    "A cron, backup, or script pings Alerty when it finishes. If that ping is late, you get an alert.",
-};
+  description: HOME_DESCRIPTION,
+});
 
 export default function MarketingPage() {
   return (
-    <Suspense fallback={<Landing />}>
-      <SignedInRedirect />
-    </Suspense>
+    <>
+      <ProductStructuredData />
+      <Suspense fallback={<Landing />}>
+        <SignedInRedirect />
+      </Suspense>
+    </>
   );
+}
+
+async function ProductStructuredData() {
+  return <JsonLd data={await loadProductJsonLd()} />;
 }
 
 async function SignedInRedirect() {

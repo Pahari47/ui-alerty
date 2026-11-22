@@ -11,6 +11,13 @@ export const metadata: Metadata = {
     template: "%s · Alerty",
   },
   description: "Alerty tells you when a heartbeat stops.",
+  openGraph: {
+    type: "website",
+    siteName: "Alerty",
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -3,10 +3,11 @@ import { Suspense } from "react";
 import { BillingSettings } from "@/features/billing/billing-settings";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Skeleton } from "@/components/ui/skeleton";
+import { withAppCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withAppCanonical("/settings/billing", {
   title: "Billing",
-};
+});
 
 function BillingFallback() {
   return (

@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DocsFallback, DocsShell } from "@/features/docs/docs-shell";
 import { loadDoc } from "@/features/docs/load-doc";
-import { docsStaticParams, pageFromParams } from "@/features/docs/manifest";
+import { docsHref, docsStaticParams, pageFromParams } from "@/features/docs/manifest";
+import { JsonLd } from "@/lib/json-ld";
+import { docsBreadcrumbJsonLd } from "@/lib/seo";
 
 export function generateStaticParams() {
   return docsStaticParams();
@@ -21,6 +23,7 @@ export async function generateMetadata({
   return {
     title: { absolute: `${page.title} · Alerty docs` },
     description: page.description,
+    alternates: { canonical: docsHref(page.slug) },
   };
 }
 
@@ -38,8 +41,11 @@ async function DocsContent({ params }: { params: Promise<{ slug?: string[] }> })
   const loaded = await loadDoc(page.slug);
   const Content = loaded.default;
   return (
-    <DocsShell page={page}>
-      <Content />
-    </DocsShell>
+    <>
+      <JsonLd data={docsBreadcrumbJsonLd(page)} />
+      <DocsShell page={page}>
+        <Content />
+      </DocsShell>
+    </>
   );
 }

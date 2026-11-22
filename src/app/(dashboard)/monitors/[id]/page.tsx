@@ -3,10 +3,18 @@ import { Suspense } from "react";
 import { pageClass } from "@/components/ui/page";
 import { LoadingSkeleton } from "@/components/ui/states";
 import { MonitorDetail } from "@/features/monitors/monitor-detail";
+import { withAppCanonical } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Monitor",
-};
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<Metadata> {
+  const { id } = await params;
+  return withAppCanonical(`/monitors/${encodeURIComponent(id)}`, {
+    title: "Monitor",
+  });
+}
 
 export default function MonitorPage({
   params,
