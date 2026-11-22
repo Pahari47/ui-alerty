@@ -1,5 +1,15 @@
+"use client";
+
+import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
-import { AuthSkyline } from "@/features/auth/auth-skyline";
+
+const AuthSkyline = dynamic(
+  () => import("@/features/auth/auth-skyline").then((mod) => mod.AuthSkyline),
+  {
+    ssr: false,
+    loading: () => <div aria-hidden="true" className="aspect-[5/4] w-full" />,
+  },
+);
 
 export function AuthStage({ children }: { children: ReactNode }) {
   return (

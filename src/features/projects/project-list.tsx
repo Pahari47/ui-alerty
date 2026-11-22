@@ -20,73 +20,57 @@ import { notifyFormError, useToast } from "@/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
-import { deleteMonitor, listMonitors } from "@/features/monitors/api";
+import { deleteMonitor } from "@/features/monitors/api";
 import { runningStatusLabel } from "@/features/monitors/format";
-import type { Monitor } from "@/features/monitors/types";
 import {
   createProject,
   deleteProject,
   listProjects,
   renameProject,
 } from "@/features/projects/api";
-import type { Project } from "@/features/projects/types";
+import type { Project, ProjectMonitor } from "@/features/projects/types";
 
 const projectDownHint =
   "A project is down when any of its monitors is down. With no monitors, it is empty.";
 
-type ProjectPageData = {
-  projects: Project[];
-  monitors: Monitor[];
-};
-
-async function loadProjectPage(signal: AbortSignal): Promise<ProjectPageData> {
-  const [projects, monitors] = await Promise.all([listProjects(signal), listMonitors(signal)]);
-  return { projects, monitors };
-}
-
 export function ProjectList() {
-  const { state, replace, retry } = useClientResource(loadProjectPage);
+  const { state, replace, retry } = useClientResource(listProjects);
   const [createOpen, setCreateOpen] = useState(false);
   const notify = useToast();
 
   function save(project: Project) {
     replace((current) => {
       if (current.status !== "ready") return current;
-      const next = current.data.projects.filter((item) => item.id !== project.id);
+      const next = current.data.filter((item) => item.id !== project.id);
       next.push(project);
       next.sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id));
-      return { status: "ready", data: { ...current.data, projects: next } };
+      return { status: "ready", data: next };
     });
   }
 
   function remove(id: string) {
     replace((current) => {
       if (current.status !== "ready") return current;
-      return {
-        status: "ready",
-        data: {
-          ...current.data,
-          projects: current.data.projects.filter((item) => item.id !== id),
-        },
-      };
+      return { status: "ready", data: current.data.filter((item) => item.id !== id) };
     });
   }
 
-  function removeMonitor(id: string) {
+  function removeMonitor(projectId: string, monitorId: string) {
     replace((current) => {
       if (current.status !== "ready") return current;
       return {
         status: "ready",
-        data: {
-          ...current.data,
-          monitors: current.data.monitors.filter((item) => item.id !== id),
-        },
+        data: current.data.map((project) =>
+          project.id === projectId
+            ? { ...project, monitors: project.monitors.filter((monitor) => monitor.id !== monitorId) }
+            : project,
+        ),
       };
     });
   }
 
   const ready = state.status === "ready";
-  const hasProjects = state.status === "ready" && state.data.projects.length > 0;
+  const hasProjects = ready && state.data.length > 0;
 
   return (
     <Page>
@@ -108,8 +92,7 @@ export function ProjectList() {
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
       {ready ? (
         <ProjectListReady
-          projects={state.data.projects}
-          monitors={state.data.monitors}
+          projects={state.data}
           createOpen={createOpen}
           onCreateOpen={() => setCreateOpen(true)}
           onCreateClose={() => setCreateOpen(false)}
@@ -127,7 +110,6 @@ export function ProjectList() {
 
 function ProjectListReady({
   projects,
-  monitors,
   createOpen,
   onCreateOpen,
   onCreateClose,
@@ -137,13 +119,12 @@ function ProjectListReady({
   onCreated,
 }: {
   projects: Project[];
-  monitors: Monitor[];
   createOpen: boolean;
   onCreateOpen: () => void;
   onCreateClose: () => void;
   onSave: (project: Project) => void;
   onDelete: (id: string) => void;
-  onMonitorDelete: (id: string) => void;
+  onMonitorDelete: (projectId: string, monitorId: string) => void;
   onCreated: () => void;
 }) {
   const searchId = useId();
@@ -192,7 +173,6 @@ function ProjectListReady({
                     key={project.id}
                     project={project}
                     divided={index > 0}
-                    projectMonitors={monitors.filter((monitor) => monitor.project_id === project.id)}
                     onSave={onSave}
                     onDelete={onDelete}
                     onMonitorDelete={onMonitorDelete}
@@ -338,17 +318,15 @@ function ProjectStatus({ down, monitorCount }: { down: boolean; monitorCount: nu
 function ProjectRow({
   project,
   divided,
-  projectMonitors,
   onSave,
   onDelete,
   onMonitorDelete,
 }: {
   project: Project;
   divided: boolean;
-  projectMonitors: Monitor[];
   onSave: (project: Project) => void;
   onDelete: (id: string) => void;
-  onMonitorDelete: (id: string) => void;
+  onMonitorDelete: (projectId: string, monitorId: string) => void;
 }) {
   const baseId = useId();
   const monitorsId = useId();
@@ -360,6 +338,7 @@ function ProjectRow({
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
   const [pending, setPending] = useState<"save" | "delete" | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const projectMonitors = project.monitors;
   const monitorCount = projectMonitors.length;
   const countLabel = monitorCount === 1 ? "1 monitor" : `${monitorCount} monitors`;
   const down = projectMonitors.some((monitor) => monitor.status === "down");
@@ -488,7 +467,7 @@ function ProjectRow({
                 key={monitor.id}
                 monitor={monitor}
                 divided={index > 0}
-                onMonitorDelete={onMonitorDelete}
+                onMonitorDelete={(monitorId) => onMonitorDelete(project.id, monitorId)}
               />
             ))}
           </ul>
@@ -553,7 +532,7 @@ function ProjectMonitorRow({
   divided,
   onMonitorDelete,
 }: {
-  monitor: Monitor;
+  monitor: ProjectMonitor;
   divided: boolean;
   onMonitorDelete: (id: string) => void;
 }) {
@@ -597,7 +576,7 @@ function ProjectMonitorRow({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <Link
-            href={`/monitors/${monitor.ping_token}`}
+            href={`/monitors/${monitor.id}`}
             className="min-w-0 text-sm font-medium break-words text-text underline-offset-2 hover:underline"
           >
             {monitor.name}

@@ -12,6 +12,7 @@ import {
   DataTable,
   DataTableBody,
   DataTableCell,
+  DataTableGroup,
   DataTableHead,
   DataTableHeader,
   DataTableLink,
@@ -28,23 +29,13 @@ import { Timestamp } from "@/components/ui/timestamp";
 import { Toolbar } from "@/components/ui/toolbar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useClientResource } from "@/lib/use-client-resource";
-import { listChannelGroups, listChannels } from "@/features/channels/api";
 import { ChannelMark } from "@/features/channels/channel-icons";
-import type { Channel, ChannelGroup, ChannelType } from "@/features/channels/types";
+import type { ChannelType } from "@/features/channels/types";
 import { listMonitors } from "@/features/monitors/api";
-import { channelSelected } from "@/features/monitors/monitor-channels";
 import { CreateMonitorForm } from "@/features/monitors/create-monitor-form";
 import { cronPlainEnglish, intervalInWords, runningStatusLabel, statusLabel } from "@/features/monitors/format";
 import { groupMonitors } from "@/features/monitors/group";
-import type { Monitor, MonitorStatus } from "@/features/monitors/types";
-import { listProjects } from "@/features/projects/api";
-import type { Project } from "@/features/projects/types";
-
-type MonitorPageData = {
-  monitors: Monitor[];
-  projects: Project[];
-  channels: Channel[];
-};
+import type { AlertChannel, Monitor, MonitorStatus } from "@/features/monitors/types";
 
 type ScheduleFilter = "interval" | "cron";
 
@@ -61,15 +52,6 @@ const SCHEDULE_OPTIONS: Array<{ value: ScheduleFilter; label: string }> = [
   { value: "interval", label: "Interval" },
   { value: "cron", label: "Cron" },
 ];
-
-async function loadMonitorPage(signal: AbortSignal): Promise<MonitorPageData> {
-  const [monitors, projects, channels] = await Promise.all([
-    listMonitors(signal),
-    listProjects(signal),
-    listChannels(signal),
-  ]);
-  return { monitors, projects, channels };
-}
 
 function readStatus(value: string | null): "" | MonitorStatus {
   if (value === "up" || value === "down" || value === "new" || value === "paused") return value;
@@ -93,25 +75,37 @@ function distinctTags(monitors: readonly Monitor[]): string[] {
   return [...tags].sort((left, right) => left.localeCompare(right));
 }
 
-function monitorsInOrder(monitors: Monitor[], projects: Project[]): Monitor[] {
-  return groupMonitors(monitors, projects).flatMap((section) => section.monitors);
+function projectChoices(monitors: readonly Monitor[]): Array<{ id: string; name: string }> {
+  const byId = new Map<string, string | null>();
+  for (const monitor of monitors) {
+    if (monitor.project_id === null) continue;
+    const known = byId.get(monitor.project_id);
+    if (known === undefined || (known === null && monitor.project_name !== null)) {
+      byId.set(monitor.project_id, monitor.project_name);
+    }
+  }
+  return [...byId.entries()]
+    .map(([id, name]) => ({ id, name: name ?? id }))
+    .sort((left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id));
 }
 
-function channelsForMonitor(
-  monitor: Monitor,
-  channels: readonly Channel[],
-  groups: readonly ChannelGroup[],
-): Channel[] {
-  return channels.filter((channel) => channelSelected(monitor, channel, groups));
+function channelChoices(monitors: readonly Monitor[]): AlertChannel[] {
+  const byId = new Map<string, AlertChannel>();
+  for (const monitor of monitors) {
+    for (const channel of monitor.alert_channels) {
+      if (!byId.has(channel.id)) byId.set(channel.id, channel);
+    }
+  }
+  return [...byId.values()].sort(
+    (left, right) => left.name.localeCompare(right.name) || left.id.localeCompare(right.id),
+  );
 }
 
 export function MonitorList() {
-  const { state, retry } = useClientResource(loadMonitorPage);
-  const { state: groupsState, retry: retryGroups } = useClientResource(listChannelGroups);
+  const { state, retry } = useClientResource(listMonitors);
   const [createOpen, setCreateOpen] = useState(false);
-  const groups = groupsState.status === "ready" ? groupsState.data : [];
   const ready = state.status === "ready";
-  const hasMonitors = state.status === "ready" && state.data.monitors.length > 0;
+  const hasMonitors = state.status === "ready" && state.data.length > 0;
 
   return (
     <Page>
@@ -131,15 +125,9 @@ export function MonitorList() {
       />
       {state.status === "loading" ? <LoadingSkeleton label="Loading monitors" /> : null}
       {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
-      {state.status === "ready" && groupsState.status === "error" ? (
-        <ErrorState message={groupsState.message} onRetry={retryGroups} />
-      ) : null}
       {ready ? (
         <MonitorListReady
-          monitors={state.data.monitors}
-          projects={state.data.projects}
-          channels={state.data.channels}
-          groups={groups}
+          monitors={state.data}
           createOpen={createOpen}
           onCreateOpen={() => setCreateOpen(true)}
           onCreateClose={() => setCreateOpen(false)}
@@ -151,17 +139,11 @@ export function MonitorList() {
 
 function MonitorListReady({
   monitors,
-  projects,
-  channels,
-  groups,
   createOpen,
   onCreateOpen,
   onCreateClose,
 }: {
   monitors: Monitor[];
-  projects: Project[];
-  channels: Channel[];
-  groups: ChannelGroup[];
   createOpen: boolean;
   onCreateOpen: () => void;
   onCreateClose: () => void;
@@ -177,6 +159,8 @@ function MonitorListReady({
   const projectId = searchParams.get("project");
   const query = searchParams.get("q") ?? "";
   const tags = distinctTags(monitors);
+  const projects = projectChoices(monitors);
+  const channels = channelChoices(monitors);
 
   function writeQuery(patch: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams.toString());
@@ -198,7 +182,7 @@ function MonitorListReady({
   const filtered = scoped.filter((monitor) => {
     if (status && monitor.status !== status) return false;
     if (schedule && monitor.schedule.type !== schedule) return false;
-    if (channelId && (!selectedChannel || !channelSelected(monitor, selectedChannel, groups))) return false;
+    if (channelId && !monitor.alert_channels.some((channel) => channel.id === channelId)) return false;
     if (tag && !monitor.tags.includes(tag)) return false;
     if (needle.length === 0) return true;
     return (
@@ -206,7 +190,6 @@ function MonitorListReady({
       monitor.tags.some((item) => item.toLowerCase().includes(needle))
     );
   });
-  const ordered = monitorsInOrder(filtered, projects);
   const filtersActive =
     status !== "" ||
     schedule !== "" ||
@@ -282,7 +265,7 @@ function MonitorListReady({
               }
             />
           ) : (
-            <MonitorTable monitors={ordered} channels={channels} groups={groups} />
+            <MonitorTable monitors={filtered} />
           )}
         </>
       )}
@@ -292,7 +275,7 @@ function MonitorListReady({
         onClose={onCreateClose}
         initialFocus="field"
       >
-        <CreateMonitorForm projects={projects} />
+        {createOpen ? <CreateMonitorForm /> : null}
       </Dialog>
     </div>
   );
@@ -480,7 +463,7 @@ function MonitorFilterMenu({
   status: "" | MonitorStatus;
   schedule: "" | ScheduleFilter;
   channelId: string;
-  channels: Channel[];
+  channels: AlertChannel[];
   tag: string;
   tags: readonly string[];
   onStatus: (value: "" | MonitorStatus) => void;
@@ -492,10 +475,12 @@ function MonitorFilterMenu({
     value: string;
     label: string;
     channelType?: ChannelType;
+    channelEnabled?: boolean;
   }[] = channels.map((channel) => ({
     value: channel.id,
     label: channel.name,
     channelType: channel.type,
+    channelEnabled: channel.enabled,
   }));
   if (channelId && !channels.some((channel) => channel.id === channelId)) {
     channelOptions.push({ value: channelId, label: "Unknown channel" });
@@ -540,8 +525,8 @@ function MonitorFilterMenu({
 }
 
 function optionIcon(
-  option: { tone?: MonitorStatus; channelType?: ChannelType },
-  options: ReadonlyArray<{ tone?: MonitorStatus; channelType?: ChannelType }>,
+  option: { tone?: MonitorStatus; channelType?: ChannelType; channelEnabled?: boolean },
+  options: ReadonlyArray<{ tone?: MonitorStatus; channelType?: ChannelType; channelEnabled?: boolean }>,
 ): ReactNode {
   if (options.some((item) => item.tone !== undefined)) {
     return option.tone ? (
@@ -552,7 +537,7 @@ function optionIcon(
   }
   if (options.some((item) => item.channelType !== undefined)) {
     return option.channelType ? (
-      <ChannelMark type={option.channelType} active className="size-4" />
+      <ChannelMark type={option.channelType} active={option.channelEnabled === true} className="size-4" />
     ) : (
       <span className="size-4 shrink-0" />
     );
@@ -568,7 +553,13 @@ function FilterBranch({
 }: {
   label: string;
   value: string;
-  options: ReadonlyArray<{ value: string; label: string; tone?: MonitorStatus; channelType?: ChannelType }>;
+  options: ReadonlyArray<{
+    value: string;
+    label: string;
+    tone?: MonitorStatus;
+    channelType?: ChannelType;
+    channelEnabled?: boolean;
+  }>;
   onChange: (value: string) => void;
 }) {
   return (
@@ -617,15 +608,19 @@ function FilterBranch({
   );
 }
 
-function MonitorTable({
-  monitors,
-  channels,
-  groups,
-}: {
-  monitors: Monitor[];
-  channels: Channel[];
-  groups: ChannelGroup[];
-}) {
+function MonitorTable({ monitors }: { monitors: Monitor[] }) {
+  const sections = groupMonitors(monitors);
+  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
+
+  function toggle(id: string) {
+    setClosed((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
   return (
     <TooltipProvider delayDuration={300}>
       <DataTable label="Monitors">
@@ -642,27 +637,48 @@ function MonitorTable({
           </tr>
         </DataTableHeader>
         <DataTableBody>
-          {monitors.map((monitor) => (
-            <MonitorRow key={monitor.id} monitor={monitor} channels={channels} groups={groups} />
-          ))}
+          {sections.map((section) => {
+            const open = !closed.has(section.id);
+            return (
+              <MonitorSection
+                key={section.id}
+                title={section.title}
+                monitors={section.monitors}
+                open={open}
+                onToggle={() => toggle(section.id)}
+              />
+            );
+          })}
         </DataTableBody>
       </DataTable>
     </TooltipProvider>
   );
 }
 
-function MonitorRow({
-  monitor,
-  channels,
-  groups,
+function MonitorSection({
+  title,
+  monitors,
+  open,
+  onToggle,
 }: {
-  monitor: Monitor;
-  channels: Channel[];
-  groups: ChannelGroup[];
+  title: string;
+  monitors: Monitor[];
+  open: boolean;
+  onToggle: () => void;
 }) {
+  return (
+    <>
+      <DataTableGroup title={title} count={monitors.length} open={open} onToggle={onToggle} colSpan={6} />
+      {open
+        ? monitors.map((monitor) => <MonitorRow key={monitor.id} monitor={monitor} />)
+        : null}
+    </>
+  );
+}
+
+function MonitorRow({ monitor }: { monitor: Monitor }) {
   const label = runningStatusLabel(monitor.status, monitor.running);
   const href = `/monitors/${monitor.ping_token}`;
-  const selected = channelsForMonitor(monitor, channels, groups);
 
   return (
     <DataTableRow>
@@ -686,7 +702,7 @@ function MonitorRow({
         {monitor.ping_url}
       </DataTableCell>
       <DataTableCell className="relative z-20 !px-2 whitespace-nowrap">
-        <ChannelCell channels={selected} />
+        <ChannelCell channels={monitor.alert_channels} />
       </DataTableCell>
       <DataTableCell className="relative z-20 !px-2 text-sm whitespace-nowrap text-text-muted">
         <ScheduleCell monitor={monitor} />
@@ -707,7 +723,7 @@ function MonitorRow({
   );
 }
 
-function ChannelCell({ channels }: { channels: Channel[] }) {
+function ChannelCell({ channels }: { channels: AlertChannel[] }) {
   if (channels.length === 0) {
     return (
       <span className="text-text-subtle" aria-label="No channels">

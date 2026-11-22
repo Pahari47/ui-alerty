@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { PricingCatalog } from "@/features/pricing/pricing-catalog";
+import { ApiError } from "@/lib/api";
+import { loadPublicPlans } from "@/features/pricing/load-plans";
+import { PricingCatalog, type PricingInitial } from "@/features/pricing/pricing-catalog";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -8,20 +9,18 @@ export const metadata: Metadata = {
     "How many jobs you can watch, how often they can check in, and where a late ping is sent.",
 };
 
-function PricingFallback() {
-  return (
-    <div className="min-h-screen bg-bg text-text">
-      <p role="status" className="sr-only">
-        Loading pricing
-      </p>
-    </div>
-  );
+function planLoadMessage(error: unknown): string {
+  if (error instanceof ApiError && error.message.trim().length > 0) return error.message;
+  return "Something went wrong. Try again.";
 }
 
-export default function PricingPage() {
-  return (
-    <Suspense fallback={<PricingFallback />}>
-      <PricingCatalog />
-    </Suspense>
-  );
+export default async function PricingPage() {
+  let initial: PricingInitial;
+  try {
+    initial = { status: "ready", plans: await loadPublicPlans() };
+  } catch (error) {
+    initial = { status: "error", message: planLoadMessage(error) };
+  }
+
+  return <PricingCatalog initial={initial} />;
 }

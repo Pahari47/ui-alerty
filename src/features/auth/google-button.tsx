@@ -1,7 +1,11 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  GOOGLE_IDENTITY_SCRIPT,
+  GOOGLE_IDENTITY_SCRIPT_ID,
+} from "@/features/auth/google-script";
 
 type GoogleText = "signin_with" | "signup_with" | "continue_with";
 
@@ -97,8 +101,14 @@ export function GoogleButton({
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const onCredentialRef = useRef(onCredential);
+  const phaseRef = useRef<"loading" | "ready" | "error">("loading");
   const statusId = useId();
   const [phase, setPhase] = useState<"loading" | "ready" | "error">("loading");
+
+  const setPhaseBoth = useCallback((next: "loading" | "ready" | "error") => {
+    phaseRef.current = next;
+    setPhase(next);
+  }, []);
 
   useEffect(() => {
     onCredentialRef.current = onCredential;
@@ -114,31 +124,42 @@ export function GoogleButton({
     };
   }, []);
 
-  function paintButton() {
-    const parent = containerRef.current;
-    if (!parent) return false;
-    return renderGoogleButton(parent, clientId, text);
-  }
-
-  function handleReady() {
-    if (paintButton()) {
-      setPhase("ready");
-      return;
+  const paint = useCallback(() => {
+    if (phaseRef.current === "error" || phaseRef.current === "ready") {
+      return phaseRef.current === "ready";
     }
-    requestAnimationFrame(() => {
-      if (paintButton()) setPhase("ready");
-      else setPhase("error");
+    const parent = containerRef.current;
+    if (!parent || !googleId()) return false;
+    const width = Math.floor(parent.getBoundingClientRect().width);
+    if (width < 200) return false;
+    if (!renderGoogleButton(parent, clientId, text)) return false;
+    setPhaseBoth("ready");
+    return true;
+  }, [clientId, text, setPhaseBoth]);
+
+  useLayoutEffect(() => {
+    const parent = containerRef.current;
+    if (!parent) return;
+
+    if (paint()) return;
+
+    const observer = new ResizeObserver(() => {
+      if (paint()) observer.disconnect();
     });
-  }
+    observer.observe(parent);
+    return () => observer.disconnect();
+  }, [paint]);
 
   return (
     <div className="flex flex-col gap-2">
       <Script
-        id="google-identity-services"
-        src="https://accounts.google.com/gsi/client"
+        id={GOOGLE_IDENTITY_SCRIPT_ID}
+        src={GOOGLE_IDENTITY_SCRIPT}
         strategy="afterInteractive"
-        onReady={handleReady}
-        onError={() => setPhase("error")}
+        onReady={() => {
+          paint();
+        }}
+        onError={() => setPhaseBoth("error")}
       />
       {phase === "error" ? (
         <p id={statusId} role="alert" className="text-sm font-medium text-text">
@@ -147,14 +168,11 @@ export function GoogleButton({
       ) : (
         <>
           {phase === "loading" ? (
-            <p id={statusId} role="status" className="text-sm text-text-muted">
+            <p id={statusId} role="status" className="sr-only">
               {loadingLabel}
             </p>
           ) : null}
-          <div
-            ref={containerRef}
-            className="flex min-h-11 w-full justify-center"
-          />
+          <div ref={containerRef} className="flex min-h-11 w-full justify-center" />
         </>
       )}
     </div>

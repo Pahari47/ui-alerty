@@ -25,6 +25,8 @@ type ApiInit = {
   json?: unknown;
   cookie?: string;
   signal?: AbortSignal;
+  /** Public catalog reads omit `no-store` so a `use cache` loader can keep the response. */
+  cache?: "public";
 };
 
 const LOCATION_SKIP = new Set(["body", "query", "path", "header", "cookie"]);
@@ -99,14 +101,15 @@ export async function api<T>(path: string, init: ApiInit = {}): Promise<T> {
     headers.set("Cookie", init.cookie);
   }
 
+  const publicCache = init.cache === "public";
   let response: Response;
   try {
     response = await fetch(`${apiBaseUrl()}${path}`, {
       method: init.method ?? "GET",
       headers,
       body: init.json !== undefined ? JSON.stringify(init.json) : undefined,
-      credentials: "include",
-      cache: "no-store",
+      credentials: publicCache ? "omit" : "include",
+      ...(publicCache ? {} : { cache: "no-store" as const }),
       signal: init.signal,
     });
   } catch (error) {

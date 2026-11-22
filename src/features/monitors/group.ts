@@ -7,8 +7,8 @@ export type MonitorSection = {
   monitors: Monitor[];
 };
 
-export function groupMonitors(monitors: Monitor[], projects: Project[]): MonitorSection[] {
-  const byProject = new Map<string, Monitor[]>();
+export function groupMonitors(monitors: readonly Monitor[]): MonitorSection[] {
+  const byProject = new Map<string, { name: string | null; monitors: Monitor[] }>();
   const ungrouped: Monitor[] = [];
 
   for (const monitor of monitors) {
@@ -17,22 +17,25 @@ export function groupMonitors(monitors: Monitor[], projects: Project[]): Monitor
       continue;
     }
     const current = byProject.get(monitor.project_id);
-    if (current) current.push(monitor);
-    else byProject.set(monitor.project_id, [monitor]);
+    if (current) {
+      current.monitors.push(monitor);
+      if (current.name === null && monitor.project_name !== null) current.name = monitor.project_name;
+      continue;
+    }
+    byProject.set(monitor.project_id, { name: monitor.project_name, monitors: [monitor] });
   }
 
-  const sections: MonitorSection[] = [];
-  for (const project of projects) {
-    const items = byProject.get(project.id);
-    if (!items || items.length === 0) continue;
-    sections.push({ id: project.id, title: project.name, monitors: items });
-    byProject.delete(project.id);
-  }
-
-  const leftovers = [...byProject.entries()].sort((left, right) => left[0].localeCompare(right[0]));
-  for (const [id, items] of leftovers) {
-    sections.push({ id, title: id, monitors: items });
-  }
+  const sections = [...byProject.entries()]
+    .map(([id, group]) => ({ id, name: group.name, monitors: group.monitors }))
+    .sort(
+      (left, right) =>
+        (left.name ?? "").localeCompare(right.name ?? "") || left.id.localeCompare(right.id),
+    )
+    .map((group) => ({
+      id: group.id,
+      title: group.name ?? group.id,
+      monitors: group.monitors,
+    }));
 
   if (ungrouped.length > 0) {
     sections.push({ id: "ungrouped", title: "Ungrouped", monitors: ungrouped });
