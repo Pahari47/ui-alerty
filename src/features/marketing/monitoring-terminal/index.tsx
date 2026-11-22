@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { usePlayMotion } from "@/features/marketing/use-play-motion";
 import "./terminal-story.css";
 
-const COMMAND = "curl -fsS -X POST 'https://alerty.in/ping/my-job'";
+const COMMAND = "curl -fsS -X POST 'https://ping.alerty.in/my-job'";
 const BAR_COUNT = 13;
 const MONITORS = [
   { name: "my-job", interval: "Every 5 min" },

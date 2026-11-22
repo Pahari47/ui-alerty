@@ -2,7 +2,7 @@ import { Highlighter } from "@/components/ui/highlighter";
 import { SetupTabs } from "@/features/marketing/setup-tabs";
 import { cronCommand, curlCommand, nodeCommand, phpCommand, rubyCommand } from "@/features/monitors/snippets";
 
-const PING_URL = "https://alerty.in/ping/my-job";
+const PING_URL = "https://ping.alerty.in/my-job";
 
 const STEPS = [
   {

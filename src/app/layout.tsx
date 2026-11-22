@@ -5,6 +5,7 @@ import { themeInitScript } from "@/features/theme/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://alerty.in"),
   title: {
     default: "Alerty",
     template: "%s · Alerty",
