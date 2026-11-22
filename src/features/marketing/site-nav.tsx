@@ -10,6 +10,8 @@ import { navLinkClass, textLinkClass, wordmarkClass } from "@/features/marketing
 import { ThemeToggle } from "@/features/theme/theme-toggle";
 
 const SECTION_LINKS = [{ href: "/pricing", label: "Pricing" }] as const;
+const LOGIN_HREF = "/login";
+const SIGNUP_HREF = "/signup";
 
 function sectionLinkClass(current: boolean): string {
   return current
@@ -77,10 +79,10 @@ export function SiteNav() {
           </div>
           <div className="flex items-center gap-1 sm:gap-2 md:ml-10">
             <ThemeToggle />
-            <Link href="/login" className={`${textLinkClass} max-sm:hidden`}>
+            <a href={LOGIN_HREF} className={`${textLinkClass} max-sm:hidden`}>
               Log in
-            </Link>
-            <RippleButton href="/signup" className="shrink-0 px-3 sm:px-4">
+            </a>
+            <RippleButton href={SIGNUP_HREF} documentLink className="shrink-0 px-3 sm:px-4">
               Start free
             </RippleButton>
           </div>
@@ -124,9 +126,9 @@ export function SiteNav() {
           >
             Docs
           </Link>
-          <Link href="/login" className={`${textLinkClass} w-full sm:hidden`} onClick={() => setOpen(false)}>
+          <a href={LOGIN_HREF} className={`${textLinkClass} w-full sm:hidden`} onClick={() => setOpen(false)}>
             Log in
-          </Link>
+          </a>
         </nav>
       ) : null}
     </header>

@@ -11,6 +11,9 @@ import { MonitoringTerminal } from "@/features/marketing/monitoring-terminal";
 import { NightShiftFooterArt } from "@/features/marketing/night-shift/night-shift-footer-art";
 import { SiteNav } from "@/features/marketing/site-nav";
 
+const LOGIN_HREF = "/login";
+const SIGNUP_HREF = "/signup";
+
 const signatureFont = Great_Vibes({
   weight: "400",
   subsets: ["latin"],
@@ -47,12 +50,12 @@ export function Landing() {
               “Unlike your 9 a.m. standup, our <span className="text-accent">alerts</span> are short and actually useful.”
             </h2>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href="/signup"
+              <a
+                href={SIGNUP_HREF}
                 className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm font-semibold text-on-accent shadow-[0_8px_18px_-10px_var(--brand)] transition duration-150 hover:-translate-y-1 hover:bg-accent-hover hover:shadow-[0_14px_24px_-8px_var(--brand)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-0 motion-reduce:transform-none"
               >
                 Get started
-              </Link>
+              </a>
               <Link
                 href="/docs"
                 className="inline-flex min-h-11 items-center justify-center rounded-full border border-border-strong bg-transparent px-5 text-sm font-semibold text-text transition duration-150 hover:-translate-y-1 hover:shadow-[0_14px_24px_-8px_var(--brand)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:translate-y-0 motion-reduce:transform-none"
@@ -75,12 +78,12 @@ export function Landing() {
               <Link href="/pricing" className={navLinkClass}>
                 Pricing
               </Link>
-              <Link href="/login" className={navLinkClass}>
+              <a href={LOGIN_HREF} className={navLinkClass}>
                 Log in
-              </Link>
-              <Link href="/signup" className={navLinkClass}>
+              </a>
+              <a href={SIGNUP_HREF} className={navLinkClass}>
                 Sign up
-              </Link>
+              </a>
               <Link href="/privacy" className={navLinkClass}>
                 Privacy policy
               </Link>

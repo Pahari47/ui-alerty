@@ -7,8 +7,12 @@ export function InteractiveHoverButton({
   children,
   className,
   href,
+  documentLink = false,
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { href?: string }) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  href?: string
+  documentLink?: boolean
+}) {
   const classes = cn(
     "group relative inline-flex min-h-11 w-auto cursor-pointer items-center overflow-hidden rounded-none border border-border bg-background p-2 px-6 text-center text-sm font-semibold text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
     className
@@ -27,6 +31,14 @@ export function InteractiveHoverButton({
       </div>
     </>
   )
+
+  if (href && documentLink) {
+    return (
+      <a href={href} className={classes}>
+        {content}
+      </a>
+    )
+  }
 
   if (href) {
     return (

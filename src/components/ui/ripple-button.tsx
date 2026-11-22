@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils"
 
 interface RippleButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   href?: string
+  documentLink?: boolean
   rippleColor?: string
   duration?: string
 }
@@ -76,6 +77,7 @@ export const RippleButton = React.forwardRef<
       className,
       children,
       href,
+      documentLink = false,
       rippleColor = "var(--on-accent)",
       duration = "600ms",
       onClick,
@@ -139,6 +141,19 @@ export const RippleButton = React.forwardRef<
         </span>
       </>
     )
+
+    if (href && documentLink) {
+      return (
+        <a
+          href={href}
+          className={classes}
+          onClick={createRipple}
+          onMouseEnter={handleMouseEnter}
+        >
+          {content}
+        </a>
+      )
+    }
 
     if (href) {
       return (

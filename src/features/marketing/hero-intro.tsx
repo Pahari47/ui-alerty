@@ -1,6 +1,8 @@
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import { RippleButton } from "@/components/ui/ripple-button";
 
+const SIGNUP_HREF = "/signup";
+
 function StopsUnderline() {
   return (
     <svg
@@ -49,7 +51,7 @@ export function HeroIntro() {
         alert. When it runs again, you get the recovery.
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <InteractiveHoverButton href="/signup" className="rounded-none">
+        <InteractiveHoverButton href={SIGNUP_HREF} documentLink className="rounded-none">
           Start free
         </InteractiveHoverButton>
         <RippleButton href="/docs" className="rounded-none">
