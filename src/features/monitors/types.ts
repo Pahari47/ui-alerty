@@ -1,3 +1,4 @@
+import type { ChannelType } from "@/features/channels/types";
 import {
   isRecord,
   missing,
@@ -30,12 +31,20 @@ export type CronSchedule = {
 
 export type Schedule = IntervalSchedule | CronSchedule;
 
+export type AlertChannel = {
+  id: string;
+  name: string;
+  type: ChannelType;
+  enabled: boolean;
+};
+
 export type Monitor = {
   id: string;
   name: string;
   status: MonitorStatus;
   running: boolean;
   project_id: string | null;
+  project_name: string | null;
   tags: string[];
   tag_badges: TagBadge[];
   grace_period_seconds: number;
@@ -53,6 +62,7 @@ export type Monitor = {
   channels_customized: boolean;
   channel_ids: string[];
   group_ids: string[];
+  alert_channels: AlertChannel[];
   only_post: boolean;
   description: string | null;
   keyword_filtering: boolean;
@@ -122,6 +132,17 @@ export type UpdateMonitorBody = {
 const STATUSES = new Set<MonitorStatus>(["new", "up", "down", "paused"]);
 const PING_KINDS = new Set<PingKind>(["success", "start", "fail", "log", "ignored"]);
 const KEYWORD_NO_MATCH = new Set<KeywordNoMatch>(["failure", "ignore"]);
+const CHANNEL_TYPES = new Set<ChannelType>([
+  "email",
+  "slack",
+  "discord",
+  "msteams",
+  "telegram",
+  "ntfy",
+  "pagerduty",
+  "apprise",
+  "webhook",
+]);
 
 function parseTagBadges(value: unknown): TagBadge[] {
   if (!Array.isArray(value)) missing("tag_badges");
@@ -130,6 +151,24 @@ function parseTagBadges(value: unknown): TagBadge[] {
     if (typeof item.tag !== "string") missing("tag_badges.tag");
     if (typeof item.badge_url !== "string") missing("tag_badges.badge_url");
     return { tag: item.tag, badge_url: item.badge_url };
+  });
+}
+
+function parseAlertChannels(value: unknown): AlertChannel[] {
+  if (!Array.isArray(value)) missing("alert_channels");
+  return value.map((item) => {
+    if (!isRecord(item)) missing("alert_channels");
+    if (typeof item.id !== "string") missing("alert_channels.id");
+    if (typeof item.name !== "string") missing("alert_channels.name");
+    const type = item.type;
+    if (typeof type !== "string" || !CHANNEL_TYPES.has(type as ChannelType)) missing("alert_channels.type");
+    if (typeof item.enabled !== "boolean") missing("alert_channels.enabled");
+    return {
+      id: item.id,
+      name: item.name,
+      type: type as ChannelType,
+      enabled: item.enabled,
+    };
   });
 }
 
@@ -161,6 +200,7 @@ export function parseMonitor(value: unknown): Monitor {
     status: status as MonitorStatus,
     running: requireBoolean(value, "running"),
     project_id: requireNullableString(value, "project_id"),
+    project_name: requireNullableString(value, "project_name"),
     tags: requireStringList(value, "tags"),
     tag_badges: parseTagBadges(value.tag_badges),
     grace_period_seconds: requireInteger(value, "grace_period_seconds"),
@@ -178,6 +218,7 @@ export function parseMonitor(value: unknown): Monitor {
     channels_customized: requireBoolean(value, "channels_customized"),
     channel_ids: requireStringList(value, "channel_ids"),
     group_ids: requireStringList(value, "group_ids"),
+    alert_channels: parseAlertChannels(value.alert_channels),
     only_post: requireBoolean(value, "only_post"),
     description: requireNullableString(value, "description"),
     keyword_filtering: requireBoolean(value, "keyword_filtering"),

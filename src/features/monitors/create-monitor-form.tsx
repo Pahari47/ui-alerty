@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
 import { fieldLabelClass } from "@/components/ui/form-field";
+import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
 import { notifyFormError, useToast } from "@/components/ui/toast";
 import { cx } from "@/components/ui/cx";
 import { applyApiError } from "@/lib/form-error";
+import { useClientResource } from "@/lib/use-client-resource";
 import { createMonitor } from "@/features/monitors/api";
 import {
   MONITOR_FIELDS,
@@ -15,6 +17,7 @@ import {
   type MonitorField,
   type MonitorFieldErrors,
 } from "@/features/monitors/validation";
+import { listProjects } from "@/features/projects/api";
 import type { Project } from "@/features/projects/types";
 
 function fieldOrder(scheduleType: "interval" | "cron"): MonitorField[] {
@@ -30,7 +33,14 @@ const CRON_EXAMPLES = [
   { label: "the first day of the month", expression: "0 0 1 * *" },
 ] as const;
 
-export function CreateMonitorForm({ projects }: { projects: Project[] }) {
+export function CreateMonitorForm() {
+  const { state, retry } = useClientResource(listProjects);
+  if (state.status === "loading") return <LoadingSkeleton label="Loading projects" rows={3} />;
+  if (state.status === "error") return <ErrorState message={state.message} onRetry={retry} />;
+  return <CreateMonitorFields projects={state.data} />;
+}
+
+function CreateMonitorFields({ projects }: { projects: Project[] }) {
   const router = useRouter();
   const notify = useToast();
   const baseId = useId();
@@ -50,17 +60,18 @@ export function CreateMonitorForm({ projects }: { projects: Project[] }) {
   const [fieldErrors, setFieldErrors] = useState<MonitorFieldErrors>({});
   const [pending, setPending] = useState(false);
 
+  function fieldId(field: string) {
+    return `${baseId}-${field}`;
+  }
+
   useLayoutEffect(() => {
+    document.getElementById(`${baseId}-name`)?.focus();
     return () => {
       requestRef.current += 1;
       pendingRef.current = false;
       setPending(false);
     };
-  }, []);
-
-  function fieldId(field: string) {
-    return `${baseId}-${field}`;
-  }
+  }, [baseId]);
 
   function clearField(field: MonitorField) {
     setFieldErrors((current) => {
