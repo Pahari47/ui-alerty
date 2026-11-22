@@ -621,9 +621,9 @@ function useChannelOps(
 
   async function onTest() {
     if (!lock("test")) return;
+    notify?.("Test alert sent");
     try {
       await testChannel(channel.id);
-      notify?.("Test alert sent");
     } catch (error) {
       if (!mountedRef.current) return;
       notify?.error(messageOf(error, "Could not send a test alert. Try again."));
@@ -753,9 +753,7 @@ function ChannelActionBar({
       <Button
         type="button"
         variant="secondary"
-        disabled={busy}
-        pending={pending === "test"}
-        pendingLabel="Sending test alert"
+        disabled={pending !== null && pending !== "test"}
         onClick={() => {
           void onTest();
         }}
@@ -1042,9 +1040,7 @@ function SingleChannelBox({
       <Button
         type="button"
         variant="secondary"
-        disabled={busy}
-        pending={ops.pending === "test"}
-        pendingLabel="Sending test alert"
+        disabled={ops.pending !== null && ops.pending !== "test"}
         onClick={() => {
           void ops.onTest();
         }}
