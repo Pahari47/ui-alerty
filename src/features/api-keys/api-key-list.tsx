@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/ui/code-block";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -12,6 +13,7 @@ import {
   DataTableHeader,
   DataTableRow,
 } from "@/components/ui/data-table";
+import { Dialog } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TextField } from "@/components/ui/field";
 import { FieldError, fieldLabelClass } from "@/components/ui/form-field";
@@ -49,8 +51,10 @@ function accessLabel(access: ApiKeyAccess): string {
 export function ApiKeyList() {
   const session = useSession();
   const nameFieldId = useId();
+  const createButtonId = useId();
   const { state, replace, retry } = useClientResource(listApiKeys);
   const [secret, setSecret] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
   const revealCount = useRef(0);
   const [revealToken, setRevealToken] = useState(0);
 
@@ -80,7 +84,7 @@ export function ApiKeyList() {
   function dismissSecret() {
     setSecret(null);
     requestAnimationFrame(() => {
-      document.getElementById(nameFieldId)?.focus();
+      document.getElementById(createButtonId)?.focus();
     });
   }
 
@@ -100,7 +104,7 @@ export function ApiKeyList() {
             <section className="min-w-0">
               <h2 className="text-xl font-semibold text-text">Account</h2>
               <p className="mt-1 text-sm leading-6 text-text-muted">Name and email for this session.</p>
-              <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+              <dl className="mt-4 flex flex-col gap-3">
                 <Identity term="Name" value={session.user.name} />
                 <Identity term="Email" value={session.user.email} />
               </dl>
@@ -108,7 +112,7 @@ export function ApiKeyList() {
             <section className="min-w-0">
               <h2 className="text-xl font-semibold text-text">Workspace</h2>
               <p className="mt-1 text-sm leading-6 text-text-muted">This session belongs to one workspace.</p>
-              <dl className="mt-4 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+              <dl className="mt-4 flex flex-col gap-3">
                 <Identity term="Name" value={session.workspace.name} />
                 <Identity term="Role" value={roleLabel(session.workspace.role)} />
               </dl>
@@ -117,9 +121,20 @@ export function ApiKeyList() {
         ) : null}
         <PingKeySection />
         <section className="flex min-w-0 flex-col gap-6">
-          <div>
-            <h2 className="text-xl font-semibold text-text">API keys</h2>
-            <p className="mt-1 max-w-[65ch] text-sm leading-6 text-text-muted">A new key is shown once.</p>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-semibold text-text">API keys</h2>
+              <p className="mt-1 text-sm leading-6 text-text-muted">A new key is shown once.</p>
+            </div>
+            <Button
+              id={createButtonId}
+              type="button"
+              size="small"
+              className="shrink-0"
+              onClick={() => setCreateOpen(true)}
+            >
+              Create API key
+            </Button>
           </div>
           {state.status === "loading" ? <LoadingSkeleton label="Loading API keys" rows={3} /> : null}
           {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
@@ -130,12 +145,7 @@ export function ApiKeyList() {
                   title="No API keys yet"
                   description="Create an API key, then copy the secret into the client that should call Alerty."
                   action={
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        document.getElementById(nameFieldId)?.focus();
-                      }}
-                    >
+                    <Button type="button" size="small" onClick={() => setCreateOpen(true)}>
                       Create API key
                     </Button>
                   }
@@ -162,13 +172,25 @@ export function ApiKeyList() {
                 </DataTable>
               )}
               {secret ? <RevealedKey key={revealToken} secret={secret} onDismiss={dismissSecret} /> : null}
-              <CreateApiKeyForm nameFieldId={nameFieldId} onCreated={addKey} />
+              <CreateApiKeyForm
+                open={createOpen}
+                nameFieldId={nameFieldId}
+                onClose={() => setCreateOpen(false)}
+                onCreated={(created) => {
+                  addKey(created);
+                  setCreateOpen(false);
+                }}
+              />
             </>
           ) : null}
         </section>
         <BillingSummary />
-        <EmailReport />
-        <DownReminder />
+        {session?.workspace.role === "owner" ? (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <EmailReport />
+            <DownReminder />
+          </div>
+        ) : null}
       </div>
     </Page>
   );
@@ -176,9 +198,14 @@ export function ApiKeyList() {
 
 function Identity({ term, value }: { term: string; value: string }) {
   return (
-    <div className="min-w-0">
-      <dt className="text-xs font-medium tracking-wide text-text-muted uppercase">{term}</dt>
-      <dd className="mt-1 text-sm break-words text-text">{value}</dd>
+    <div className="flex min-w-0 items-center gap-3">
+      <dt className="w-14 shrink-0 text-sm font-medium text-text">{term}</dt>
+      <dd className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-md border border-border bg-surface px-3 text-sm text-text">
+        <span className="min-w-0 flex-1 truncate" title={value}>
+          {value}
+        </span>
+        <Lock aria-hidden="true" className="size-3.5 shrink-0 text-text-muted" strokeWidth={1.75} />
+      </dd>
     </div>
   );
 }
@@ -216,7 +243,7 @@ function RevealedKey({ secret, onDismiss }: { secret: string; onDismiss: () => v
           notify?.("API key copied");
         }}
       />
-      <Button type="button" variant="secondary" className="w-full sm:w-auto" onClick={onDismiss}>
+      <Button type="button" variant="secondary" size="small" onClick={onDismiss}>
         Dismiss
       </Button>
     </div>
@@ -224,25 +251,26 @@ function RevealedKey({ secret, onDismiss }: { secret: string; onDismiss: () => v
 }
 
 function CreateApiKeyForm({
+  open,
   nameFieldId,
+  onClose,
   onCreated,
 }: {
+  open: boolean;
   nameFieldId: string;
+  onClose: () => void;
   onCreated: (created: CreatedApiKey) => void;
 }) {
-  const titleId = useId();
   const notify = useToast();
   const pendingRef = useRef(false);
   const requestRef = useRef(0);
   const accessLabelId = useId();
-  const accessHintId = useId();
   const accessErrorId = useId();
   const [name, setName] = useState("");
   const [access, setAccess] = useState<ApiKeyAccess>("write");
   const [fieldError, setFieldError] = useState<string | undefined>(undefined);
   const [accessError, setAccessError] = useState<string | undefined>(undefined);
   const [pending, setPending] = useState(false);
-  const accessDescribedBy = accessError ? `${accessHintId} ${accessErrorId}` : accessHintId;
 
   useLayoutEffect(() => {
     return () => {
@@ -298,77 +326,78 @@ function CreateApiKeyForm({
   }
 
   return (
-    <form
-      className="flex max-w-xl flex-col gap-4 border-t border-border pt-6"
-      aria-labelledby={titleId}
-      noValidate
-      onSubmit={(event) => {
-        void onSubmit(event);
-      }}
+    <Dialog
+      open={open}
+      title="Create an API key"
+      onClose={onClose}
+      initialFocus="field"
+      dismissible={!pending}
     >
-      <h3 id={titleId} className="text-xl font-semibold text-text">
-        Create an API key
-      </h3>
-      <TextField
-        id={nameFieldId}
-        label="Name"
-        name="name"
-        value={name}
-        required
-        maxLength={200}
-        autoComplete="off"
-        disabled={pending}
-        placeholder="Deploy script"
-        error={fieldError}
-        hint="A label for this key. The secret is shown only once, after you create it."
-        onChange={(value) => {
-          setName(value);
-          setFieldError(undefined);
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(event) => {
+          void onSubmit(event);
         }}
-      />
-      <div className="flex flex-col gap-1.5">
-        <span id={accessLabelId} className={fieldLabelClass}>
-          Access
-        </span>
-        <div
-          role="radiogroup"
-          aria-labelledby={accessLabelId}
-          aria-describedby={accessDescribedBy}
-          aria-invalid={accessError ? true : undefined}
-          className="flex flex-col"
-        >
-          {API_KEY_ACCESSES.map((option) => (
-            <label
-              key={option}
-              className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-text"
-            >
-              <input
-                id={`api-key-access-${option}`}
-                type="radio"
-                name="access"
-                value={option}
-                checked={access === option}
-                disabled={pending}
-                aria-describedby={accessDescribedBy}
-                className="size-4 accent-accent disabled:cursor-not-allowed"
-                onChange={() => {
-                  setAccess(option);
-                  setAccessError(undefined);
-                }}
-              />
-              {accessLabel(option)}
-            </label>
-          ))}
+      >
+        <TextField
+          id={nameFieldId}
+          label="Name"
+          name="name"
+          value={name}
+          required
+          maxLength={200}
+          autoComplete="off"
+          disabled={pending}
+          placeholder="Deploy script"
+          error={fieldError}
+          onChange={(value) => {
+            setName(value);
+            setFieldError(undefined);
+          }}
+        />
+        <div className="flex flex-col gap-1.5">
+          <span id={accessLabelId} className={fieldLabelClass}>
+            Access
+          </span>
+          <div
+            role="radiogroup"
+            aria-labelledby={accessLabelId}
+            aria-describedby={accessError ? accessErrorId : undefined}
+            aria-invalid={accessError ? true : undefined}
+            className="flex flex-col"
+          >
+            {API_KEY_ACCESSES.map((option) => (
+              <label
+                key={option}
+                className="inline-flex min-h-11 items-center gap-3 text-sm font-medium text-text"
+              >
+                <input
+                  id={`api-key-access-${option}`}
+                  type="radio"
+                  name="access"
+                  value={option}
+                  checked={access === option}
+                  disabled={pending}
+                  className="size-4 accent-accent disabled:cursor-not-allowed"
+                  onChange={() => {
+                    setAccess(option);
+                    setAccessError(undefined);
+                  }}
+                />
+                {accessLabel(option)}
+              </label>
+            ))}
+          </div>
+          <FieldError id={accessErrorId} error={accessError} />
         </div>
-        <p id={accessHintId} className="max-w-[65ch] text-sm leading-5 text-text-muted">
-          Write can change this workspace. Read can list monitors, projects, and channels.
-        </p>
-        <FieldError id={accessErrorId} error={accessError} />
-      </div>
-      <Button type="submit" className="w-full sm:w-auto" pending={pending} pendingLabel="Creating API key">
-        Create API key
-      </Button>
-    </form>
+        <div className="flex justify-end">
+          <Button type="submit" size="small" pending={pending} pendingLabel="Creating API key">
+            Create API key
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 
@@ -416,7 +445,9 @@ function ApiKeyRow({
         <span className="text-sm text-text">{accessLabel(apiKey.access)}</span>
       </DataTableCell>
       <DataTableCell>
-        <span className="font-mono text-[13px]">{apiKey.prefix}</span>
+        <span className="font-mono text-[13px]" title={apiKey.prefix}>
+          {apiKey.prefix}...
+        </span>
       </DataTableCell>
       <DataTableCell>
         <Timestamp value={apiKey.created_at} />
@@ -432,9 +463,14 @@ function ApiKeyRow({
         {revoked ? (
           <span className="text-sm text-text-muted">Revoked</span>
         ) : (
-          <Button type="button" variant="ghost" disabled={pending} onClick={() => setConfirmOpen(true)}>
+          <button
+            type="button"
+            disabled={pending}
+            className="inline-flex min-h-8 cursor-pointer items-center text-sm font-medium text-down disabled:cursor-not-allowed disabled:opacity-60"
+            onClick={() => setConfirmOpen(true)}
+          >
             Revoke
-          </Button>
+          </button>
         )}
         <ConfirmDialog
           open={confirmOpen}
