@@ -227,14 +227,14 @@ export function DashboardHeader({
       </Link>
       <div className="ml-auto flex min-w-0 flex-1 items-center justify-end">
         {planName.trim() !== "MAX" ? (
-          <Link
+          <a
             href="/pricing"
             aria-label="Upgrade"
             className="mr-1 inline-flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-md border border-border text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-9 sm:w-auto sm:px-2.5"
           >
             <Rocket aria-hidden="true" className="size-4 -rotate-45 text-accent" strokeWidth={1.75} />
             <span className="hidden sm:inline">Upgrade</span>
-          </Link>
+          </a>
         ) : null}
         <ThemeToggle />
         {shownName ? (
