@@ -1,17 +1,15 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
 import { notifyFormError, useToast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/dashboard-providers";
-import { getWorkspace, updateWorkspaceReport } from "@/features/reports/api";
+import { updateWorkspaceReport } from "@/features/reports/api";
 import {
   REPORT_CADENCES,
   type ReportCadence,
   type Workspace,
 } from "@/features/reports/types";
 import { applyApiError } from "@/lib/form-error";
-import { useClientResource } from "@/lib/use-client-resource";
 
 const EMAIL_REPORT_NOTE =
   "One email to the workspace owner's account address. Monitors are grouped by project. This is not a monitor alert.";
@@ -22,30 +20,20 @@ const REPORT_LABELS: Record<ReportCadence, string> = {
   monthly: "Monthly",
 };
 
-export function EmailReport() {
+export function EmailReport({
+  workspace,
+  onWorkspace,
+}: {
+  workspace: Workspace;
+  onWorkspace: (workspace: Workspace) => void;
+}) {
   const session = useSession();
-  if (session?.workspace.role !== "owner") return null;
-  return <EmailReportSection />;
-}
-
-function EmailReportSection() {
   const noteId = useId();
-  const { state, replace, retry } = useClientResource(getWorkspace);
-
+  if (session?.workspace.role !== "owner") return null;
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <h2 className="text-xl font-semibold text-text">Email report</h2>
-      {state.status === "loading" ? <LoadingSkeleton label="Loading email report" rows={1} /> : null}
-      {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
-      {state.status === "ready" ? (
-        <EmailReportChoices
-          noteId={noteId}
-          workspace={state.data}
-          onWorkspace={(workspace) => {
-            replace({ status: "ready", data: workspace });
-          }}
-        />
-      ) : null}
+      <EmailReportChoices noteId={noteId} workspace={workspace} onWorkspace={onWorkspace} />
     </section>
   );
 }

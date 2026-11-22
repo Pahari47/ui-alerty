@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CodeBlock } from "@/components/ui/code-block";
@@ -24,8 +24,10 @@ import { notifyFormError, useToast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/dashboard-providers";
 import type { WorkspaceRole } from "@/features/auth/types";
 import { BillingSummary } from "@/features/billing/billing-summary";
+import { getWorkspace } from "@/features/reports/api";
 import { DownReminder } from "@/features/reports/down-reminder";
 import { EmailReport } from "@/features/reports/email-report";
+import type { Workspace } from "@/features/reports/types";
 import { PingKeySection } from "@/features/workspace/ping-key";
 import { applyApiError } from "@/lib/form-error";
 import { messageOf, useClientResource } from "@/lib/use-client-resource";
@@ -53,6 +55,17 @@ export function ApiKeyList() {
   const nameFieldId = useId();
   const createButtonId = useId();
   const { state, replace, retry } = useClientResource(listApiKeys);
+  const {
+    state: workspaceState,
+    replace: replaceWorkspace,
+    retry: retryWorkspace,
+  } = useClientResource(getWorkspace);
+  const setWorkspace = useCallback(
+    (workspace: Workspace) => {
+      replaceWorkspace({ status: "ready", data: workspace });
+    },
+    [replaceWorkspace],
+  );
   const [secret, setSecret] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const revealCount = useRef(0);
@@ -119,7 +132,7 @@ export function ApiKeyList() {
             </section>
           </div>
         ) : null}
-        <PingKeySection />
+        <PingKeySection state={workspaceState} onWorkspace={setWorkspace} onRetry={retryWorkspace} />
         <section className="flex min-w-0 flex-col gap-6">
           <div className="flex items-start justify-between gap-4">
             <div>
@@ -185,10 +198,10 @@ export function ApiKeyList() {
           ) : null}
         </section>
         <BillingSummary />
-        {session?.workspace.role === "owner" ? (
+        {session?.workspace.role === "owner" && workspaceState.status === "ready" ? (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <EmailReport />
-            <DownReminder />
+            <EmailReport workspace={workspaceState.data} onWorkspace={setWorkspace} />
+            <DownReminder workspace={workspaceState.data} onWorkspace={setWorkspace} />
           </div>
         ) : null}
       </div>

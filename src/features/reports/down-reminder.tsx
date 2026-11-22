@@ -1,17 +1,15 @@
 "use client";
 
 import { useId, useLayoutEffect, useRef, useState } from "react";
-import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
 import { notifyFormError, useToast } from "@/components/ui/toast";
 import { useSession } from "@/features/auth/dashboard-providers";
-import { getWorkspace, updateWorkspaceReminder } from "@/features/reports/api";
+import { updateWorkspaceReminder } from "@/features/reports/api";
 import {
   REMINDER_CADENCES,
   type ReminderCadence,
   type Workspace,
 } from "@/features/reports/types";
 import { applyApiError } from "@/lib/form-error";
-import { useClientResource } from "@/lib/use-client-resource";
 
 const DOWN_REMINDER_NOTE =
   "An email to the workspace owner's account address while a monitor is down. It lists each monitor that is still down. The down alert and the recovery alert stay on the monitor's channels.";
@@ -22,30 +20,20 @@ const REMINDER_LABELS: Record<ReminderCadence, string> = {
   daily: "Daily",
 };
 
-export function DownReminder() {
+export function DownReminder({
+  workspace,
+  onWorkspace,
+}: {
+  workspace: Workspace;
+  onWorkspace: (workspace: Workspace) => void;
+}) {
   const session = useSession();
-  if (session?.workspace.role !== "owner") return null;
-  return <DownReminderSection />;
-}
-
-function DownReminderSection() {
   const noteId = useId();
-  const { state, replace, retry } = useClientResource(getWorkspace);
-
+  if (session?.workspace.role !== "owner") return null;
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <h2 className="text-xl font-semibold text-text">Down reminder</h2>
-      {state.status === "loading" ? <LoadingSkeleton label="Loading down reminder" rows={1} /> : null}
-      {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
-      {state.status === "ready" ? (
-        <DownReminderChoices
-          noteId={noteId}
-          workspace={state.data}
-          onWorkspace={(workspace) => {
-            replace({ status: "ready", data: workspace });
-          }}
-        />
-      ) : null}
+      <DownReminderChoices noteId={noteId} workspace={workspace} onWorkspace={onWorkspace} />
     </section>
   );
 }

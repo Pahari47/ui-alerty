@@ -15,7 +15,7 @@ export function DashboardProviders({
   fontClassName,
   children,
 }: {
-  session: AuthSession;
+  session: AuthSession | null;
   fontClassName: string;
   children: ReactNode;
 }) {

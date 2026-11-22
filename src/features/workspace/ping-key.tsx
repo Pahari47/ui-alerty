@@ -6,31 +6,32 @@ import { CodeRow } from "@/components/ui/code-row";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
 import { ApiError } from "@/lib/api";
-import { messageOf, useClientResource } from "@/lib/use-client-resource";
+import { messageOf, type ResourceState } from "@/lib/use-client-resource";
 import { generatePingKey, getWorkspace, regeneratePingKey } from "@/features/reports/api";
 import type { Workspace } from "@/features/reports/types";
 
 const PING_KEY_NOTE =
   "This key is the middle of a slug URL. Regenerating it replaces those URLs. A monitor's own ping URL stays the same.";
 
-export function PingKeySection() {
-  const { state, replace, retry } = useClientResource(getWorkspace);
-
+export function PingKeySection({
+  state,
+  onWorkspace,
+  onRetry,
+}: {
+  state: ResourceState<Workspace>;
+  onWorkspace: (workspace: Workspace) => void;
+  onRetry: () => void;
+}) {
   return (
     <section className="flex min-w-0 flex-col gap-4">
       <div>
         <h2 className="text-xl font-semibold text-text">Ping key</h2>
         <p className="mt-1 text-sm leading-6 text-text-muted">{PING_KEY_NOTE}</p>
       </div>
-      {state.status === "loading" ? <LoadingSkeleton label="Loading ping key" rows={2} /> : null}
-      {state.status === "error" ? <ErrorState message={state.message} onRetry={retry} /> : null}
+      {state.status === "loading" ? <LoadingSkeleton label="Loading workspace" rows={2} /> : null}
+      {state.status === "error" ? <ErrorState message={state.message} onRetry={onRetry} /> : null}
       {state.status === "ready" ? (
-        <PingKeyPanel
-          workspace={state.data}
-          onWorkspace={(workspace) => {
-            replace({ status: "ready", data: workspace });
-          }}
-        />
+        <PingKeyPanel workspace={state.data} onWorkspace={onWorkspace} />
       ) : null}
     </section>
   );

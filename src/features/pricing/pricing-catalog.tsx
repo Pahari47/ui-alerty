@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, CircleAlert } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -18,7 +18,12 @@ import {
 } from "@/features/billing/format";
 import type { BillingInterval, BillingState, PaidPlan, PlanCode } from "@/features/billing/types";
 import { getMe } from "@/features/auth/api";
-import { DashboardFrame } from "@/features/auth/dashboard-frame";
+import { dashboardFont } from "@/features/auth/dashboard-font";
+import {
+  DashboardHeader,
+  DashboardPageRow,
+  DashboardSidebarRoot,
+} from "@/features/auth/dashboard-sidebar";
 import type { AuthSession } from "@/features/auth/types";
 import { Logo } from "@/features/brand/logo";
 import { navLinkClass, wordmarkClass } from "@/features/marketing/classes";
@@ -39,6 +44,10 @@ import { messageOf } from "@/lib/use-client-resource";
 
 const INTERVALS: readonly BillingInterval[] = ["month", "year"];
 
+export type PricingInitial =
+  | { status: "ready"; plans: CatalogPlan[] }
+  | { status: "error"; message: string };
+
 type PlansState =
   | { status: "loading" }
   | { status: "error"; message: string }
@@ -55,6 +64,15 @@ type SessionState =
   | { status: "guest" }
   | { status: "error"; message: string }
   | { status: "ready"; session: AuthSession };
+
+type CheckoutHandlers = {
+  onBilling: (billing: BillingState) => void;
+  onBillingError: (message: string) => void;
+  onConfirmed: (billing: BillingState) => void;
+  onConfirmFailed: (message: string) => void;
+  onGuest: () => void;
+  onCheckoutSuccess: (success: boolean) => void;
+};
 
 function isPaidPlan(code: PlanCode): code is PaidPlan {
   return code === "pro" || code === "agency";
@@ -73,32 +91,91 @@ function activeMessage(billing: BillingState, plans: readonly CatalogPlan[]): st
   return name ? `${name} is active.` : "This plan is active.";
 }
 
-export function PricingCatalog() {
-  const router = useRouter();
-  const routerRef = useRef(router);
-  const searchParams = useSearchParams();
-  const checkoutSuccess = searchParams.get("checkout") === "success";
-  const subscriptionParam = searchParams.get("subscription_id");
-  const subscriptionId =
-    typeof subscriptionParam === "string" && subscriptionParam.length > 0 ? subscriptionParam : "";
-  const periodName = useId();
+export function PricingCatalog({ initial }: { initial: PricingInitial }) {
+  const searchName = useId();
   const [attempt, setAttempt] = useState(0);
-  const [plansState, setPlansState] = useState<PlansState>({ status: "loading" });
+  const [plansState, setPlansState] = useState<PlansState>(
+    initial.status === "ready"
+      ? { status: "ready", data: initial.plans }
+      : { status: "error", message: initial.message },
+  );
   const [sessionState, setSessionState] = useState<SessionState>({ status: "loading" });
   const [account, setAccount] = useState<AccountState>({ status: "loading" });
   const [interval, setInterval] = useState<BillingInterval>("month");
   const [pendingPlan, setPendingPlan] = useState<PaidPlan | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmFailed, setConfirmFailed] = useState(false);
+  const [checkoutSuccess, setCheckoutSuccess] = useState(false);
   const pendingRef = useRef<PaidPlan | null>(null);
   const requestRef = useRef(0);
-  const confirmedSubscription = useRef<string | null>(null);
+  const sessionRef = useRef(sessionState);
+  const pendingBilling = useRef<BillingState | null>(null);
+  const pendingAccountError = useRef<string | null>(null);
+  const confirmLock = useRef(false);
+  const handlersRef = useRef<CheckoutHandlers>({
+    onBilling: () => {},
+    onBillingError: () => {},
+    onConfirmed: () => {},
+    onConfirmFailed: () => {},
+    onGuest: () => {},
+    onCheckoutSuccess: () => {},
+  });
 
   useLayoutEffect(() => {
-    routerRef.current = router;
-  }, [router]);
+    sessionRef.current = sessionState;
+    handlersRef.current = {
+      onBilling(billing) {
+        if (confirmLock.current) return;
+        const session = sessionRef.current;
+        if (session.status === "guest" || session.status === "error") return;
+        if (session.status === "loading") {
+          pendingBilling.current = billing;
+          pendingAccountError.current = null;
+          return;
+        }
+        setAccount({ status: "ready", billing });
+      },
+      onBillingError(message) {
+        if (confirmLock.current) return;
+        const session = sessionRef.current;
+        if (session.status === "guest" || session.status === "error") return;
+        if (session.status === "loading") {
+          pendingAccountError.current = message;
+          return;
+        }
+        setAccount({ status: "error", message });
+      },
+      onConfirmed(billing) {
+        confirmLock.current = true;
+        pendingBilling.current = null;
+        pendingAccountError.current = null;
+        setConfirmFailed(false);
+        setActionError(null);
+        setAccount({ status: "ready", billing });
+      },
+      onConfirmFailed(message) {
+        setConfirmFailed(true);
+        setActionError(message);
+      },
+      onGuest() {
+        pendingBilling.current = null;
+        pendingAccountError.current = null;
+        if (sessionRef.current.status === "error") {
+          setAccount({ status: "guest" });
+          return;
+        }
+        sessionRef.current = { status: "guest" };
+        setSessionState({ status: "guest" });
+        setAccount({ status: "guest" });
+      },
+      onCheckoutSuccess(success) {
+        setCheckoutSuccess(success);
+      },
+    };
+  });
 
   useEffect(() => {
+    if (attempt === 0) return;
     const controller = new AbortController();
     let active = true;
 
@@ -122,85 +199,64 @@ export function PricingCatalog() {
     const controller = new AbortController();
     let active = true;
 
-    if (confirmedSubscription.current && subscriptionId.length === 0) {
-      return () => {
-        active = false;
-        controller.abort();
-      };
-    }
-
-    async function applyBilling() {
-      try {
-        const billing = await getBilling(controller.signal);
+    getMe({ signal: controller.signal })
+      .then((session) => {
         if (!active) return;
-        setAccount({ status: "ready", billing });
-      } catch (error: unknown) {
+        const next = { status: "ready" as const, session };
+        sessionRef.current = next;
+        setSessionState(next);
+        if (confirmLock.current) {
+          pendingBilling.current = null;
+          pendingAccountError.current = null;
+          return;
+        }
+        if (pendingAccountError.current) {
+          setAccount({ status: "error", message: pendingAccountError.current });
+          pendingAccountError.current = null;
+          pendingBilling.current = null;
+          return;
+        }
+        if (pendingBilling.current) {
+          setAccount({ status: "ready", billing: pendingBilling.current });
+          pendingBilling.current = null;
+        }
+      })
+      .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
+        pendingBilling.current = null;
+        pendingAccountError.current = null;
         if (error instanceof ApiError && error.status === 401) {
+          sessionRef.current = { status: "guest" };
           setSessionState({ status: "guest" });
           setAccount({ status: "guest" });
           return;
         }
-        setAccount({ status: "error", message: messageOf(error) });
-      }
-    }
-
-    void (async () => {
-      let session: AuthSession;
-      try {
-        session = await getMe({ signal: controller.signal });
-      } catch (error: unknown) {
-        if (!active || isAbortError(error)) return;
-        if (error instanceof ApiError && error.status === 401) {
-          setSessionState({ status: "guest" });
-          setAccount({ status: "guest" });
-          return;
-        }
-        setSessionState({ status: "error", message: messageOf(error) });
+        const message = messageOf(error);
+        sessionRef.current = { status: "error", message };
+        setSessionState({ status: "error", message });
         setAccount({ status: "guest" });
-        return;
-      }
-      if (!active) return;
-      setSessionState({ status: "ready", session });
-
-      if (subscriptionId.length > 0) {
-        if (confirmedSubscription.current === subscriptionId) return;
-        try {
-          const billing = await confirmCheckout(subscriptionId, controller.signal);
-          if (!active) return;
-          confirmedSubscription.current = subscriptionId;
-          setConfirmFailed(false);
-          setActionError(null);
-          setAccount({ status: "ready", billing });
-          routerRef.current.replace("/pricing?checkout=success", { scroll: false });
-        } catch (error: unknown) {
-          if (!active || isAbortError(error)) return;
-          setConfirmFailed(true);
-          setActionError(messageOf(error));
-          await applyBilling();
-        }
-        return;
-      }
-
-      await applyBilling();
-    })();
+      });
 
     return () => {
       active = false;
       controller.abort();
     };
-  }, [attempt, subscriptionId]);
+  }, [attempt]);
 
   function retry() {
-    confirmedSubscription.current = null;
+    confirmLock.current = false;
+    pendingBilling.current = null;
+    pendingAccountError.current = null;
     requestRef.current += 1;
     pendingRef.current = null;
     setPendingPlan(null);
     setActionError(null);
     setConfirmFailed(false);
+    setCheckoutSuccess(false);
     setPlansState({ status: "loading" });
     setAccount({ status: "loading" });
     setSessionState({ status: "loading" });
+    sessionRef.current = { status: "loading" };
     setAttempt((value) => value + 1);
   }
 
@@ -240,139 +296,258 @@ export function PricingCatalog() {
 
   const plans = plansState.status === "ready" ? orderedPlans(plansState.data) : [];
   const discount = plansState.status === "ready" ? yearlyDiscountLabel(plansState.data) : null;
-  const signedIn = account.status === "ready" ? account.billing : null;
+  const signedInBilling = account.status === "ready" ? account.billing : null;
   const notice =
-    checkoutSuccess && signedIn && !confirmFailed ? activeMessage(signedIn, plans) : null;
-  const marketing = sessionState.status === "guest" || sessionState.status === "error";
+    checkoutSuccess && signedInBilling && !confirmFailed
+      ? activeMessage(signedInBilling, plans)
+      : null;
+  const signedIn = sessionState.status === "ready" ? sessionState.session : null;
 
   const content = (
-        <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col px-4 py-10 sm:px-6 sm:py-14">
-          <h1 className="text-page font-semibold tracking-tight text-text">Pricing</h1>
-          <p className="mt-2 max-w-[65ch] text-sm leading-6 text-text-muted">
-            How many jobs you can watch, how often they can check in, and where a late ping is sent.
-          </p>
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col px-4 py-10 sm:px-6 sm:py-14">
+      <h1 className="text-page font-semibold tracking-tight text-text">Pricing</h1>
+      <p className="mt-2 max-w-[65ch] text-sm leading-6 text-text-muted">
+        How many jobs you can watch, how often they can check in, and where a late ping is sent.
+      </p>
 
-          {sessionState.status === "error" ? (
-            <div className="mt-6">
-              <ErrorState message={sessionState.message} onRetry={retry} />
-            </div>
-          ) : null}
-
-          {plansState.status === "loading" ? <PricingSkeleton /> : null}
-          {plansState.status === "error" ? (
-            <div className="mt-8">
-              <ErrorState message={plansState.message} onRetry={retry} />
-            </div>
-          ) : null}
-          {plansState.status === "ready" && plans.length === 0 ? (
-            <div className="mt-8">
-              <EmptyState
-                title="No plans to show"
-                description="Alerty did not return any plans."
-                action={
-                  <Button type="button" onClick={retry}>
-                    Try again
-                  </Button>
-                }
-              />
-            </div>
-          ) : null}
-          {plansState.status === "ready" && plans.length > 0 ? (
-            <>
-              {account.status === "error" ? (
-                <div className="mt-6">
-                  <ErrorState message={account.message} onRetry={retry} />
-                </div>
-              ) : null}
-              {notice ? (
-                <p role="status" className="mt-6 max-w-[65ch] text-sm leading-6 text-text">
-                  {notice}
-                </p>
-              ) : null}
-              {actionError ? (
-                <p
-                  role="alert"
-                  className="mt-6 flex max-w-[65ch] items-start gap-2 text-sm font-medium text-text"
-                >
-                  <CircleAlert
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0 text-down"
-                    strokeWidth={1.75}
-                  />
-                  <span>{actionError}</span>
-                </p>
-              ) : null}
-
-              <fieldset className="mt-8 border-0 p-0" disabled={pendingPlan !== null}>
-                <legend className="sr-only">Billing period</legend>
-                <div
-                  role="radiogroup"
-                  aria-label="Billing period"
-                  className="inline-flex max-w-full flex-wrap items-center rounded-full border border-border bg-surface-muted p-1"
-                >
-                  {INTERVALS.map((value) => {
-                    const selected = interval === value;
-                    return (
-                      <label
-                        key={value}
-                        className={cx(
-                          "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-150 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
-                          selected
-                            ? "border border-accent bg-surface text-brand-text"
-                            : "border border-transparent text-text-muted hover:text-text",
-                        )}
-                      >
-                        <input
-                          type="radio"
-                          name={periodName}
-                          value={value}
-                          checked={selected}
-                          className="sr-only"
-                          onChange={() => {
-                            setInterval(value);
-                            setActionError(null);
-                          }}
-                        />
-                        {value === "month" ? "Monthly" : "Yearly"}
-                        {value === "year" && discount ? (
-                          <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-brand-text">
-                            {discount}
-                          </span>
-                        ) : null}
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-
-              <div className="mt-6 grid gap-4 md:grid-cols-3">
-                {plans.map((plan) => (
-                  <PlanColumn
-                    key={plan.code}
-                    plan={plan}
-                    interval={interval}
-                    billing={signedIn}
-                    pendingPlan={pendingPlan}
-                    onUpgrade={upgrade}
-                  />
-                ))}
-              </div>
-            </>
-          ) : null}
+      {sessionState.status === "error" ? (
+        <div className="mt-6">
+          <ErrorState message={sessionState.message} onRetry={retry} />
         </div>
-  );
+      ) : null}
 
-  if (sessionState.status === "ready") {
-    return <DashboardFrame session={sessionState.session}>{content}</DashboardFrame>;
-  }
+      {plansState.status === "loading" ? <PricingSkeleton /> : null}
+      {plansState.status === "error" ? (
+        <div className="mt-8">
+          <ErrorState message={plansState.message} onRetry={retry} />
+        </div>
+      ) : null}
+      {plansState.status === "ready" && plans.length === 0 ? (
+        <div className="mt-8">
+          <EmptyState
+            title="No plans to show"
+            description="Alerty did not return any plans."
+            action={
+              <Button type="button" onClick={retry}>
+                Try again
+              </Button>
+            }
+          />
+        </div>
+      ) : null}
+      {plansState.status === "ready" && plans.length > 0 ? (
+        <>
+          {account.status === "error" ? (
+            <div className="mt-6">
+              <ErrorState message={account.message} onRetry={retry} />
+            </div>
+          ) : null}
+          {notice ? (
+            <p role="status" className="mt-6 max-w-[65ch] text-sm leading-6 text-text">
+              {notice}
+            </p>
+          ) : null}
+          {actionError ? (
+            <p
+              role="alert"
+              className="mt-6 flex max-w-[65ch] items-start gap-2 text-sm font-medium text-text"
+            >
+              <CircleAlert
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-down"
+                strokeWidth={1.75}
+              />
+              <span>{actionError}</span>
+            </p>
+          ) : null}
 
-  return (
-    <div className="flex min-h-screen flex-col bg-bg text-text">
-      {marketing ? <SiteNav /> : null}
-      <main className="flex-1">{content}</main>
-      {marketing ? <MarketingFooter /> : null}
+          <fieldset className="mt-8 border-0 p-0" disabled={pendingPlan !== null}>
+            <legend className="sr-only">Billing period</legend>
+            <div
+              role="radiogroup"
+              aria-label="Billing period"
+              className="inline-flex max-w-full flex-wrap items-center rounded-full border border-border bg-surface-muted p-1"
+            >
+              {INTERVALS.map((value) => {
+                const selected = interval === value;
+                return (
+                  <label
+                    key={value}
+                    className={cx(
+                      "inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-150 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+                      selected
+                        ? "border border-accent bg-surface text-brand-text"
+                        : "border border-transparent text-text-muted hover:text-text",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name={searchName}
+                      value={value}
+                      checked={selected}
+                      className="sr-only"
+                      onChange={() => {
+                        setInterval(value);
+                        setActionError(null);
+                      }}
+                    />
+                    {value === "month" ? "Monthly" : "Yearly"}
+                    {value === "year" && discount ? (
+                      <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-brand-text">
+                        {discount}
+                      </span>
+                    ) : null}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <div className="mt-6 grid gap-4 md:grid-cols-3">
+            {plans.map((plan) => (
+              <PlanColumn
+                key={plan.code}
+                plan={plan}
+                interval={interval}
+                billing={signedInBilling}
+                pendingPlan={pendingPlan}
+                onUpgrade={upgrade}
+              />
+            ))}
+          </div>
+        </>
+      ) : null}
     </div>
   );
+
+  return (
+    <DashboardSidebarRoot>
+      <div
+        className={cx(
+          "flex min-h-dvh flex-col bg-bg text-text",
+          signedIn && dashboardFont.className,
+          signedIn && "antialiased",
+        )}
+      >
+        {signedIn ? (
+          <DashboardHeader
+            workspaceName={signedIn.workspace.name}
+            planName={signedIn.workspace.plan_name}
+            userName={signedIn.user.name}
+            email={signedIn.user.email}
+            pictureUrl={signedIn.user.picture_url}
+          />
+        ) : (
+          <SiteNav />
+        )}
+        <DashboardPageRow key="page-row" showMenu={signedIn !== null}>
+          <main className="min-w-0 flex-1">
+            {content}
+            <Suspense fallback={null}>
+              <PricingCheckout attempt={attempt} handlersRef={handlersRef} />
+            </Suspense>
+          </main>
+        </DashboardPageRow>
+        {signedIn ? null : <MarketingFooter />}
+      </div>
+    </DashboardSidebarRoot>
+  );
+}
+
+function PricingCheckout({
+  attempt,
+  handlersRef,
+}: {
+  attempt: number;
+  handlersRef: { current: CheckoutHandlers };
+}) {
+  const router = useRouter();
+  const routerRef = useRef(router);
+  const params = useSearchParams();
+  const subscriptionParam = params.get("subscription_id");
+  const subscriptionId =
+    typeof subscriptionParam === "string" && subscriptionParam.length > 0 ? subscriptionParam : "";
+  const checkoutSuccess = params.get("checkout") === "success";
+  const confirmed = useRef<string | null>(null);
+  const seenAttempt = useRef(attempt);
+
+  useLayoutEffect(() => {
+    routerRef.current = router;
+  }, [router]);
+
+  useEffect(() => {
+    handlersRef.current.onCheckoutSuccess(checkoutSuccess);
+  }, [checkoutSuccess, handlersRef]);
+
+  useEffect(() => {
+    if (seenAttempt.current !== attempt) {
+      seenAttempt.current = attempt;
+      confirmed.current = null;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+
+    if (confirmed.current && subscriptionId.length === 0) {
+      return () => {
+        active = false;
+        controller.abort();
+      };
+    }
+
+    void (async () => {
+      try {
+        if (subscriptionId.length > 0) {
+          if (confirmed.current === subscriptionId) return;
+          try {
+            const billing = await confirmCheckout(subscriptionId, controller.signal);
+            if (!active) return;
+            confirmed.current = subscriptionId;
+            handlersRef.current.onConfirmed(billing);
+            routerRef.current.replace("/pricing?checkout=success", { scroll: false });
+          } catch (error: unknown) {
+            if (!active || isAbortError(error)) return;
+            if (error instanceof ApiError && error.status === 401) {
+              handlersRef.current.onGuest();
+              return;
+            }
+            handlersRef.current.onConfirmFailed(messageOf(error));
+            try {
+              const billing = await getBilling(controller.signal);
+              if (!active) return;
+              handlersRef.current.onBilling(billing);
+            } catch (billingError: unknown) {
+              if (!active || isAbortError(billingError)) return;
+              if (billingError instanceof ApiError && billingError.status === 401) {
+                handlersRef.current.onGuest();
+                return;
+              }
+              handlersRef.current.onBillingError(messageOf(billingError));
+            }
+          }
+          return;
+        }
+
+        const billing = await getBilling(controller.signal);
+        if (!active) return;
+        handlersRef.current.onBilling(billing);
+      } catch (error: unknown) {
+        if (!active || isAbortError(error)) return;
+        if (error instanceof ApiError && error.status === 401) {
+          handlersRef.current.onGuest();
+          return;
+        }
+        handlersRef.current.onBillingError(messageOf(error));
+      }
+    })();
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [attempt, handlersRef, subscriptionId]);
+
+  return null;
 }
 
 function MarketingFooter() {
