@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import Link from "next/link";
 import { Crown, History, Rocket } from "lucide-react";
 import { ErrorState, LoadingSkeleton } from "@/components/ui/states";
 import { historyLabel } from "@/features/billing/format";
@@ -65,13 +66,14 @@ export function BillingSummary() {
             </div>
           </dl>
           {name !== "MAX" ? (
-            <a
+            <Link
               href="/pricing"
+              prefetch={false}
               className="inline-flex min-h-8 w-fit shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-sm font-medium text-text transition-colors duration-150 hover:bg-surface-muted"
             >
               <Rocket aria-hidden="true" className="size-3.5" strokeWidth={1.75} />
               Upgrade
-            </a>
+            </Link>
           ) : null}
         </div>
       ) : null}

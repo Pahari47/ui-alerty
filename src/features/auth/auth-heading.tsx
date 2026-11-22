@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Logo } from "@/features/brand/logo";
 
 export function AuthHeading({
@@ -14,9 +15,9 @@ export function AuthHeading({
   return (
     <>
       {mark ? (
-        <a href="/" className="inline-flex min-h-11 w-fit items-center">
+        <Link href="/" prefetch={false} className="inline-flex min-h-11 w-fit items-center">
           <Logo height={36} priority />
-        </a>
+        </Link>
       ) : null}
       <h1
         id={titleId}
