@@ -1,5 +1,6 @@
 import { InteractiveHoverButton } from "@/components/ui/interactive-hover-button";
 import { RippleButton } from "@/components/ui/ripple-button";
+import { PingCommand } from "@/features/marketing/ping-command";
 
 const SIGNUP_HREF = "/signup";
 
@@ -47,9 +48,10 @@ export function HeroIntro() {
         </span>
       </h1>
       <p className="mt-4 max-w-md min-w-0 text-base leading-7 text-text-muted">
-        A cron, backup, or script pings Alerty when it finishes. If that ping is late, you get an
-        alert. When it runs again, you get the recovery.
+        A cron job pings Alerty when it finishes. A late ping sends an alert. The next run sends the
+        recovery.
       </p>
+      <PingCommand />
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
         <InteractiveHoverButton href={SIGNUP_HREF} documentLink className="rounded-none">
           Start free
