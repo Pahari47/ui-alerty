@@ -72,13 +72,13 @@ An unknown ping key is 404 `Ping key not found`. An unknown slug without `create
 
 ## Create on first ping
 
-`create=1` on a slug URL with no matching monitor creates the monitor in the same transaction. The name and the slug are the slug. The project is the workspace's earliest project. A new account's earliest project is Default. The interval is the plan minimum. The seeded free plan is 60 seconds. Grace is 300 seconds. Tags are empty, Only POST is false, the description is null, and the channel set is the default set. The monitor gets its own ping token and badge. The ping then marks it up. The response is 201 with the body `ok` and a trailing newline.
+`create=1` on a slug URL with no matching monitor creates the monitor in the same transaction. The name and the slug are the slug. The project is the workspace's earliest project. A new account's earliest project is Default. The interval is the plan minimum. The seeded free plan is 60 seconds. Grace is 300 seconds. Tags are empty, Only POST is on, the description is null, and the channel set is the default set. Filtering rules can turn Only POST off so GET and HEAD count. The monitor gets its own ping token and badge. The ping then marks it up. The response is 201 with the body `ok` and a trailing newline.
 
 Any other `create` value does not create. A later ping to the same URL is 200 `ok`. No project is 400 `A monitor must belong to a project`. At the monitor cap, `create=1` creates nothing and returns 400 with the plan limit message. A workspace with no project hits that 400.
 
 ## Only POST
 
-When Only POST is on, only POST records a ping on the success, start, fail, log, and exit-code paths. GET and HEAD do not record a ping and return 200 with the body `Only POST` and a trailing newline. The rate limit still applies. A bad `rid` and a bad exit code are still 400 before lookup. An unknown token is still 404. `GET /log` stays 405 whether Only POST is on or off. New monitors start with it off. See [Only POST](/docs/only-post).
+When Only POST is on, only POST records a ping on the success, start, fail, log, and exit-code paths. GET and HEAD do not record a ping and return 200 with the body `Only POST` and a trailing newline. The rate limit still applies. A bad `rid` and a bad exit code are still 400 before lookup. An unknown token is still 404. `GET /log` stays 405 whether Only POST is on or off. A new monitor, including one created by create=1, starts with Only POST on, and Filtering rules can turn it off so GET and HEAD count. See [Only POST](/docs/only-post).
 
 ## Keyword filtering
 
