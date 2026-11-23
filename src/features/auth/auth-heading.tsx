@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Logo } from "@/features/brand/logo";
 
@@ -9,7 +10,7 @@ export function AuthHeading({
 }: {
   title: string;
   titleId: string;
-  lede?: string;
+  lede?: ReactNode;
   mark?: boolean;
 }) {
   return (

@@ -1,10 +1,11 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AuthHeading } from "@/features/auth/auth-heading";
 import { CredentialsForm } from "@/features/auth/credentials-form";
+import { EmailCodeForm } from "@/features/auth/email-code-form";
 import { authLinkClass } from "@/features/auth/classes";
 import { authHref } from "@/features/auth/return-path";
 import type { AuthMode } from "@/features/auth/types";
@@ -56,16 +57,32 @@ function AuthScreenView({ mode, next }: { mode: AuthMode; next?: string }) {
   const copy = COPY[mode];
   const titleId = `${mode}-title`;
   const google = googleClientId() !== undefined;
+  const [codeEmail, setCodeEmail] = useState<string | null>(null);
 
   return (
     <>
       <AuthHeading
         title={copy.title}
         titleId={titleId}
-        lede={google ? copy.ledeWithGoogle : copy.lede}
+        lede={
+          codeEmail ? (
+            <>
+              A 6-digit code was sent to <span className="break-all font-medium text-text">{codeEmail}</span>.
+              It expires in 15 minutes.
+            </>
+          ) : google ? (
+            copy.ledeWithGoogle
+          ) : (
+            copy.lede
+          )
+        }
         mark={false}
       />
-      <CredentialsForm mode={mode} labelledBy={titleId} next={next} />
+      {codeEmail ? (
+        <EmailCodeForm email={codeEmail} labelledBy={titleId} next={next} />
+      ) : (
+        <CredentialsForm mode={mode} labelledBy={titleId} next={next} onCodeStep={setCodeEmail} />
+      )}
       <div className="mt-6 flex flex-col items-start gap-2 text-sm text-text-muted">
         {mode === "login" ? (
           <Link href="/forgot" className={authLinkClass}>

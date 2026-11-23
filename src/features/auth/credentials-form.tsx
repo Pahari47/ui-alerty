@@ -10,6 +10,8 @@ import { googleClientId } from "@/lib/env";
 import { logIn, signInWithGoogle, signUp } from "@/features/auth/api";
 import { authPanelClass } from "@/features/auth/auth-panel";
 import { GoogleButton } from "@/features/auth/google-button";
+import { UNVERIFIED_LOGIN_DETAIL } from "@/features/auth/messages";
+import { PasswordField } from "@/features/auth/password-field";
 import { safeNextPath } from "@/features/auth/return-path";
 import type { AuthMode } from "@/features/auth/types";
 import {
@@ -45,14 +47,24 @@ function describeError(error: unknown): { form: string | null; fields: FieldErro
   return { form: leftover.length > 0 ? leftover.join(" ") : null, fields };
 }
 
+function isUnverifiedLogin(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.status === 403 &&
+    error.message === UNVERIFIED_LOGIN_DETAIL
+  );
+}
+
 export function CredentialsForm({
   mode,
   labelledBy,
   next,
+  onCodeStep,
 }: {
   mode: AuthMode;
   labelledBy: string;
   next?: string;
+  onCodeStep: (email: string) => void;
 }) {
   const router = useRouter();
   const notify = useToast();
@@ -117,18 +129,24 @@ export function CredentialsForm({
 
     pendingRef.current = true;
     setPending("form");
+    const address = email.trim();
     try {
       if (mode === "signup") {
-        await signUp({
+        const created = await signUp({
           name: name.trim(),
-          email: email.trim(),
+          email: address,
           password,
         });
-      } else {
-        await logIn({ email: email.trim(), password });
+        onCodeStep(created.email);
+        return;
       }
+      await logIn({ email: address, password });
       router.replace(safeNextPath(next));
     } catch (error) {
+      if (mode === "login" && isUnverifiedLogin(error)) {
+        onCodeStep(address);
+        return;
+      }
       showFailure(error);
       release();
     }
@@ -190,10 +208,9 @@ export function CredentialsForm({
         }}
       />
 
-      <TextField
+      <PasswordField
         id={fieldId("password")}
         label="Password"
-        type="password"
         name="password"
         autoComplete={mode === "signup" ? "new-password" : "current-password"}
         value={password}

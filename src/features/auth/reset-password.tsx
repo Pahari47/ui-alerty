@@ -4,7 +4,6 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { TextField } from "@/components/ui/field";
 import { FieldError } from "@/components/ui/form-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AuthHeading } from "@/features/auth/auth-heading";
@@ -12,6 +11,7 @@ import { authPanelClass } from "@/features/auth/auth-panel";
 import { authLinkClass } from "@/features/auth/classes";
 import { resetPassword } from "@/features/auth/api";
 import { INVALID_AUTH_LINK } from "@/features/auth/messages";
+import { PasswordField } from "@/features/auth/password-field";
 import { safeNextPath } from "@/features/auth/return-path";
 import { validatePassword } from "@/features/auth/validation";
 import { applyApiError } from "@/lib/form-error";
@@ -109,10 +109,9 @@ function ResetForm({ token }: { token: string }) {
       noValidate
       onSubmit={onSubmit}
     >
-      <TextField
+      <PasswordField
         id={passwordId}
         label="New password"
-        type="password"
         name="password"
         autoComplete="new-password"
         value={password}
