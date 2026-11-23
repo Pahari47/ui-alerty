@@ -58,6 +58,12 @@ function AuthScreenView({ mode, next }: { mode: AuthMode; next?: string }) {
   const titleId = `${mode}-title`;
   const google = googleClientId() !== undefined;
   const [codeEmail, setCodeEmail] = useState<string | null>(null);
+  const [signupReady, setSignupReady] = useState(false);
+
+  function openCodeStep(email: string) {
+    if (mode === "signup") setSignupReady(false);
+    setCodeEmail(email);
+  }
 
   return (
     <>
@@ -78,11 +84,33 @@ function AuthScreenView({ mode, next }: { mode: AuthMode; next?: string }) {
         }
         mark={false}
       />
-      {codeEmail ? (
-        <EmailCodeForm email={codeEmail} labelledBy={titleId} next={next} />
-      ) : (
-        <CredentialsForm mode={mode} labelledBy={titleId} next={next} onCodeStep={setCodeEmail} />
+      {mode === "signup" ? (
+        <CredentialsForm
+          mode={mode}
+          labelledBy={titleId}
+          next={next}
+          concealed={codeEmail !== null}
+          onCodeStep={openCodeStep}
+          onSignupAccepted={(email) => {
+            setCodeEmail(email);
+            setSignupReady(true);
+          }}
+          onSignupFailed={() => {
+            setSignupReady(false);
+            setCodeEmail(null);
+          }}
+        />
+      ) : codeEmail ? null : (
+        <CredentialsForm mode={mode} labelledBy={titleId} next={next} onCodeStep={openCodeStep} />
       )}
+      {codeEmail ? (
+        <EmailCodeForm
+          email={codeEmail}
+          labelledBy={titleId}
+          next={next}
+          actionsReady={mode === "signup" ? signupReady : true}
+        />
+      ) : null}
       <div className="mt-6 flex flex-col items-start gap-2 text-sm text-text-muted">
         {mode === "login" ? (
           <Link href="/forgot" className={authLinkClass}>

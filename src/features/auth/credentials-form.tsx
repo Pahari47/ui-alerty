@@ -59,16 +59,25 @@ export function CredentialsForm({
   mode,
   labelledBy,
   next,
+  concealed = false,
   onCodeStep,
+  onSignupAccepted,
+  onSignupFailed,
 }: {
   mode: AuthMode;
   labelledBy: string;
   next?: string;
+  /** Signup stays mounted under the code step so a failed account request can return these fields. */
+  concealed?: boolean;
   onCodeStep: (email: string) => void;
+  onSignupAccepted?: (email: string) => void;
+  onSignupFailed?: () => void;
 }) {
   const router = useRouter();
   const notify = useToast();
   const pendingRef = useRef(false);
+  const aliveRef = useRef(true);
+  const focusOnReveal = useRef<CredentialField | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -78,11 +87,21 @@ export function CredentialsForm({
 
   // Activity can show this form again with the submit state still set.
   useLayoutEffect(() => {
+    aliveRef.current = true;
     return () => {
+      aliveRef.current = false;
       pendingRef.current = false;
       setPending(null);
     };
   }, []);
+
+  useLayoutEffect(() => {
+    if (concealed) return;
+    const field = focusOnReveal.current;
+    if (!field) return;
+    focusOnReveal.current = null;
+    document.getElementById(`${labelledBy}-fields-${field}`)?.focus();
+  }, [concealed, fieldErrors, labelledBy]);
   const baseId = `${labelledBy}-fields`;
 
   function fieldId(field: CredentialField) {
@@ -102,11 +121,15 @@ export function CredentialsForm({
     document.getElementById(fieldId(field))?.focus();
   }
 
-  function showFailure(error: unknown) {
+  function showFailure(error: unknown, restoreFocus = false) {
     const described = describeError(error);
     setFieldErrors(described.fields);
     notifyFormError(notify, described.form, described.fields);
     const first = FIELD_ORDER[mode].find((field) => described.fields[field]);
+    if (restoreFocus) {
+      focusOnReveal.current = first ?? "email";
+      return;
+    }
     if (first) focusField(first);
   }
 
@@ -127,23 +150,37 @@ export function CredentialsForm({
       return;
     }
 
+    const address = email.trim();
+    if (mode === "signup") {
+      pendingRef.current = true;
+      onCodeStep(address);
+      void signUp({
+        name: name.trim(),
+        email: address,
+        password,
+      }).then(
+        (created) => {
+          if (!aliveRef.current) return;
+          pendingRef.current = false;
+          onSignupAccepted?.(created.email);
+        },
+        (error: unknown) => {
+          if (!aliveRef.current) return;
+          onSignupFailed?.();
+          showFailure(error, true);
+          release();
+        },
+      );
+      return;
+    }
+
     pendingRef.current = true;
     setPending("form");
-    const address = email.trim();
     try {
-      if (mode === "signup") {
-        const created = await signUp({
-          name: name.trim(),
-          email: address,
-          password,
-        });
-        onCodeStep(created.email);
-        return;
-      }
       await logIn({ email: address, password });
       router.replace(safeNextPath(next));
     } catch (error) {
-      if (mode === "login" && isUnverifiedLogin(error)) {
+      if (isUnverifiedLogin(error)) {
         onCodeStep(address);
         return;
       }
@@ -173,6 +210,7 @@ export function CredentialsForm({
     <form
       className={`${authPanelClass} flex flex-col gap-4`}
       aria-labelledby={labelledBy}
+      hidden={concealed || undefined}
       noValidate
       onSubmit={onSubmit}
     >

@@ -26,10 +26,13 @@ export function EmailCodeForm({
   email,
   labelledBy,
   next,
+  actionsReady = true,
 }: {
   email: string;
   labelledBy: string;
   next?: string;
+  /** Signup confirm and resend wait until the account request has succeeded. */
+  actionsReady?: boolean;
 }) {
   const router = useRouter();
   const codeId = useId();
@@ -66,7 +69,7 @@ export function EmailCodeForm({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pendingRef.current) return;
+    if (pendingRef.current || !actionsReady) return;
 
     const trimmed = code.trim();
     if (trimmed.length === 0) {
@@ -91,7 +94,7 @@ export function EmailCodeForm({
   }
 
   async function onResend() {
-    if (pendingRef.current) return;
+    if (pendingRef.current || !actionsReady) return;
     pendingRef.current = true;
     setPending("resend");
     setNotice(null);
