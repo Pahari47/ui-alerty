@@ -55,7 +55,7 @@ export function TermsOfService() {
 
       <LegalSection id="plans" title="Plans and payment">
         <p>
-          A workspace is on Free, Pro, or Agency. The owner changes the plan from Settings. Checkout
+          A workspace is on Free, Pro, or MAX. The owner changes the plan from Settings. Checkout
           and the billing portal are handled by the payment provider. Alerty stores the plan and the
           subscription status. It does not store card numbers. A member cannot change the plan.
         </p>

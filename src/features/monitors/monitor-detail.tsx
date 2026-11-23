@@ -295,7 +295,14 @@ function MonitorReady({
               {incidents.incidents.length === 0 ? (
                 <p className="text-sm text-text">No incidents. A missed ping will show up here.</p>
               ) : (
-                <IncidentTimeline incidents={incidents.incidents} />
+                <div
+                  role="region"
+                  aria-label="Incidents"
+                  tabIndex={0}
+                  className="h-80 min-w-0 overflow-y-auto"
+                >
+                  <IncidentTimeline incidents={incidents.incidents} />
+                </div>
               )}
             </div>
           </section>
@@ -304,21 +311,28 @@ function MonitorReady({
             {pings.length === 0 ? (
               <p className="text-sm text-text">No pings yet.</p>
             ) : (
-              <ul>
-                {pings.map((ping, index) => (
-                  <li key={ping.id} className={index > 0 ? "border-t border-border" : undefined}>
-                    <div className="py-3">
-                      <p className="text-sm font-medium text-text">
-                        {pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)}
-                      </p>
-                      <p className="mt-1 text-sm text-text-muted">
-                        <Timestamp value={ping.received_at} />
-                      </p>
-                      <PingBody body={ping.body} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <div
+                role="region"
+                aria-label="Ping history"
+                tabIndex={0}
+                className="h-80 min-w-0 overflow-y-auto"
+              >
+                <ul>
+                  {pings.map((ping, index) => (
+                    <li key={ping.id} className={index > 0 ? "border-t border-border" : undefined}>
+                      <div className="py-3">
+                        <p className="text-sm font-medium text-text">
+                          {pingHistoryLabel(ping.kind, ping.duration_ms, ping.exit_code)}
+                        </p>
+                        <p className="mt-1 text-sm text-text-muted">
+                          <Timestamp value={ping.received_at} />
+                        </p>
+                        <PingBody body={ping.body} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
           </section>
         </div>
@@ -680,26 +694,32 @@ function PingGuide({
         <UrlModeToggle mode={mode} onChange={setMode} />
       </div>
       <UrlRow text={address.text} copyable={address.copyable} />
-      <p className="max-w-[65ch] text-sm leading-6 text-text">Check in by sending an HTTP request.</p>
-      <Link
-        href="/docs/pinging-api"
-        className="inline-flex min-h-11 items-center self-start text-sm font-medium text-accent underline decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-accent-hover"
-      >
-        Pinging API
-      </Link>
-      <div className="flex flex-col items-start gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          pending={pending}
-          pendingLabel="Sending ping"
-          aria-describedby={noteId}
-          onClick={() => {
-            void onTest();
-          }}
-        >
-          Test ping
-        </Button>
+      <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="max-w-full text-sm leading-6 text-text">
+            Check in by sending an HTTP request.
+          </p>
+          <div className="ml-auto flex shrink-0 items-center gap-3">
+            <Link
+              href="/docs/pinging-api"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-accent-hover"
+            >
+              Pinging API
+            </Link>
+            <Button
+              type="button"
+              variant="secondary"
+              pending={pending}
+              pendingLabel="Sending ping"
+              aria-describedby={noteId}
+              onClick={() => {
+                void onTest();
+              }}
+            >
+              Test ping
+            </Button>
+          </div>
+        </div>
         <p id={noteId} className="max-w-[65ch] text-sm leading-6 text-text-muted">
           Records a success ping. A down monitor recovers.
         </p>
