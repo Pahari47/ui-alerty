@@ -26,7 +26,7 @@ import {
 } from "@/features/auth/dashboard-sidebar";
 import type { AuthSession } from "@/features/auth/types";
 import { Logo } from "@/features/brand/logo";
-import { navLinkClass, wordmarkClass } from "@/features/marketing/classes";
+import { inlineLinkClass, navLinkClass, wordmarkClass } from "@/features/marketing/classes";
 import { SiteNav } from "@/features/marketing/site-nav";
 import { listPlans } from "@/features/pricing/api";
 import {
@@ -308,6 +308,20 @@ export function PricingCatalog({ initial }: { initial: PricingInitial }) {
       <h1 className="text-page font-semibold tracking-tight text-text">Pricing</h1>
       <p className="mt-2 max-w-[65ch] text-sm leading-6 text-text-muted">
         How many jobs you can watch, how often they can check in, and where a late ping is sent.
+      </p>
+      <p className="mt-2 max-w-[65ch] text-sm leading-6 text-text-muted">
+        <Link href="/cron-monitoring" className={inlineLinkClass}>
+          cron monitoring
+        </Link>{" "}
+        is the crontab setup.{" "}
+        <Link href="/docs/cron" className={inlineLinkClass}>
+          cron
+        </Link>{" "}
+        has the schedule notes. The{" "}
+        <Link href="/docs/pinging-api" className={inlineLinkClass}>
+          heartbeat API reference
+        </Link>{" "}
+        lists the request.
       </p>
 
       {sessionState.status === "error" ? (

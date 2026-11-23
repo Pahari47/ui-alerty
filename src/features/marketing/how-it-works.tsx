@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { Highlighter } from "@/components/ui/highlighter";
+import { inlineLinkClass } from "@/features/marketing/classes";
 import { SetupTabs } from "@/features/marketing/setup-tabs";
 import { cronCommand, curlCommand, nodeCommand, phpCommand, rubyCommand } from "@/features/monitors/snippets";
 
@@ -96,7 +98,21 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
-        <div className="mt-12">
+        <p className="mt-10 w-full text-base leading-7 text-text-muted">
+          <Link href="/cron-monitoring" className={inlineLinkClass}>
+            cron monitoring
+          </Link>{" "}
+          walks through the crontab line.{" "}
+          <Link href="/docs/cron" className={inlineLinkClass}>
+            cron
+          </Link>{" "}
+          has the rest of that schedule. The{" "}
+          <Link href="/docs/pinging-api" className={inlineLinkClass}>
+            heartbeat API reference
+          </Link>{" "}
+          lists the request.
+        </p>
+        <div className="mt-8">
           <SetupTabs
             snippets={[
               { id: "curl", label: "curl", code: curlCommand(PING_URL) },

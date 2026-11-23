@@ -6,6 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     "/",
     "/pricing",
+    "/cron-monitoring",
     ...allDocsPages().map((page) => docsHref(page.slug)),
     "/privacy",
     "/terms",

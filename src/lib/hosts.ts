@@ -20,6 +20,7 @@ const APP_PATHS = [
 
 const MARKETING_PATHS = [
   "/pricing",
+  "/cron-monitoring",
   "/docs",
   "/privacy",
   "/terms",

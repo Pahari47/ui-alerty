@@ -9,3 +9,6 @@ export const pillClass =
 
 export const navLinkClass =
   "inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium text-text transition-colors duration-150 hover:text-accent";
+
+export const inlineLinkClass =
+  "rounded-sm text-accent underline decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-accent-hover";
