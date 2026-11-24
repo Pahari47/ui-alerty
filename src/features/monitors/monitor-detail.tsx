@@ -699,13 +699,7 @@ function PingGuide({
           <p className="max-w-full text-sm leading-6 text-text">
             Check in by sending an HTTP request.
           </p>
-          <div className="ml-auto flex shrink-0 items-center gap-3">
-            <Link
-              href="/docs/pinging-api"
-              className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline decoration-1 underline-offset-[3px] transition-colors duration-150 hover:text-accent-hover"
-            >
-              Pinging API
-            </Link>
+          <div className="ml-auto flex shrink-0 items-center">
             <Button
               type="button"
               variant="secondary"
