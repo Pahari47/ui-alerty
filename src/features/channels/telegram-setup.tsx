@@ -6,9 +6,8 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/form-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getTelegramBot } from "@/features/channels/api";
-import { loginHrefFromLocation } from "@/features/auth/return-path";
+import { messageOf, redirectToLogin } from "@/lib/use-client-resource";
 import { ApiError, isAbortError } from "@/lib/api";
-import { messageOf } from "@/lib/use-client-resource";
 
 type BotState =
   | { status: "loading" }
@@ -112,7 +111,7 @@ export function TelegramSetup() {
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          router.replace(loginHrefFromLocation());
+          redirectToLogin(router);
           return;
         }
         setState({

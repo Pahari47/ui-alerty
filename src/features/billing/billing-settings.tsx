@@ -88,8 +88,8 @@ function pendingLabel(
 export function BillingSettings() {
   const searchParams = useSearchParams();
   const checkoutSuccess = searchParams.get("checkout") === "success";
-  const { state, replace, retry } = useClientResource(getBilling);
-  const plansResource = useClientResource(listPlans);
+  const { state, replace, retry } = useClientResource("billing", getBilling);
+  const plansResource = useClientResource("plans", listPlans);
   const names =
     plansResource.state.status === "ready" ? paidPlanNames(plansResource.state.data) : null;
 

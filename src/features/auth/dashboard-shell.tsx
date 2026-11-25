@@ -13,7 +13,7 @@ import {
 } from "@/features/auth/dashboard-sidebar";
 import { DashboardProviders } from "@/features/auth/dashboard-providers";
 import { DashboardStatus } from "@/features/auth/dashboard-status";
-import { loginHrefFromLocation } from "@/features/auth/return-path";
+import { redirectToLogin } from "@/lib/use-client-resource";
 import type { AuthSession } from "@/features/auth/types";
 
 type GateState =
@@ -43,7 +43,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          routerRef.current.replace(loginHrefFromLocation());
+          redirectToLogin(routerRef.current);
           return;
         }
         if (error instanceof ApiError && error.status === 429) {

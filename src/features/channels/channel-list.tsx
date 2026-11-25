@@ -127,7 +127,7 @@ export function ChannelsPageFallback() {
 export function ChannelList() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { state, replace, retry } = useClientResource(listChannels);
+  const { state, replace, retry } = useClientResource("channels", listChannels);
   const [createType, setCreateType] = useState<ChannelType | null>(null);
   const [createGuildId, setCreateGuildId] = useState<string | null>(null);
   const [createInstallId, setCreateInstallId] = useState<string | null>(null);

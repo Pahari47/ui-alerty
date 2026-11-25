@@ -102,7 +102,7 @@ function channelChoices(monitors: readonly Monitor[]): AlertChannel[] {
 }
 
 export function MonitorList() {
-  const { state, retry } = useClientResource(listMonitors);
+  const { state, retry } = useClientResource("monitors", listMonitors);
   const [createOpen, setCreateOpen] = useState(false);
   const ready = state.status === "ready";
   const hasMonitors = state.status === "ready" && state.data.length > 0;

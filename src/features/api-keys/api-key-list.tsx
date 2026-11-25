@@ -54,12 +54,12 @@ export function ApiKeyList() {
   const session = useSession();
   const nameFieldId = useId();
   const createButtonId = useId();
-  const { state, replace, retry } = useClientResource(listApiKeys);
+  const { state, replace, retry } = useClientResource("api-keys", listApiKeys);
   const {
     state: workspaceState,
     replace: replaceWorkspace,
     retry: retryWorkspace,
-  } = useClientResource(getWorkspace);
+  } = useClientResource("workspace", getWorkspace);
   const setWorkspace = useCallback(
     (workspace: Workspace) => {
       replaceWorkspace({ status: "ready", data: workspace });

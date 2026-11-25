@@ -50,7 +50,7 @@ function tagRows(monitors: Monitor[]): BadgeRow[] {
 }
 
 export function BadgeList() {
-  const { state, retry } = useClientResource(loadBadges);
+  const { state, retry } = useClientResource("badges", loadBadges);
 
   return (
     <Page>

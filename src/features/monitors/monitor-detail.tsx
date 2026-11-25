@@ -21,7 +21,7 @@ import { useToast } from "@/components/ui/toast";
 import { Timestamp } from "@/components/ui/timestamp";
 import { ApiError, isAbortError } from "@/lib/api";
 import { applyApiError } from "@/lib/form-error";
-import { messageOf, useClientResource } from "@/lib/use-client-resource";
+import { messageOf, redirectToLogin, useClientResource } from "@/lib/use-client-resource";
 import {
   cloneMonitor,
   deleteMonitor,
@@ -33,7 +33,6 @@ import {
   type MonitorView,
 } from "@/features/monitors/api";
 import type { Channel } from "@/features/channels/types";
-import { loginHrefFromLocation } from "@/features/auth/return-path";
 import { KeywordFilteringForm } from "@/features/monitors/keyword-filtering-form";
 import {
   formatDowntimeSeconds,
@@ -87,7 +86,9 @@ export function MonitorDetail({ id }: { id: string }) {
   const router = useRouter();
   const routerRef = useRef(router);
   const viewEpoch = useRef(0);
-  const { state, replace, retry } = useClientResource((signal) => loadMonitorView(id, signal));
+  const { state, replace, retry } = useClientResource(`monitor:${id}`, (signal) =>
+    loadMonitorView(id, signal),
+  );
 
   useLayoutEffect(() => {
     routerRef.current = router;
@@ -124,7 +125,7 @@ export function MonitorDetail({ id }: { id: string }) {
         .catch((error: unknown) => {
           if (!active || isAbortError(error)) return;
           if (error instanceof ApiError && error.status === 401) {
-            routerRef.current.replace(loginHrefFromLocation());
+            redirectToLogin(routerRef.current);
             return;
           }
           replace({
@@ -673,7 +674,7 @@ function PingGuide({
         if (!mountedRef.current) return;
         onMonitor(updated);
         if (error instanceof ApiError && error.status === 401) {
-          router.replace(loginHrefFromLocation());
+          redirectToLogin(router);
           return;
         }
         notify?.error(messageOf(error, "Could not refresh this monitor."));

@@ -107,7 +107,10 @@ export function MonitorChannels({
   onMonitor: (monitor: Monitor) => void;
 }) {
   const titleId = useId();
-  const { state: groupsState, retry: retryGroups } = useClientResource(listChannelGroups);
+  const { state: groupsState, retry: retryGroups } = useClientResource(
+    "channel-groups",
+    listChannelGroups,
+  );
   const groups = groupsState.status === "ready" ? groupsState.data : [];
   const groupsOutstanding = monitor.group_ids.length > 0 && groupsState.status !== "ready";
   const notify = useToast();
