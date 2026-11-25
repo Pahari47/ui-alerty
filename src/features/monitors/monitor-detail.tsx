@@ -1440,7 +1440,7 @@ function MonitorActions({
         Clone
       </Button>
       <CloneMonitorDialog
-        key={cloneSession}
+        key={`clone-${cloneSession}`}
         id={id}
         open={cloneOpen}
         onClose={() => {
@@ -1459,7 +1459,7 @@ function MonitorActions({
         Transfer to another project
       </Button>
       <TransferMonitorDialog
-        key={transferSession}
+        key={`transfer-${transferSession}`}
         id={id}
         monitor={monitor}
         projects={projects}
