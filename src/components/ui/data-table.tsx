@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { cx } from "@/components/ui/cx";
 import { fieldLabelClass } from "@/components/ui/form-field";
@@ -46,7 +47,7 @@ export function DataTableRow({ children }: { children: ReactNode }) {
 }
 
 export function DataTableLink({ href, label }: { href: string; label: string }) {
-  return <a href={href} aria-label={label} className="absolute inset-0 z-10" />;
+  return <Link href={href} aria-label={label} className="absolute inset-0 z-10" />;
 }
 
 export function RowChevron() {
