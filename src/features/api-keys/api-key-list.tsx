@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CodeBlock } from "@/components/ui/code-block";
+import { copyText } from "@/components/ui/copy-text";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DataTable,
@@ -54,12 +54,12 @@ export function ApiKeyList() {
   const session = useSession();
   const nameFieldId = useId();
   const createButtonId = useId();
-  const { state, replace, retry } = useClientResource(listApiKeys);
+  const { state, replace, retry } = useClientResource("api-keys", listApiKeys);
   const {
     state: workspaceState,
     replace: replaceWorkspace,
     retry: retryWorkspace,
-  } = useClientResource(getWorkspace);
+  } = useClientResource("workspace", getWorkspace);
   const setWorkspace = useCallback(
     (workspace: Workspace) => {
       replaceWorkspace({ status: "ready", data: workspace });
@@ -68,6 +68,13 @@ export function ApiKeyList() {
   );
   const [secret, setSecret] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    return () => {
+      setCreateOpen(false);
+      setSecret(null);
+    };
+  }, []);
   const revealCount = useRef(0);
   const [revealToken, setRevealToken] = useState(0);
 
@@ -224,42 +231,53 @@ function Identity({ term, value }: { term: string; value: string }) {
 }
 
 function RevealedKey({ secret, onDismiss }: { secret: string; onDismiss: () => void }) {
-  const titleId = useId();
-  const noteId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
   const notify = useToast();
+  const [copied, setCopied] = useState(false);
 
-  useLayoutEffect(() => {
-    panelRef.current?.focus();
-  }, []);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+
+  async function onCopy() {
+    try {
+      await copyText(secret);
+      setCopied(true);
+      notify?.("API key copied");
+    } catch {
+      setCopied(false);
+      notify?.error("Could not copy. Select the text and copy it manually.");
+    }
+  }
 
   return (
-    <div
-      ref={panelRef}
-      tabIndex={-1}
-      role="region"
-      aria-labelledby={titleId}
-      aria-describedby={noteId}
-      className="flex max-w-xl flex-col gap-4 outline-none"
+    <Dialog
+      open
+      title="New API key"
+      description="This is the only time this key is shown. Copy it now and store it somewhere safe. After you cancel, the list shows the prefix only."
+      onClose={onDismiss}
     >
-      <h3 id={titleId} className="text-xl font-semibold text-text">
-        Copy your new API key
-      </h3>
-      <p id={noteId} className="max-w-[65ch] text-sm leading-6 text-text-muted">
-        This is the only time this key is shown. Copy it now and store it somewhere safe. After
-        you dismiss this panel, the list shows the prefix only.
-      </p>
-      <CodeBlock
-        label="API key"
-        code={secret}
-        onCopied={() => {
-          notify?.("API key copied");
-        }}
-      />
-      <Button type="button" variant="secondary" size="small" onClick={onDismiss}>
-        Dismiss
-      </Button>
-    </div>
+      <div className="flex flex-col gap-4">
+        <pre className="max-w-full rounded-lg bg-code-bg px-4 py-3 font-mono text-[13px] leading-6 break-all whitespace-pre-wrap text-code-text">
+          <code>{secret}</code>
+        </pre>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onDismiss}>
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            data-dialog-initial
+            onClick={() => {
+              void onCopy();
+            }}
+          >
+            {copied ? "Copied" : "Copy"}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
   );
 }
 
@@ -430,6 +448,7 @@ function ApiKeyRow({
   useLayoutEffect(() => {
     return () => {
       pendingRef.current = false;
+      setConfirmOpen(false);
     };
   }, []);
 
@@ -440,6 +459,7 @@ function ApiKeyRow({
     try {
       const updated = await revokeApiKey(apiKey.id);
       onRevoked(updated);
+      setConfirmOpen(false);
     } catch (caught) {
       notify?.error(messageOf(caught, "Could not revoke this API key. Try again."));
       setConfirmOpen(false);

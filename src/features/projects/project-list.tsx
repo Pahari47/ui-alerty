@@ -34,7 +34,7 @@ const projectDownHint =
   "A project is down when any of its monitors is down. With no monitors, it is empty.";
 
 export function ProjectList() {
-  const { state, replace, retry } = useClientResource(listProjects);
+  const { state, replace, retry } = useClientResource("projects", listProjects);
   const [createOpen, setCreateOpen] = useState(false);
   const notify = useToast();
 

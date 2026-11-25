@@ -13,12 +13,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/states";
 import { connectTelegram, getTelegramPending } from "@/features/channels/api";
 import { telegramChatTypeLabel, type TelegramPending } from "@/features/channels/types";
-import { loginHrefFromLocation } from "@/features/auth/return-path";
+import { messageOf, redirectToLogin } from "@/lib/use-client-resource";
 import { listProjects } from "@/features/projects/api";
 import type { Project } from "@/features/projects/types";
 import { ApiError, isAbortError } from "@/lib/api";
 import { applyApiError } from "@/lib/form-error";
-import { messageOf } from "@/lib/use-client-resource";
 
 const PAGE_TITLE = "Connect Telegram";
 const PAGE_DESCRIPTION = "Add this chat as a channel.";
@@ -71,7 +70,7 @@ export function TelegramConnect() {
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          router.replace(loginHrefFromLocation());
+          redirectToLogin(router);
           return;
         }
         if (error instanceof ApiError && error.status === 400) {
@@ -166,7 +165,7 @@ function ConnectForm({ token, pending }: { token: string; pending: TelegramPendi
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          router.replace(loginHrefFromLocation());
+          redirectToLogin(router);
           return;
         }
         setProjects({
@@ -217,7 +216,7 @@ function ConnectForm({ token, pending }: { token: string; pending: TelegramPendi
       router.push("/channels");
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        router.replace(loginHrefFromLocation());
+        redirectToLogin(router);
         return;
       }
       const described = applyApiError(error, ["name", "project_id"]);

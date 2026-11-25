@@ -53,12 +53,12 @@ export function HeroIntro() {
       </p>
       <PingCommand />
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <InteractiveHoverButton href={SIGNUP_HREF} documentLink className="rounded-none">
+        <RippleButton href={SIGNUP_HREF} documentLink className="rounded-none">
           Start free
-        </InteractiveHoverButton>
-        <RippleButton href="/docs" className="rounded-none">
-          Documentation
         </RippleButton>
+        <InteractiveHoverButton href="/docs" className="rounded-none">
+          Documentation
+        </InteractiveHoverButton>
       </div>
     </div>
   );

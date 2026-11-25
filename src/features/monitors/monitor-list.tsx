@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ListFilter, Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -102,9 +102,16 @@ function channelChoices(monitors: readonly Monitor[]): AlertChannel[] {
 }
 
 export function MonitorList() {
-  const { state, retry } = useClientResource(listMonitors);
+  const { state, retry } = useClientResource("monitors", listMonitors);
   const [createOpen, setCreateOpen] = useState(false);
   const ready = state.status === "ready";
+
+  // The list stays mounted across navigations, so close the dialog when it hides.
+  useLayoutEffect(() => {
+    return () => {
+      setCreateOpen(false);
+    };
+  }, []);
   const hasMonitors = state.status === "ready" && state.data.length > 0;
 
   return (

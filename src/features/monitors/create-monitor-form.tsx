@@ -34,7 +34,7 @@ const CRON_EXAMPLES = [
 ] as const;
 
 export function CreateMonitorForm() {
-  const { state, retry } = useClientResource(listProjects);
+  const { state, retry } = useClientResource("projects", listProjects);
   if (state.status === "loading") return <LoadingSkeleton label="Loading projects" rows={3} />;
   if (state.status === "error") return <ErrorState message={state.message} onRetry={retry} />;
   return <CreateMonitorFields projects={state.data} />;

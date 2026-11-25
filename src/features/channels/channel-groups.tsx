@@ -49,7 +49,7 @@ async function loadGroups(signal: AbortSignal): Promise<ChannelGroup[]> {
 export function ChannelGroups({ channels }: { channels: Channel[] }) {
   const titleId = useId();
   const notify = useToast();
-  const { state, replace, retry } = useClientResource(loadGroups);
+  const { state, replace, retry } = useClientResource("channel-groups", loadGroups);
   const [creating, setCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);

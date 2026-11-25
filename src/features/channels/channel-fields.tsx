@@ -21,9 +21,8 @@ import {
   type ChannelDraft,
   type ChannelFieldErrors,
 } from "@/features/channels/validation";
-import { loginHrefFromLocation } from "@/features/auth/return-path";
+import { messageOf, redirectToLogin } from "@/lib/use-client-resource";
 import { ApiError, isAbortError } from "@/lib/api";
-import { messageOf } from "@/lib/use-client-resource";
 
 const ALERT_MODE_OPTIONS: { value: AlertMode; label: string }[] = [
   { value: "down_and_recovery", label: "Down and recovery" },
@@ -400,7 +399,7 @@ function useDiscordGuilds() {
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          router.replace(loginHrefFromLocation());
+          redirectToLogin(router);
           return;
         }
         setState({
@@ -467,7 +466,7 @@ function useDiscordChannelList(
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          router.replace(loginHrefFromLocation());
+          redirectToLogin(router);
           return;
         }
         setLoaded({
@@ -565,7 +564,7 @@ function useSlackInstalls(
       .catch((error: unknown) => {
         if (!active || isAbortError(error)) return;
         if (error instanceof ApiError && error.status === 401) {
-          router.replace(loginHrefFromLocation());
+          redirectToLogin(router);
           return;
         }
         setState({

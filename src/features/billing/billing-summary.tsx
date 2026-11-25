@@ -21,7 +21,7 @@ function markedPlan(code: PlanCode, name: string): boolean {
 }
 
 export function BillingSummary() {
-  const { state, retry } = useClientResource(getBilling);
+  const { state, retry } = useClientResource("billing", getBilling);
   const ready = state.status === "ready" ? state.data : null;
   const name = ready ? ready.plan.name.trim() : "";
   const usage = ready?.usage ?? null;
