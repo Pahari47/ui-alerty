@@ -2,7 +2,7 @@
 
 Alerty watches scheduled jobs. A job calls a URL when it finishes. If that call is late, Alerty opens an incident and sends an alert.
 
-This repository is the marketing site and the dashboard. The API, ping receiver, and alert delivery live in [backend-alertify](https://github.com/Pahari47/backend-alertify).
+This repository is the marketing site and the dashboard. The API, ping receiver, and alert delivery live in [alerty-core](https://github.com/Pahari47/alerty-core).
 
 ## Run it locally
 

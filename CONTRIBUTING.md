@@ -4,7 +4,7 @@ Open a pull request from a fork. This repository does not take direct branches, 
 
 ## Before you start
 
-The dashboard needs the API from [backend-alertify](https://github.com/Pahari47/backend-alertify). Follow the README, then run `npm run lint` and `npm run build`.
+The dashboard needs the API from [alerty-core](https://github.com/Pahari47/alerty-core). Follow the README, then run `npm run lint` and `npm run build`.
 
 ## Pull requests
 
