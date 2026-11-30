@@ -53,6 +53,6 @@ mv "$tmp" "$env_file"
 export NEXT_PUBLIC_API_URL="$api_url"
 export NEXT_PUBLIC_GOOGLE_CLIENT_ID="$google_id"
 
-npm ci
+npm install
 npm run build
 sudo systemctl restart alertify-web

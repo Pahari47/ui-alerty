@@ -15,10 +15,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
       - name: Lint and build
         run: |
-          npm ci
+          npm install
           npm run lint
           npm run build
 
@@ -52,6 +51,7 @@ jobs:
             --filter 'protect .git/***' \
             --exclude '.env' \
             --exclude '.env.*' \
+            --exclude 'package-lock.json' \
             --exclude 'node_modules' \
             --exclude '.next' \
             --exclude '.git' \
